@@ -21,6 +21,8 @@ replay_pid*
 
 .env.local
 
+/e2e/logs/
+
 __pycache__/
 .mypy_cache/
 
