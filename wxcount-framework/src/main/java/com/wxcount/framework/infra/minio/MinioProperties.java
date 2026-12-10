@@ -14,7 +14,9 @@ public class MinioProperties {
 
   private String secretKey;
 
-  private String bucket = "tk";
+  private String bucket = "tangka";
+
+  private String tenantBucketPrefix = "tenant-";
 
   private Duration healthTimeout = Duration.ofSeconds(5);
 }

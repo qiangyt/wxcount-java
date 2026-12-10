@@ -8,10 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class MinioPropertiesTest {
 
   @Test
-  @DisplayName("默认 bucket 为 tk")
+  @DisplayName("默认 bucket 为 tangka（S3 合法，修 tk 违规）")
   void defaultBucket() {
     var props = new MinioProperties();
-    assertEquals("tk", props.getBucket());
+    assertEquals("tangka", props.getBucket());
   }
 
   @Test

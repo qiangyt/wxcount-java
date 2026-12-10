@@ -28,8 +28,16 @@ public final class GroupBootstrap {
 
   private GroupBootstrap() {}
 
-  @SuppressWarnings({"PMD.CloseResource", "PMD.UseConcurrentHashMap"})
   public static String bootstrap(DynamicPropertyRegistry registry, GroupSpec spec) {
+    return bootstrap(registry, spec, "tenant-");
+  }
+
+  @SuppressWarnings({"PMD.CloseResource", "PMD.UseConcurrentHashMap"})
+  public static String bootstrap(
+      DynamicPropertyRegistry registry, GroupSpec spec, String tenantBucketPrefix) {
+    if (tenantBucketPrefix == null || tenantBucketPrefix.isBlank()) {
+      throw new IllegalArgumentException("tenantBucketPrefix 不能为空（缺省传 \"tenant-\"）");
+    }
     String suffix =
         System.nanoTime() % 100_000 + "_" + Integer.toHexString(System.identityHashCode(spec));
     String sharedSchema = "shared_it_" + spec.groupName() + "_" + suffix;
@@ -55,7 +63,7 @@ public final class GroupBootstrap {
     String pgSlotId = pg.slot().slotId();
     SLOTS.put(pgSlotId, pg);
 
-    flywayAndSeed(pgSlot, spec, sharedSchema, tenantSchemas);
+    flywayAndSeed(pgSlot, spec, sharedSchema, tenantSchemas, tenantBucketPrefix);
 
     String redisSlotId = null;
     KailashSlotExtension redisSlot = null;
@@ -70,7 +78,15 @@ public final class GroupBootstrap {
     }
 
     registerProperties(
-        registry, spec, pgSlot, redisSlot, pgSlotId, redisSlotId, sharedSchema, tenantSchemas);
+        registry,
+        spec,
+        pgSlot,
+        redisSlot,
+        pgSlotId,
+        redisSlotId,
+        sharedSchema,
+        tenantSchemas,
+        tenantBucketPrefix);
     log.info("[GroupBootstrap] group={} bootstrap completed", spec.groupName());
     return suffix;
   }
@@ -88,7 +104,8 @@ public final class GroupBootstrap {
       KailashSlotExtension pgSlot,
       GroupSpec spec,
       String sharedSchema,
-      Map<String, String> tenantSchemas) {
+      Map<String, String> tenantSchemas,
+      String tenantBucketPrefix) {
     HikariConfig config = new HikariConfig();
     config.setPoolName("group-bootstrap-" + spec.groupName());
     config.setJdbcUrl(pgSlot.endpoint());
@@ -98,7 +115,7 @@ public final class GroupBootstrap {
     config.setConnectionInitSql("SET search_path TO " + sharedSchema + ", public");
     try (HikariDataSource ds = new HikariDataSource(config)) {
       flyway(ds, "classpath:db/migration/shared", sharedSchema);
-      insertTenants(ds, sharedSchema, tenantSchemas);
+      insertTenants(ds, sharedSchema, tenantSchemas, tenantBucketPrefix);
       for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
         flyway(ds, "classpath:db/migration/tenant", e.getValue());
       }
@@ -124,7 +141,10 @@ public final class GroupBootstrap {
 
   @SuppressFBWarnings("SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING")
   private static void insertTenants(
-      DataSource ds, String sharedSchema, Map<String, String> tenantSchemas)
+      DataSource ds,
+      String sharedSchema,
+      Map<String, String> tenantSchemas,
+      String tenantBucketPrefix)
       throws java.sql.SQLException {
     for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
       try (java.sql.Connection c = ds.getConnection();
@@ -139,7 +159,7 @@ public final class GroupBootstrap {
         ps.setString(3, "active");
         ps.setString(4, e.getValue());
         ps.setString(5, e.getValue());
-        ps.setString(6, "tenant-" + e.getKey());
+        ps.setString(6, tenantBucketPrefix + e.getKey().replace('_', '-'));
         ps.setString(7, "t:" + e.getKey() + ":");
         ps.setString(8, e.getValue());
         ps.executeUpdate();
@@ -155,7 +175,8 @@ public final class GroupBootstrap {
       String pgSlotId,
       String redisSlotId,
       String sharedSchema,
-      Map<String, String> tenantSchemas) {
+      Map<String, String> tenantSchemas,
+      String tenantBucketPrefix) {
 
     registry.add("wxcount.datasource.shared.url", pgSlot::endpoint);
     registry.add("wxcount.datasource.shared.username", () -> pgSlot.credentials().username());
@@ -168,6 +189,8 @@ public final class GroupBootstrap {
     registry.add("tangka.it.group.schema.shared", () -> sharedSchema);
 
     registry.add("wxcount.broadcast.global-channel-prefix", () -> sharedSchema);
+
+    registry.add("wxcount.infra.minio.tenant-bucket-prefix", () -> tenantBucketPrefix);
     for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
       registry.add("tangka.it.group.schema." + e.getKey(), e::getValue);
     }

@@ -2,6 +2,7 @@ package com.wxcount.framework.tenant.resource;
 
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.InternalErrorException;
+import com.wxcount.framework.infra.minio.MinioProperties;
 import com.wxcount.framework.tenant.TenantContext;
 import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.TenantNotFoundException;
@@ -43,7 +44,7 @@ class FourPieceResolversTest {
   @DisplayName("BucketResolver：当前 code → tenant-<code>（S3 合法命名）")
   void bucket_resolver_returns_tenant_prefixed() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
-    BucketResolver resolver = new BucketResolver(tenantContext);
+    BucketResolver resolver = new BucketResolver(tenantContext, new MinioProperties());
 
     assertEquals("tenant-guolian", resolver.resolveBucketName());
   }
@@ -51,7 +52,7 @@ class FourPieceResolversTest {
   @Test
   @DisplayName("BucketResolver：显式 code 重载（下划线转连字符）")
   void bucket_resolver_explicit_code() {
-    BucketResolver resolver = new BucketResolver(tenantContext);
+    BucketResolver resolver = new BucketResolver(tenantContext, new MinioProperties());
 
     assertEquals("tenant-minsheng", resolver.resolveBucketName("minsheng"));
 

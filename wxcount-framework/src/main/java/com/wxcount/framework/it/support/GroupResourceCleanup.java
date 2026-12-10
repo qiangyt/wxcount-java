@@ -17,7 +17,12 @@ import org.springframework.core.env.Environment;
 public class GroupResourceCleanup implements DisposableBean {
 
   private static final List<String> SLOT_KEYS =
-      List.of("tangka.it.group.pg-slot", "tangka.it.group.redis-slot", "tangka.it.group.es-slot");
+      List.of(
+          "tangka.it.group.pg-slot",
+          "tangka.it.group.redis-slot",
+          "tangka.it.group.es-slot",
+          "tangka.it.group.minio-slot-test",
+          "tangka.it.group.minio-slot-other");
 
   private static final String PG_SLOT_KEY = "tangka.it.group.pg-slot";
 

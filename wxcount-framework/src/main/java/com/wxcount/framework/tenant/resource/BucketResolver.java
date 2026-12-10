@@ -1,5 +1,6 @@
 package com.wxcount.framework.tenant.resource;
 
+import com.wxcount.framework.infra.minio.MinioProperties;
 import com.wxcount.framework.tenant.TenantContext;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -13,9 +14,11 @@ import org.springframework.stereotype.Component;
 public class BucketResolver {
 
   private final TenantContext tenantContext;
+  private final MinioProperties minioProperties;
 
-  public BucketResolver(TenantContext tenantContext) {
+  public BucketResolver(TenantContext tenantContext, MinioProperties minioProperties) {
     this.tenantContext = tenantContext;
+    this.minioProperties = minioProperties;
   }
 
   public String resolveBucketName() {
@@ -23,6 +26,6 @@ public class BucketResolver {
   }
 
   public String resolveBucketName(String tenantCode) {
-    return "tenant-" + tenantCode.replace('_', '-');
+    return minioProperties.getTenantBucketPrefix() + tenantCode.replace('_', '-');
   }
 }
