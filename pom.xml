@@ -415,6 +415,8 @@
                                 <exclude>**/venv/**</exclude>
                                 <exclude>**/__pycache__/**</exclude>
 
+                                <exclude>**/logs/**</exclude>
+
                                 <exclude>**/tools/**</exclude>
 
                                 <exclude>env.py</exclude>
