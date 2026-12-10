@@ -8,7 +8,7 @@ import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.client.test.KailashSlotExtension;
 import com.wxcount.kailash.sdk.dto.Slot;
 import com.wxcount.kailash.sdk.dto.SlotCredentials;
-import com.wxcount.kailash.sdk.dto.slot.SlotSpec;
+import com.wxcount.kailash.sdk.dto.SlotSpec;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
