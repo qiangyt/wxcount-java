@@ -76,7 +76,11 @@ public class Jackson {
     if (obj == null) {
       return null;
     }
-    return byteBuffer(obj, pretty).array();
+
+    ByteBuffer buf = byteBuffer(obj, pretty);
+    byte[] out = new byte[buf.remaining()];
+    buf.get(out);
+    return out;
   }
 
   public ByteBuffer byteBuffer(Object obj, boolean pretty) {
