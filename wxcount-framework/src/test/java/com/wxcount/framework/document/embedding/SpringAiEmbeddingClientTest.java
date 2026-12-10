@@ -351,7 +351,6 @@ class SpringAiEmbeddingClientTest {
                 assertTrue(embedStarted.await(10, TimeUnit.SECONDS), "embed started");
                 Thread.sleep(100);
                 testThread.interrupt();
-                releaseEmbed.countDown();
               } catch (InterruptedException e) {
                 throw new RuntimeException(e);
               }
