@@ -81,6 +81,36 @@ class JacksonTest {
     assertEquals(POINT, jackson.from(bytes, Point.class));
   }
 
+  private static List<Point> bigPayload() {
+    List<Point> points = new ArrayList<>();
+    for (int i = 0; i < 40; i++) {
+      points.add(new Point(i, "point-name-" + i));
+    }
+    return points;
+  }
+
+  @Test
+  void testBytesMultiSegmentNotTruncated() {
+    List<Point> payload = bigPayload();
+    String json = jackson.str(payload);
+    assertTrue(
+        json.getBytes(StandardCharsets.UTF_8).length > 500,
+        "fixture 应超过单段 500B，实际 " + json.getBytes(StandardCharsets.UTF_8).length);
+
+    byte[] bytes = jackson.bytes(payload, false);
+    assertNotNull(bytes);
+    assertEquals(json, new String(bytes, StandardCharsets.UTF_8));
+    assertEquals(payload, jackson.from(bytes, new TypeReference<List<Point>>() {}));
+  }
+
+  @Test
+  void testByteBufferMultiSegmentNotTruncated() {
+    List<Point> payload = bigPayload();
+    ByteBuffer buf = jackson.byteBuffer(payload, false);
+    assertNotNull(buf);
+    assertEquals(payload, jackson.from(buf, new TypeReference<List<Point>>() {}));
+  }
+
   @Test
   void testByteBufferNull() {
     assertNull(jackson.byteBuffer(null, false));

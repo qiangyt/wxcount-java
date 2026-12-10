@@ -95,7 +95,7 @@ public class Jackson {
         objectMapper().writeValue(buf, obj);
       }
 
-      return ByteBuffer.wrap(buf.getCurrentSegment(), 0, buf.getCurrentSegmentLength());
+      return ByteBuffer.wrap(buf.toByteArray());
     } catch (JacksonException e) {
       throw new SystemException(
           SystemErrorCode.INTERNAL_ERROR, "Failed to serialize object to byte buffer", e);
