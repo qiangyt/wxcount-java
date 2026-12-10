@@ -38,6 +38,7 @@ public final class GroupBootstrap {
         new PgSlotSpec(schemaSuffix, new PgSeedSpec(List.of()), createSchemaPrivilege);
     spec.setCallerApp(CALLER_APP);
     spec.setCallerRun(CALLER_RUN);
+    spec.setTimeoutSeconds(900);
     return spec;
   }
 
@@ -45,6 +46,7 @@ public final class GroupBootstrap {
     RedisSlotSpec spec = new RedisSlotSpec(new RedisSeedSpec(List.of()));
     spec.setCallerApp(CALLER_APP);
     spec.setCallerRun(CALLER_RUN);
+    spec.setTimeoutSeconds(900);
     return spec;
   }
 
