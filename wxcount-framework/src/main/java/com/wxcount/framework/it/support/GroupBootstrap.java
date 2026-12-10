@@ -28,17 +28,31 @@ public final class GroupBootstrap {
 
   public static final String KAILASH_BASE_URL = "http://localhost:18080";
 
+  private static final String CALLER_APP = "wxcount-it";
+
+  private static final String CALLER_RUN =
+      "run-" + System.currentTimeMillis() + "-" + ProcessHandle.current().pid();
+
+  public static PgSlotSpec pgSpec(String schemaSuffix, Boolean createSchemaPrivilege) {
+    PgSlotSpec spec =
+        new PgSlotSpec(schemaSuffix, new PgSeedSpec(List.of()), createSchemaPrivilege);
+    spec.setCallerApp(CALLER_APP);
+    spec.setCallerRun(CALLER_RUN);
+    return spec;
+  }
+
+  public static RedisSlotSpec redisSpec() {
+    RedisSlotSpec spec = new RedisSlotSpec(new RedisSeedSpec(List.of()));
+    spec.setCallerApp(CALLER_APP);
+    spec.setCallerRun(CALLER_RUN);
+    return spec;
+  }
+
   public static final String KAILASH_AUTH_USER =
       System.getenv().getOrDefault("KAILASH_E2E_USER", "e2e-runner");
 
   public static final String KAILASH_AUTH_PASSWORD =
       System.getenv().getOrDefault("KAILASH_E2E_PASSWORD", "kailash_dev_e2e");
-
-  private static final String CALLER_APP = "wxcount-it";
-
-  private static String callerRun(String label) {
-    return label + "-" + System.currentTimeMillis();
-  }
 
   private static final Map<String, KailashSlot> SLOTS = new ConcurrentHashMap<>();
 
@@ -69,13 +83,13 @@ public final class GroupBootstrap {
         sharedSchema,
         tenantSchemas.keySet());
 
-    PgSlotSpec pgSpec =
-        new PgSlotSpec(spec.groupName() + "_it_" + suffix, new PgSeedSpec(List.of()), true);
-    pgSpec.setCallerApp(CALLER_APP);
-    pgSpec.setCallerRun(callerRun(spec.groupName() + "-pg"));
     KailashSlotExtension pgSlot =
         KailashSlotExtension.forSpec(
-            KAILASH_BASE_URL, pgSpec, false, KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
+            KAILASH_BASE_URL,
+            pgSpec(spec.groupName() + "_it_" + suffix, true),
+            false,
+            KAILASH_AUTH_USER,
+            KAILASH_AUTH_PASSWORD);
     pgSlot.acquireNow();
 
     KailashSlot pg = pgSlot.slot();
@@ -87,12 +101,9 @@ public final class GroupBootstrap {
     String redisSlotId = null;
     KailashSlotExtension redisSlot = null;
     if (spec.redis()) {
-      RedisSlotSpec redisSpec = new RedisSlotSpec(new RedisSeedSpec(List.of()));
-      redisSpec.setCallerApp(CALLER_APP);
-      redisSpec.setCallerRun(callerRun(spec.groupName() + "-redis"));
       redisSlot =
           KailashSlotExtension.forSpec(
-              KAILASH_BASE_URL, redisSpec, false, KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
+              KAILASH_BASE_URL, redisSpec(), false, KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
       redisSlot.acquireNow();
       KailashSlot redis = redisSlot.slot();
       redisSlotId = redis.slot().slotId();

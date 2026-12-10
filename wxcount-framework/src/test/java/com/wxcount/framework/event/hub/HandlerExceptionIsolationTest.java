@@ -290,6 +290,10 @@ class HandlerExceptionIsolationTest {
 
       assertTrue(awaitAsyncExecution(List.of(failingSubscriber), 5));
 
+      assertTrue(
+          awaitMetricRecorded(meterRegistry, "eventhub.handler.invoke.count", 5),
+          "The error outcome metric should be recorded before the timeout");
+
       var counter = meterRegistry.find("eventhub.handler.invoke.count").counter();
       assertNotNull(counter, "The eventhub.handler.invoke.count metric should exist");
       assertEquals(1.0, counter.count(), "The error outcome count should be 1");
@@ -390,6 +394,24 @@ class HandlerExceptionIsolationTest {
       assertTrue(
           failingAsyncSubscriber.wasCalled(), "The failing ASYNC handler should also be invoked");
     }
+  }
+
+  private boolean awaitMetricRecorded(
+      MeterRegistry meterRegistry, String name, int timeoutSeconds) {
+    long deadline = System.currentTimeMillis() + TimeUnit.SECONDS.toMillis(timeoutSeconds);
+    while (System.currentTimeMillis() < deadline) {
+      var counter = meterRegistry.find(name).counter();
+      if (counter != null && counter.count() >= 1.0) {
+        return true;
+      }
+      try {
+        Thread.sleep(50);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        return false;
+      }
+    }
+    return false;
   }
 
   private ExecutorService createEventHubTaskExecutor(MeterRegistry meterRegistry) {
