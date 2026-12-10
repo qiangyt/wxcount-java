@@ -105,6 +105,7 @@
 
     <modules>
         <module>wxcount-common</module>
+        <module>wxcount-ijsonrpc</module>
         <module>wxcount-common-test</module>
         <module>wxcount-hatchet</module>
         <module>wxcount-framework</module>
