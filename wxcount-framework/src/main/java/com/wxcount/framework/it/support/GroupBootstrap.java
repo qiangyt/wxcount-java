@@ -2,6 +2,7 @@ package com.wxcount.framework.it.support;
 
 import com.kailash.client.test.KailashSlot;
 import com.kailash.client.test.KailashSlotExtension;
+import com.kailash.client.test.support.KailashRedisSupport;
 import com.kailash.sdk.dto.slot.PgSeedSpec;
 import com.kailash.sdk.dto.slot.PgSlotSpec;
 import com.kailash.sdk.dto.slot.RedisSeedSpec;
@@ -184,7 +185,7 @@ public final class GroupBootstrap {
       if (redisSlot.credentials() != null && redisSlot.credentials().password() != null) {
         registry.add("spring.data.redis.password", () -> redisSlot.credentials().password());
       }
-      Integer dbIndex = redisSlot.slot().database();
+      Integer dbIndex = KailashRedisSupport.parseDatabase(redisSlot.slot().resourceName());
       if (dbIndex != null) {
 
         registry.add("spring.data.redis.database", () -> dbIndex);
