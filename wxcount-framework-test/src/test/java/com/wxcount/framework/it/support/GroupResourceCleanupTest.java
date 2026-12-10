@@ -197,4 +197,38 @@ class GroupResourceCleanupTest {
     when(driver.jdbcCompliant()).thenReturn(false);
     return driver;
   }
+
+  @Test
+  @DisplayName("slot close() throws -> logged, not propagated, loop continues with remaining keys")
+  void destroy_slotCloseFails_loggedButLoopContinues() throws Exception {
+    when(env.getProperty("wxcount.it.group.redis-slot")).thenReturn("slot-ut-close-boom");
+    when(env.getProperty("wxcount.it.group.es-slot")).thenReturn("slot-ut-es-after");
+    KailashSlot boomSlot = registerSlot("slot-ut-close-boom");
+    org.mockito.Mockito.doThrow(new RuntimeException("slot server unreachable"))
+        .when(boomSlot)
+        .close();
+    KailashSlot esSlot = registerSlot("slot-ut-es-after");
+
+    assertThatCode(cleanup::destroy).doesNotThrowAnyException();
+
+    verify(esSlot).close();
+  }
+
+  @Test
+  @DisplayName(
+      "drop fails AND close() fails -> close exception suppressed, primary caught, loop continues")
+  void destroy_dropAndCloseBothFail_suppressedAndContinues() throws Exception {
+    when(env.getProperty("wxcount.it.group.pg-slot")).thenReturn("slot-ut-pg-double-fail");
+    when(env.getProperty("wxcount.it.group.schema.shared")).thenReturn("shared_it_ut_df");
+    when(env.getProperty("wxcount.it.group.minio-slot-test")).thenReturn("slot-ut-minio-after");
+    KailashSlot pgSlot = registerSlot("slot-ut-pg-double-fail");
+
+    when(pgSlot.endpoint()).thenReturn("jdbc:postgresql://127.0.0.1:1/wxcount");
+    when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
+    org.mockito.Mockito.doThrow(new RuntimeException("return failed too")).when(pgSlot).close();
+    KailashSlot minioSlot = registerSlot("slot-ut-minio-after");
+
+    assertThatCode(cleanup::destroy).doesNotThrowAnyException();
+    verify(minioSlot).close();
+  }
 }

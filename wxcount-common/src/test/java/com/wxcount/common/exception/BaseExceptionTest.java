@@ -173,4 +173,62 @@ class BaseExceptionTest {
     assertArrayEquals(args, ex.getArgs());
     assertSame(cause, ex.getCause());
   }
+
+  private ErrorCode codeWithStatus(int status) {
+    return new ErrorCode() {
+      @Override
+      public String code() {
+        return "TST-0002";
+      }
+
+      @Override
+      public String messageKey() {
+        return "test.error.status";
+      }
+
+      @Override
+      public int httpStatus() {
+        return status;
+      }
+
+      @Override
+      public String modulePrefix() {
+        return "TST";
+      }
+
+      @Override
+      public int sequence() {
+        return 2;
+      }
+    };
+  }
+
+  @Test
+  @DisplayName("requireExactHttpStatus: matched status passes; mismatched throws AssertionError")
+  void requireExactHttpStatus_matchedAndMismatched() {
+
+    BaseException.requireExactHttpStatus(codeWithStatus(404), 404);
+
+    AssertionError ex =
+        assertThrows(
+            AssertionError.class,
+            () -> BaseException.requireExactHttpStatus(codeWithStatus(500), 404));
+    assertTrue(ex.getMessage().contains("404"), "message contains expected");
+    assertTrue(ex.getMessage().contains("500"), "message contains actual");
+  }
+
+  @Test
+  @DisplayName("requireHttpStatusInRange: in-range passes; below-min and above-max throw")
+  void requireHttpStatusInRange_allBranches() {
+
+    BaseException.requireHttpStatusInRange(codeWithStatus(404), 400, 499);
+
+    assertThrows(
+        AssertionError.class,
+        () -> BaseException.requireHttpStatusInRange(codeWithStatus(399), 400, 499));
+
+    assertThrows(
+        AssertionError.class,
+        () -> BaseException.requireHttpStatusInRange(codeWithStatus(500), 400, 499));
+  }
 }

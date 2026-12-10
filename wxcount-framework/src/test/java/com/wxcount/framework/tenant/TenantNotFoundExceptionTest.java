@@ -9,10 +9,18 @@ import com.wxcount.common.exception.BusinessException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
-@DisplayName("TenantNotFoundException 404（TENANT/5002）")
+@DisplayName("TenantNotFoundException 构造器全分支")
 class TenantNotFoundExceptionTest {
+
+  private static ErrorCode code() {
+    return TenantErrorCode.TENANT_NOT_FOUND;
+  }
 
   @Test
   @DisplayName("6 constructor signatures are available")
@@ -20,14 +28,13 @@ class TenantNotFoundExceptionTest {
     String message = "tenant not found";
     RuntimeException cause = new RuntimeException("cause");
     Object[] args = {"wx_tenant"};
-    ErrorCode code = TenantErrorCode.TENANT_NOT_FOUND;
 
     new TenantNotFoundException(message);
     new TenantNotFoundException(message, cause);
-    new TenantNotFoundException(code);
-    new TenantNotFoundException(code, args);
-    new TenantNotFoundException(code, args, cause);
-    new TenantNotFoundException(code, message, cause);
+    new TenantNotFoundException(code());
+    new TenantNotFoundException(code(), args);
+    new TenantNotFoundException(code(), args, cause);
+    new TenantNotFoundException(code(), message, cause);
   }
 
   @Test
@@ -38,38 +45,74 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("message 构造器：错误码与消息委托")
-  void messageConstructor_delegates() {
+  @DisplayName("(String)：message 透传，errorCode 固定 TENANT_NOT_FOUND")
+  void stringConstructor() {
+    var ex = new TenantNotFoundException("tenant t1 not found");
+
+    assertEquals(TenantErrorCode.TENANT_NOT_FOUND.code(), ex.getErrorCode().code());
+    assertEquals("tenant t1 not found", ex.getMessage());
+    assertNull(ex.getCause());
+  }
+
+  @Test
+  @DisplayName("(String, Throwable)：message + cause 透传")
+  void stringWithCauseConstructor() {
+    var cause = new RuntimeException("lookup failed");
+    var ex = new TenantNotFoundException("tenant t1 not found", cause);
+
+    assertEquals(TenantErrorCode.TENANT_NOT_FOUND.code(), ex.getErrorCode().code());
+    assertEquals("tenant t1 not found", ex.getMessage());
+    assertSame(cause, ex.getCause());
+  }
+
+  @Test
+  @DisplayName("(ErrorCode)：message 回落 messageKey（i18n 由 MessageSource 翻译）")
+  void errorCodeConstructor() {
+    var ex = new TenantNotFoundException(code());
+
+    assertSame(code(), ex.getErrorCode());
+    assertEquals(code().messageKey(), ex.getMessage());
+  }
+
+  @Test
+  @DisplayName("(ErrorCode, Object[])：MessageFormat 参数存储")
+  void errorCodeWithArgsConstructor() {
+    Object[] args = new Object[] {"t1"};
+    var ex = new TenantNotFoundException(code(), args);
+
+    assertSame(code(), ex.getErrorCode());
+    assertSame(args, ex.getArgs());
+  }
+
+  @Test
+  @DisplayName("(ErrorCode, Object[], Throwable)：参数 + cause 全存储")
+  void errorCodeArgsCauseConstructor() {
+    Object[] args = new Object[] {"t1"};
+    var cause = new IllegalStateException("routing table empty");
+    var ex = new TenantNotFoundException(code(), args, cause);
+
+    assertSame(args, ex.getArgs());
+    assertSame(cause, ex.getCause());
+  }
+
+  @Test
+  @DisplayName("(ErrorCode, String, Throwable)：overrideMessage + cause 全存储")
+  void errorCodeMessageCauseConstructor() {
+    var cause = new IllegalStateException("routing table empty");
+    var ex = new TenantNotFoundException(code(), "tenant t1 missing", cause);
+
+    assertSame(code(), ex.getErrorCode());
+    assertEquals("tenant t1 missing", ex.getMessage());
+    assertSame(cause, ex.getCause());
+  }
+
+  @Test
+  @DisplayName("message 构造器：错误码 / code / httpStatus 细节钉")
+  void messageConstructor_details() {
     TenantNotFoundException ex = new TenantNotFoundException("tenant wx_tenant missing");
     assertEquals(TenantErrorCode.TENANT_NOT_FOUND, ex.getErrorCode());
     assertEquals("TENANT-5002", ex.getCode());
     assertEquals(404, ex.getHttpStatus());
     assertEquals("tenant wx_tenant missing", ex.getMessage());
-  }
-
-  @Test
-  @DisplayName("ErrorCode 构造器族：args 与 cause 透传")
-  void errorCodeConstructors_delegate() {
-    Object[] args = {"wx_tenant"};
-    RuntimeException cause = new RuntimeException("root");
-
-    TenantNotFoundException withCode =
-        new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND);
-    assertEquals(TenantErrorCode.TENANT_NOT_FOUND, withCode.getErrorCode());
-    assertEquals(404, withCode.getHttpStatus());
-
-    TenantNotFoundException withArgs =
-        new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND, args);
-    assertArrayEquals(args, withArgs.getArgs());
-
-    TenantNotFoundException withArgsCause =
-        new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND, args, cause);
-    assertArrayEquals(args, withArgsCause.getArgs());
-    assertSame(cause, withArgsCause.getCause());
-
-    TenantNotFoundException withMessageCause =
-        new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND, "override", cause);
-    assertEquals("override", withMessageCause.getMessage());
-    assertSame(cause, withMessageCause.getCause());
   }
 }

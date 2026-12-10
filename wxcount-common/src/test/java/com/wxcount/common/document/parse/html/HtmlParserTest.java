@@ -8,6 +8,7 @@ import com.wxcount.common.document.parse.ParseMode;
 import com.wxcount.common.document.parse.ir.BlockType;
 import com.wxcount.common.document.parse.ir.Node;
 import com.wxcount.common.document.parse.ir.ParseIR;
+import com.wxcount.common.exception.BadRequestException;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("HtmlParser (jsoup, FLAT/HIERARCHICAL two modes)")
@@ -31,6 +33,13 @@ class HtmlParserTest {
   void shouldExposeMode() {
     assertSame(ParseMode.FLAT, new HtmlParser(ParseMode.FLAT).mode());
     assertSame(ParseMode.HIERARCHICAL, new HtmlParser(ParseMode.HIERARCHICAL).mode());
+  }
+
+  @Test
+  @DisplayName("null ParseMode rejected at construction")
+  void shouldRejectNullMode() {
+    assertThrows(
+        BadRequestException.class, () -> new HtmlParser(null), "ParseMode must not be null");
   }
 
   @Test

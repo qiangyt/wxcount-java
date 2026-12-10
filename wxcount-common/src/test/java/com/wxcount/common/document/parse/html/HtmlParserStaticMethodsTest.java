@@ -266,5 +266,22 @@ class HtmlParserStaticMethodsTest {
       assertEquals(1, ir.nodes().size());
       assertEquals(BlockType.TITLE, ir.nodes().get(0).blockType());
     }
+
+    @Test
+    @DisplayName(
+        "ul containing non-li child: non-li skipped via continue (defensive), li items still extracted")
+    void parseHierarchical_ulNonLiChildSkipped() {
+
+      org.jsoup.nodes.Document doc = org.jsoup.Jsoup.parse("<body></body>");
+      Element ul = doc.body().appendElement("ul");
+      ul.appendElement("div").text("bad");
+      ul.appendElement("li").text("item1");
+      ul.appendElement("li").text("item2");
+
+      ParseIR ir = HtmlParser.parseHierarchical(doc.body());
+
+      assertEquals(2, ir.nodes().size());
+      ir.nodes().forEach(n -> assertEquals(BlockType.LIST_ITEM, n.blockType()));
+    }
   }
 }

@@ -6,6 +6,7 @@ package com.wxcount.framework.document.embedding;
 
 import com.wxcount.common.exception.BadGatewayException;
 import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.framework.infra.InfraErrorCode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -17,9 +18,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.ai.embedding.EmbeddingModel;
+import org.springframework.ai.openai.OpenAiEmbeddingModel;
+import org.springframework.ai.openai.OpenAiEmbeddingOptions;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -249,5 +255,111 @@ class SpringAiEmbeddingClientTest {
     verify(model, times(8)).embed(anyList());
 
     assertTrue(maxInFlight.get() <= 2, "maxInFlight=" + maxInFlight.get());
+  }
+
+  @Test
+  @DisplayName("production constructor: JTokkit CL100K estimator wired and used for batching")
+  void productionConstructor_usesJTokkitEstimator() {
+    EmbeddingModel model = mock(EmbeddingModel.class);
+    when(model.embed(anyList()))
+        .thenAnswer(
+            inv -> {
+              List<String> batch = inv.getArgument(0);
+              return batch.stream().map(t -> new float[] {1}).toList();
+            });
+    RecordingRateGate gate = new RecordingRateGate();
+    EmbeddingClientProperties properties = new EmbeddingClientProperties();
+    properties.setMaxTokensPerBatch(8000);
+    properties.setMaxConcurrentBatches(4);
+
+    SpringAiEmbeddingClient client = new SpringAiEmbeddingClient(model, gate, properties);
+
+    List<float[]> vectors = client.embedAll(List.of("hello world", "embedding test"));
+
+    assertEquals(2, vectors.size());
+
+    assertFalse(gate.acquiredTokens().isEmpty());
+    gate.acquiredTokens().forEach(tokens -> assertTrue(tokens > 0, "jtokkit estimate > 0"));
+  }
+
+  @Test
+  @DisplayName(
+      "getModelName: OpenAi model with options returns model name; null options returns null")
+  void getModelName_openAiModelVariants() {
+    EmbeddingModel namedModel = mock(OpenAiEmbeddingModel.class);
+    when(((OpenAiEmbeddingModel) namedModel).getOptions())
+        .thenReturn(OpenAiEmbeddingOptions.builder().model("text-embedding-3-small").build());
+    SpringAiEmbeddingClient named = newClient(namedModel, new RecordingRateGate(), 10, 8000, 4);
+    assertEquals("text-embedding-3-small", named.getModelName());
+
+    EmbeddingModel unnamedModel = mock(OpenAiEmbeddingModel.class);
+    when(((OpenAiEmbeddingModel) unnamedModel).getOptions()).thenReturn(null);
+    SpringAiEmbeddingClient unnamed = newClient(unnamedModel, new RecordingRateGate(), 10, 8000, 4);
+    assertNull(unnamed.getModelName());
+
+    EmbeddingModel otherModel = mock(EmbeddingModel.class);
+    SpringAiEmbeddingClient other = newClient(otherModel, new RecordingRateGate(), 10, 8000, 4);
+    assertNull(other.getModelName());
+  }
+
+  @Test
+  @DisplayName(
+      "awaitAll: pending interrupt at get() entry -> BadGatewayException(INFRA-5004) and flag restored")
+  void directInterruptedException_mapsToBadGatewayAndRestoresFlag() {
+    EmbeddingModel model = mock(EmbeddingModel.class);
+    when(model.embed(anyList()))
+        .thenAnswer(
+            inv -> {
+              List<String> batch = inv.getArgument(0);
+              return batch.stream().map(t -> new float[] {1}).toList();
+            });
+    SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 10, 8000, 4);
+
+    Thread.currentThread().interrupt();
+    try {
+      BadGatewayException e =
+          assertThrows(BadGatewayException.class, () -> client.embedAll(List.of("x")));
+      assertEquals("INFRA-5004", e.getErrorCode().code());
+      assertTrue(
+          Thread.currentThread().isInterrupted(), "awaitAll must restore the interrupt flag");
+    } finally {
+      Thread.interrupted();
+    }
+  }
+
+  @Test
+  @DisplayName(
+      "embed failure mapping: BadRequestException/BadGatewayException pass through unwrapped")
+  void embedErrorMapping_passthroughOfMappedExceptions() {
+    BadRequestException badRequest =
+        new BadRequestException(InfraErrorCode.EMBEDDING_CHUNK_TOO_LARGE, new Object[] {"x"});
+    EmbeddingModel brModel = mock(EmbeddingModel.class);
+    when(brModel.embed(anyList())).thenThrow(badRequest);
+    SpringAiEmbeddingClient brClient = newClient(brModel, new RecordingRateGate(), 10, 8000, 4);
+    assertSame(
+        badRequest, assertThrows(BadRequestException.class, () -> brClient.embedAll(List.of("x"))));
+
+    BadGatewayException badGateway =
+        new BadGatewayException(InfraErrorCode.EMBEDDING_FAILED, "litellm 502");
+    EmbeddingModel bgModel = mock(EmbeddingModel.class);
+    when(bgModel.embed(anyList())).thenThrow(badGateway);
+    SpringAiEmbeddingClient bgClient = newClient(bgModel, new RecordingRateGate(), 10, 8000, 4);
+    assertSame(
+        badGateway, assertThrows(BadGatewayException.class, () -> bgClient.embedAll(List.of("x"))));
+  }
+
+  @Test
+  @DisplayName("embed failure mapping: result size mismatch -> fail-fast BadGatewayException")
+  void embedErrorMapping_sizeMismatchFailsFast() {
+    EmbeddingModel model = mock(EmbeddingModel.class);
+
+    when(model.embed(anyList())).thenReturn(List.of(new float[] {1}));
+    SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 10, 8000, 4);
+
+    BadGatewayException e =
+        assertThrows(BadGatewayException.class, () -> client.embedAll(List.of("a", "b")));
+
+    assertEquals("INFRA-5004", e.getErrorCode().code());
+    assertTrue(e.getMessage().contains("size mismatch"));
   }
 }
