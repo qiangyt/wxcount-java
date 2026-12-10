@@ -30,7 +30,11 @@ public class JwtClaimTenantResolver implements TenantResolver {
 
       return Optional.empty();
     }
-    String code = jwt.getClaimAsString("tenant_code");
+    String code = jwt.getClaimAsString("tenant");
+    if (code == null || code.isBlank()) {
+
+      code = jwt.getClaimAsString("tenant_code");
+    }
     if (code == null || code.isBlank()) {
 
       return Optional.empty();

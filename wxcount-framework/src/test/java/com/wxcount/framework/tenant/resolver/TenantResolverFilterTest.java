@@ -83,6 +83,18 @@ class TenantResolverFilterTest {
   }
 
   @Test
+  @DisplayName("idp path excluded: chain not called, TenantContext not written")
+  void idp_path_excluded() throws Exception {
+
+    MockHttpServletRequest request = new MockHttpServletRequest("POST", "/idp/api/login");
+
+    filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+    verify(chain, never()).resolve(any());
+    assertTrue(tenantContextEmpty());
+  }
+
+  @Test
   @DisplayName("chain hit → writes TenantContext, finally cleans up")
   void chain_hit_sets_and_clears_context() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/_test/probe");

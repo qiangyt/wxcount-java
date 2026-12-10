@@ -27,11 +27,37 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("reads tenant_code claim from the Jwt in SecurityContextHolder")
-  void readsTenantCodeFromJwtClaim() {
+  @DisplayName("reads tenant claim (AS token, preferred) from the Jwt in SecurityContextHolder")
+  void readsTenantFromJwtClaim() {
     SecurityContextHolder.getContext()
         .setAuthentication(
-            new UsernamePasswordAuthenticationToken(jwtWithTenantCode("guolian"), null, List.of()));
+            new UsernamePasswordAuthenticationToken(
+                jwtWithClaims("tenant", "guolian"), null, List.of()));
+    assertEquals("guolian", resolver.resolve(request).orElseThrow());
+  }
+
+  @Test
+  @DisplayName("falls back to tenant_code claim (HS256 platform token, until 1.5)")
+  void fallsBackToTenantCodeClaim() {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                jwtWithClaims("tenant_code", "minsheng"), null, List.of()));
+    assertEquals("minsheng", resolver.resolve(request).orElseThrow());
+  }
+
+  @Test
+  @DisplayName("tenant preferred over tenant_code when both present")
+  void tenantPreferredOverTenantCode() {
+    Jwt jwt =
+        Jwt.withTokenValue("x")
+            .header("alg", "EdDSA")
+            .claim("tenant", "guolian")
+            .claim("tenant_code", "minsheng")
+            .claim("sub", "1")
+            .build();
+    SecurityContextHolder.getContext()
+        .setAuthentication(new UsernamePasswordAuthenticationToken(jwt, null, List.of()));
     assertEquals("guolian", resolver.resolve(request).orElseThrow());
   }
 
@@ -42,8 +68,8 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("Jwt without tenant_code claim → empty")
-  void jwtWithoutTenantCodeClaimReturnsEmpty() {
+  @DisplayName("Jwt without tenant claim → empty")
+  void jwtWithoutTenantClaimReturnsEmpty() {
     Jwt jwt = Jwt.withTokenValue("x").header("alg", "HS256").claim("sub", "1").build();
     SecurityContextHolder.getContext()
         .setAuthentication(new UsernamePasswordAuthenticationToken(jwt, null, List.of()));
@@ -58,10 +84,10 @@ class JwtClaimTenantResolverTest {
     assertTrue(resolver.resolve(request).isEmpty());
   }
 
-  private Jwt jwtWithTenantCode(String code) {
+  private Jwt jwtWithClaims(String claimName, String code) {
     return Jwt.withTokenValue("x")
         .header("alg", "HS256")
-        .claim("tenant_code", code)
+        .claim(claimName, code)
         .claim("sub", "1")
         .build();
   }

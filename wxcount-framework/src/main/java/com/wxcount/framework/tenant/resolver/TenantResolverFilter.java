@@ -33,7 +33,9 @@ public class TenantResolverFilter extends OncePerRequestFilter {
           "/api/oauth2/",
           "/api/iam/register",
 
-          "/api/platform/");
+          "/api/platform/",
+
+          "/idp/");
 
   private final TenantResolverChain chain;
   private final TenantContext tenantContext;
