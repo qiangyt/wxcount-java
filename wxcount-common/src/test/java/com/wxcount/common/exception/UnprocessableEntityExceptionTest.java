@@ -55,19 +55,39 @@ class UnprocessableEntityExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new UnprocessableEntityException(code);
-    new UnprocessableEntityException(code, "msg");
-    new UnprocessableEntityException(code, new RuntimeException("cause"));
-    new UnprocessableEntityException(code, "msg", new RuntimeException("cause"));
-    new UnprocessableEntityException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     UnprocessableEntityException ex = new UnprocessableEntityException(code);
     assertEquals(422, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    UnprocessableEntityException codeOnly = new UnprocessableEntityException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    UnprocessableEntityException withMessage = new UnprocessableEntityException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    UnprocessableEntityException withCause = new UnprocessableEntityException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    UnprocessableEntityException withMessageAndCause =
+        new UnprocessableEntityException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    UnprocessableEntityException withArgs = new UnprocessableEntityException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

@@ -55,19 +55,38 @@ class RateLimitExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new RateLimitException(code);
-    new RateLimitException(code, "msg");
-    new RateLimitException(code, new RuntimeException("cause"));
-    new RateLimitException(code, "msg", new RuntimeException("cause"));
-    new RateLimitException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     RateLimitException ex = new RateLimitException(code);
     assertEquals(429, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    RateLimitException codeOnly = new RateLimitException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    RateLimitException withMessage = new RateLimitException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    RateLimitException withCause = new RateLimitException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    RateLimitException withMessageAndCause = new RateLimitException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    RateLimitException withArgs = new RateLimitException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

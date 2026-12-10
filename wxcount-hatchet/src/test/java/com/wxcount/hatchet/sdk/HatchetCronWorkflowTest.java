@@ -8,6 +8,7 @@ import com.wxcount.hatchet.sdk.internal.CronValidator;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class HatchetCronWorkflowTest {
@@ -26,14 +27,19 @@ class HatchetCronWorkflowTest {
 
   @Test
   void validate_legalCronExpressions_shouldNotThrow() {
-    CronValidator.validate("0 */1 * * * *");
-    CronValidator.validate("0 0 9 * * MON");
-    CronValidator.validate("30 14 1-28 * * *");
-    CronValidator.validate("0,15,30,45 * * * * *");
-    CronValidator.validate("0 0 0 1 JAN,FEB,JUL *");
-    CronValidator.validate(null);
-    CronValidator.validate("");
-    CronValidator.validate("   ");
+
+    assertThatNoException()
+        .isThrownBy(
+            () -> {
+              CronValidator.validate("0 */1 * * * *");
+              CronValidator.validate("0 0 9 * * MON");
+              CronValidator.validate("30 14 1-28 * * *");
+              CronValidator.validate("0,15,30,45 * * * * *");
+              CronValidator.validate("0 0 0 1 JAN,FEB,JUL *");
+              CronValidator.validate(null);
+              CronValidator.validate("");
+              CronValidator.validate("   ");
+            });
   }
 
   @Test

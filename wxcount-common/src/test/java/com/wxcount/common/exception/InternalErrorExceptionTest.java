@@ -55,19 +55,38 @@ class InternalErrorExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new InternalErrorException(code);
-    new InternalErrorException(code, "msg");
-    new InternalErrorException(code, new RuntimeException("cause"));
-    new InternalErrorException(code, "msg", new RuntimeException("cause"));
-    new InternalErrorException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     InternalErrorException ex = new InternalErrorException(code);
     assertEquals(500, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    InternalErrorException codeOnly = new InternalErrorException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    InternalErrorException withMessage = new InternalErrorException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    InternalErrorException withCause = new InternalErrorException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    InternalErrorException withMessageAndCause = new InternalErrorException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    InternalErrorException withArgs = new InternalErrorException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

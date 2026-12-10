@@ -55,19 +55,38 @@ class ForbiddenExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new ForbiddenException(code);
-    new ForbiddenException(code, "msg");
-    new ForbiddenException(code, new RuntimeException("cause"));
-    new ForbiddenException(code, "msg", new RuntimeException("cause"));
-    new ForbiddenException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     ForbiddenException ex = new ForbiddenException(code);
     assertEquals(403, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    ForbiddenException codeOnly = new ForbiddenException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    ForbiddenException withMessage = new ForbiddenException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    ForbiddenException withCause = new ForbiddenException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    ForbiddenException withMessageAndCause = new ForbiddenException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    ForbiddenException withArgs = new ForbiddenException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

@@ -55,19 +55,38 @@ class GatewayTimeoutExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new GatewayTimeoutException(code);
-    new GatewayTimeoutException(code, "msg");
-    new GatewayTimeoutException(code, new RuntimeException("cause"));
-    new GatewayTimeoutException(code, "msg", new RuntimeException("cause"));
-    new GatewayTimeoutException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     GatewayTimeoutException ex = new GatewayTimeoutException(code);
     assertEquals(504, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    GatewayTimeoutException codeOnly = new GatewayTimeoutException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    GatewayTimeoutException withMessage = new GatewayTimeoutException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    GatewayTimeoutException withCause = new GatewayTimeoutException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    GatewayTimeoutException withMessageAndCause = new GatewayTimeoutException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    GatewayTimeoutException withArgs = new GatewayTimeoutException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

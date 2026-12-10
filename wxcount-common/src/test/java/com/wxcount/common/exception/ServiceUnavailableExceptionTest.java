@@ -55,19 +55,39 @@ class ServiceUnavailableExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new ServiceUnavailableException(code);
-    new ServiceUnavailableException(code, "msg");
-    new ServiceUnavailableException(code, new RuntimeException("cause"));
-    new ServiceUnavailableException(code, "msg", new RuntimeException("cause"));
-    new ServiceUnavailableException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     ServiceUnavailableException ex = new ServiceUnavailableException(code);
     assertEquals(503, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    ServiceUnavailableException codeOnly = new ServiceUnavailableException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    ServiceUnavailableException withMessage = new ServiceUnavailableException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    ServiceUnavailableException withCause = new ServiceUnavailableException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    ServiceUnavailableException withMessageAndCause =
+        new ServiceUnavailableException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    ServiceUnavailableException withArgs = new ServiceUnavailableException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

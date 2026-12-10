@@ -13,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DurableContextTest {
@@ -294,8 +295,8 @@ class DurableContextTest {
 
   @Test
   void set_shouldDelegateToStepContext() {
-    ctx.set("key1", new SampleInput("t-002", 99L));
 
+    assertThatNoException().isThrownBy(() -> ctx.set("key1", new SampleInput("t-002", 99L)));
   }
 
   @Test

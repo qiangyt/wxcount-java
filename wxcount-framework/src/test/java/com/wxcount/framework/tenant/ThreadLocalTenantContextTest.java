@@ -80,8 +80,14 @@ class ThreadLocalTenantContextTest {
   @Test
   @DisplayName("clear without prior set does not throw (idempotent)")
   void clear_is_idempotent() {
+
     context.clear();
     context.clear();
+
+    context.setCurrentTenantCode("guolian");
+    context.clear();
+    context.clear();
+    assertThrows(TenantContextNotSetException.class, context::getCurrentTenantCode);
   }
 
   @Test

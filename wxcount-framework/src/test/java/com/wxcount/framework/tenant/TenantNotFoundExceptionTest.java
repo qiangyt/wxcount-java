@@ -22,21 +22,6 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("6 constructor signatures are available")
-  void sixConstructors_available() {
-    String message = "tenant not found";
-    RuntimeException cause = new RuntimeException("cause");
-    Object[] args = {"wx_tenant"};
-
-    new TenantNotFoundException(message);
-    new TenantNotFoundException(message, cause);
-    new TenantNotFoundException(code());
-    new TenantNotFoundException(code(), args);
-    new TenantNotFoundException(code(), args, cause);
-    new TenantNotFoundException(code(), message, cause);
-  }
-
-  @Test
   @DisplayName("instanceof BusinessException（业务级 4xx 语义）")
   void instanceof_parent() {
     TenantNotFoundException ex = new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND);

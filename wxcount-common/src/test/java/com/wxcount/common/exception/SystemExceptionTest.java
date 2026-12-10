@@ -55,21 +55,44 @@ class SystemExceptionTest {
   }
 
   @Test
-  @DisplayName("7 constructor signatures are available")
-  void sevenConstructors_available() {
-    new SystemException(code);
-    new SystemException(code, "msg");
-    new SystemException(code, new RuntimeException("cause"));
-    new SystemException(code, "msg", new RuntimeException("cause"));
-    new SystemException(code, new Object[] {"v"});
-    new SystemException(code, new Object[] {"v"}, new RuntimeException("cause"));
-    new SystemException(code, "msg", new Object[] {"v"}, new RuntimeException("cause"));
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     SystemException ex = new SystemException(code);
     assertEquals(500, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("7 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void sevenConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    SystemException codeOnly = new SystemException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    SystemException withMessage = new SystemException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+
+    SystemException withCause = new SystemException(code, cause);
+    assertSame(cause, withCause.getCause());
+
+    SystemException withMessageAndCause = new SystemException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    SystemException withArgs = new SystemException(code, args);
+    assertSame(args, withArgs.getArgs());
+
+    SystemException withArgsAndCause = new SystemException(code, args, cause);
+    assertSame(args, withArgsAndCause.getArgs());
+    assertSame(cause, withArgsAndCause.getCause());
+
+    SystemException full = new SystemException(code, "msg", args, cause);
+    assertEquals("msg", full.getMessage());
+    assertSame(args, full.getArgs());
+    assertSame(cause, full.getCause());
   }
 }

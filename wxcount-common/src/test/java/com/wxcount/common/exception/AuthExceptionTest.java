@@ -56,16 +56,6 @@ class AuthExceptionTest {
   }
 
   @Test
-  @DisplayName("5 constructor signatures are available")
-  void fiveConstructors_available() {
-    new AuthException(code);
-    new AuthException(code, "msg");
-    new AuthException(code, new RuntimeException("cause"));
-    new AuthException(code, "msg", new RuntimeException("cause"));
-    new AuthException(code, new Object[] {"v"});
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     AuthException ex = new AuthException(code);
@@ -138,5 +128,34 @@ class AuthExceptionTest {
         };
     AssertionError ex = assertThrows(AssertionError.class, () -> new AuthException(code500));
     assertTrue(ex.getMessage().contains("401"));
+  }
+
+  @Test
+  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void fiveConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    AuthException codeOnly = new AuthException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    AuthException withMessage = new AuthException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+    assertNull(withMessage.getCause());
+
+    AuthException withCause = new AuthException(code, cause);
+    assertSame(cause, withCause.getCause());
+    assertEquals(code.messageKey(), withCause.getMessage());
+
+    AuthException withMessageAndCause = new AuthException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    AuthException withArgs = new AuthException(code, args);
+    assertSame(args, withArgs.getArgs());
+    assertNull(withArgs.getCause());
   }
 }

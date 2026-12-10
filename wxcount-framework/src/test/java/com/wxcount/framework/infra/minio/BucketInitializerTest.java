@@ -14,6 +14,7 @@ import io.minio.errors.ErrorResponseException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -72,6 +73,9 @@ class BucketInitializerTest {
 
     initializer.deleteBucket("nonexistent-bucket");
 
+    ArgumentCaptor<RemoveBucketArgs> captor = ArgumentCaptor.forClass(RemoveBucketArgs.class);
+    verify(minioClient).removeBucket(captor.capture());
+    assertEquals("nonexistent-bucket", captor.getValue().bucket());
   }
 
   @Test

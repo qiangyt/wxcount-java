@@ -12,6 +12,7 @@ import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -33,7 +34,8 @@ class DeprecationNotifierTest {
     DeprecationNotifier notifier = new DeprecationNotifier(clock, Duration.ofDays(7), 0.5);
     Instant deprecationStart = now.plus(Duration.ofDays(30));
 
-    notifier.notice("feature-x", "use feature-y instead", deprecationStart);
+    assertThatNoException()
+        .isThrownBy(() -> notifier.notice("feature-x", "use feature-y instead", deprecationStart));
   }
 
   @Test
@@ -41,7 +43,8 @@ class DeprecationNotifierTest {
     DeprecationNotifier notifier = new DeprecationNotifier(clock, Duration.ofDays(7), 0.5);
     Instant deprecationStart = now.minus(Duration.ofDays(1));
 
-    notifier.notice("feature-x", "use feature-y instead", deprecationStart);
+    assertThatNoException()
+        .isThrownBy(() -> notifier.notice("feature-x", "use feature-y instead", deprecationStart));
   }
 
   @Test
@@ -61,7 +64,8 @@ class DeprecationNotifierTest {
     DeprecationNotifier notifier = new DeprecationNotifier(clock, Duration.ofDays(7), 0.0);
     Instant deprecationStart = now.minus(Duration.ofDays(10));
 
-    notifier.notice("feature-x", "use feature-y instead", deprecationStart);
+    assertThatNoException()
+        .isThrownBy(() -> notifier.notice("feature-x", "use feature-y instead", deprecationStart));
   }
 
   @Test

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -259,7 +260,8 @@ class ApiClientTest {
   void close_idempotent() throws Exception {
     ApiClient client = ApiClient.builder().baseUrl(baseUrl).build();
     client.close();
-    client.close();
+
+    assertDoesNotThrow(client::close);
   }
 
   private static final class SubclassedApiClient extends ApiClient {

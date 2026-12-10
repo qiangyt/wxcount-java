@@ -55,21 +55,44 @@ class BusinessExceptionTest {
   }
 
   @Test
-  @DisplayName("7 constructor signatures are available")
-  void sevenConstructors_available() {
-    new BusinessException(code);
-    new BusinessException(code, "msg");
-    new BusinessException(code, new RuntimeException("cause"));
-    new BusinessException(code, "msg", new RuntimeException("cause"));
-    new BusinessException(code, new Object[] {"v"});
-    new BusinessException(code, new Object[] {"v"}, new RuntimeException("cause"));
-    new BusinessException(code, "msg", new Object[] {"v"}, new RuntimeException("cause"));
-  }
-
-  @Test
   @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     BusinessException ex = new BusinessException(code);
     assertEquals(400, ex.getHttpStatus());
+  }
+
+  @Test
+  @DisplayName("7 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  void sevenConstructors_wireFieldsObservably() {
+    RuntimeException cause = new RuntimeException("cause");
+    Object[] args = new Object[] {"v"};
+
+    BusinessException codeOnly = new BusinessException(code);
+    assertSame(code, codeOnly.getErrorCode());
+    assertEquals(code.messageKey(), codeOnly.getMessage());
+    assertNull(codeOnly.getArgs());
+    assertNull(codeOnly.getCause());
+
+    BusinessException withMessage = new BusinessException(code, "msg");
+    assertEquals("msg", withMessage.getMessage());
+
+    BusinessException withCause = new BusinessException(code, cause);
+    assertSame(cause, withCause.getCause());
+
+    BusinessException withMessageAndCause = new BusinessException(code, "msg", cause);
+    assertEquals("msg", withMessageAndCause.getMessage());
+    assertSame(cause, withMessageAndCause.getCause());
+
+    BusinessException withArgs = new BusinessException(code, args);
+    assertSame(args, withArgs.getArgs());
+
+    BusinessException withArgsAndCause = new BusinessException(code, args, cause);
+    assertSame(args, withArgsAndCause.getArgs());
+    assertSame(cause, withArgsAndCause.getCause());
+
+    BusinessException full = new BusinessException(code, "msg", args, cause);
+    assertEquals("msg", full.getMessage());
+    assertSame(args, full.getArgs());
+    assertSame(cause, full.getCause());
   }
 }
