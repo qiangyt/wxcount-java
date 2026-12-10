@@ -16,6 +16,11 @@ jobs:
 
     runs-on: ubuntu-latest
 
+    env:
+      KAILASH_HOST: 127.0.0.1
+      KAILASH_API_PORT: "18080"
+      KAILASH_CLIENT_PASSWORD: ut-placeholder-not-a-real-credential
+
     steps:
     - uses: actions/checkout@v4
 
