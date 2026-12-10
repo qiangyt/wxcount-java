@@ -58,25 +58,16 @@ def require_clean_worktree() -> None:
         sys.exit(f"✗ 无法读取 git 状态: {result.stderr.strip()}")
     if result.stdout.strip():
         sys.exit(
-            "✗ 工作区有未提交改动——deploy.py 会产生 release commit，要求工作区干净：\n"
+            "✗ 工作区有未提交改动——deploy 发布的 artifact 须能回溯到 git 已提交代码，要求工作区干净：\n"
             + result.stdout
             + "请先 commit 或 stash 后重跑"
         )
 
-def commit_version(message: str) -> None:
-
-    subprocess.run(["git", "add", str(MAVEN_CONFIG_FILE)], check=True)
-    result: subprocess.CompletedProcess[str] = subprocess.run(
-        ["git", "commit", "-m", message], capture_output=True, text=True
-    )
-    if result.returncode != 0:
-        sys.exit(f"✗ git commit 失败：{result.stderr}")
-
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
-        description="wxcount-java release 发布（版本递增 + commit + mvn clean deploy）"
+        description="wxcount-java release 发布（版本递增 + mvn clean deploy）"
     )
-    parser.add_argument("--dry-run", action="store_true", help="只打印版本计划，不改文件/不 deploy/不 commit")
+    parser.add_argument("--dry-run", action="store_true", help="只打印版本计划，不改文件/不 deploy")
     args, mvn_args = parser.parse_known_args()
 
     require_gitea_server_configured()
@@ -88,7 +79,7 @@ def main() -> int:
     if args.dry_run:
         print(f"[dry-run] 动作序列:")
         print(f"  1. mvn clean deploy {' '.join(mvn_args) or '(无额外参数)'}")
-        print(f"  2. git commit 'chore(release): v{current} → bump to {next_version}'")
+        print(f"  2. 改写 maven.config: -Drevision={next_version}（不 commit——由用户手动提交）")
         return 0
 
     rc: int = run_mvn("clean", ["deploy", "-DskipTests"] + mvn_args)
@@ -101,10 +92,12 @@ def main() -> int:
         return rc
 
     write_version(next_version)
-    commit_version(f"chore(release): v{current} → bump to {next_version}")
 
-    print(f"[deploy] ✓ 已发布 {current}，仓内版本现为 {next_version}")
-    print(f"[deploy] release commit 已落地（未 push）——确认后请手动 git push")
+    print(f"[deploy] ✓ 已发布 {current}，仓内版本现为 {next_version}（maven.config 已改写，未 commit）")
+    print(
+        f"[deploy] 请手动提交 bump：git add .mvn/maven.config && "
+        f"git commit -m 'chore(release): v{current} → bump to {next_version}'"
+    )
     return 0
 
 if __name__ == "__main__":
