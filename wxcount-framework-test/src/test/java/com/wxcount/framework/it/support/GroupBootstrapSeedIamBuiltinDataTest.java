@@ -29,7 +29,8 @@ class GroupBootstrapSeedIamBuiltinDataTest {
 
   private static final String SHARED = "it_shared";
   private static final String TENANT = "t_ut";
-  private static final long ROOT_TEAM_ID = 42L;
+
+  private static final String ROOT_TEAM_ID = "it-root-team-nanoid-21x";
 
   private final DataSource ds = mock(DataSource.class);
   private final Connection conn = mock(Connection.class);
@@ -47,10 +48,10 @@ class GroupBootstrapSeedIamBuiltinDataTest {
                 return existing;
               }
               PreparedStatement ps = mock(PreparedStatement.class);
-              if (sql.contains(".iam_team(tenant_id,code,name,is_builtin)")) {
+              if (sql.contains(".iam_team(id,tenant_id,code,name,is_builtin)")) {
                 ResultSet rs = mock(ResultSet.class);
                 when(rs.next()).thenReturn(returningHasRow);
-                when(rs.getLong(1)).thenReturn(ROOT_TEAM_ID);
+                when(rs.getString(1)).thenReturn(ROOT_TEAM_ID);
                 when(ps.executeQuery()).thenReturn(rs);
               }
               psBySql.put(sql, ps);
@@ -82,10 +83,10 @@ class GroupBootstrapSeedIamBuiltinDataTest {
     assertThat(psBySql).hasSize(8);
     assertThat(psBySql.keySet()).allSatisfy(sql -> assertThat(sql).contains(SHARED + "."));
 
-    PreparedStatement team = psOf(".iam_team(tenant_id,code,name,is_builtin)");
+    PreparedStatement team = psOf(".iam_team(id,tenant_id,code,name,is_builtin)");
     PreparedStatement path = psOf("SET path = id::text::public.ltree");
     PreparedStatement roleAdmin = psOf("'tenant_admin_role'");
-    PreparedStatement roles = psOf("('reader'");
+    PreparedStatement roles = psOf("AS t(id, code, name, description)");
     PreparedStatement perms = psOf("iam_role_permission");
     PreparedStatement sysAdmin = psOf("'sys_admin'");
     PreparedStatement userTeam = psOf("iam_user_team");
@@ -101,23 +102,42 @@ class GroupBootstrapSeedIamBuiltinDataTest {
     order.verify(userTeam).executeUpdate();
     order.verify(grant).executeUpdate();
 
-    verify(team).setString(1, TENANT);
-    verify(path).setLong(1, ROOT_TEAM_ID);
-    verify(roleAdmin).setString(1, TENANT);
-    verify(roleAdmin).setLong(2, ROOT_TEAM_ID);
+    verify(team)
+        .setString(org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.anyString());
+    verify(team).setString(2, TENANT);
+    verify(path).setString(1, ROOT_TEAM_ID);
+    verify(roleAdmin)
+        .setString(org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.anyString());
+    verify(roleAdmin).setString(2, TENANT);
+    verify(roleAdmin).setString(3, ROOT_TEAM_ID);
+
     verify(roles).setString(1, TENANT);
-    verify(roles).setLong(2, ROOT_TEAM_ID);
+    verify(roles).setString(2, ROOT_TEAM_ID);
+    verify(roles)
+        .setString(org.mockito.ArgumentMatchers.eq(3), org.mockito.ArgumentMatchers.anyString());
+    verify(roles)
+        .setString(org.mockito.ArgumentMatchers.eq(4), org.mockito.ArgumentMatchers.anyString());
+    verify(roles)
+        .setString(org.mockito.ArgumentMatchers.eq(5), org.mockito.ArgumentMatchers.anyString());
     verify(perms).setString(1, TENANT);
     verify(perms).setString(2, TENANT);
-    verify(sysAdmin).setString(1, TENANT);
-    verify(sysAdmin).setLong(2, ROOT_TEAM_ID);
-    verify(userTeam).setString(1, TENANT);
+
+    verify(sysAdmin)
+        .setString(org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.anyString());
+    verify(sysAdmin).setString(2, TENANT);
+    verify(sysAdmin).setString(3, ROOT_TEAM_ID);
+    verify(userTeam)
+        .setString(org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.anyString());
     verify(userTeam).setString(2, TENANT);
-    verify(userTeam).setLong(3, ROOT_TEAM_ID);
-    verify(grant).setString(1, TENANT);
-    verify(grant).setLong(2, ROOT_TEAM_ID);
-    verify(grant).setString(3, TENANT);
+    verify(userTeam).setString(3, TENANT);
+    verify(userTeam).setString(4, ROOT_TEAM_ID);
+
+    verify(grant)
+        .setString(org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.anyString());
+    verify(grant).setString(2, TENANT);
+    verify(grant).setString(3, ROOT_TEAM_ID);
     verify(grant).setString(4, TENANT);
+    verify(grant).setString(5, TENANT);
 
     assertThat(sqlOf("iam_acl_entry"))
         .as("is_super grant 的 subject_type 必须是 USER")
@@ -135,12 +155,12 @@ class GroupBootstrapSeedIamBuiltinDataTest {
     GroupBootstrap.seedIamBuiltinData(ds, SHARED, List.of("ta", "tb"));
 
     assertThat(psBySql).hasSize(8);
-    PreparedStatement team = psOf(".iam_team(tenant_id,code,name,is_builtin)");
+    PreparedStatement team = psOf(".iam_team(id,tenant_id,code,name,is_builtin)");
     PreparedStatement sysAdmin = psOf("'sys_admin'");
-    verify(team).setString(1, "ta");
-    verify(team).setString(1, "tb");
-    verify(sysAdmin).setString(1, "ta");
-    verify(sysAdmin).setString(1, "tb");
+    verify(team).setString(2, "ta");
+    verify(team).setString(2, "tb");
+    verify(sysAdmin).setString(2, "ta");
+    verify(sysAdmin).setString(2, "tb");
     verify(ds, org.mockito.Mockito.times(2)).getConnection();
   }
 
