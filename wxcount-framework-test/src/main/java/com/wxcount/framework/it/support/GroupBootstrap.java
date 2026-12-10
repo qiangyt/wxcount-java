@@ -53,8 +53,21 @@ public final class GroupBootstrap {
   public static final String KAILASH_AUTH_USER =
       System.getenv().getOrDefault("KAILASH_E2E_USER", "e2e-runner");
 
-  public static final String KAILASH_AUTH_PASSWORD =
-      System.getenv().getOrDefault("KAILASH_E2E_PASSWORD", "kailash_dev_e2e");
+  public static final String KAILASH_AUTH_PASSWORD = requireE2ePassword();
+
+  private static String requireE2ePassword() {
+    return requireE2ePassword(System.getenv("KAILASH_E2E_PASSWORD"));
+  }
+
+  static String requireE2ePassword(String password) {
+    if (password == null || password.isBlank()) {
+      throw new IllegalStateException(
+          "KAILASH_E2E_PASSWORD is not set (Kailash acquire requires auth since 2026-09-02). "
+              + "Fix: export KAILASH_E2E_PASSWORD=<value from kailash/deploy/.env>, or run via the "
+              + "repo build.py, which injects it from kailash/deploy/.env automatically.");
+    }
+    return password;
+  }
 
   private static final Map<String, KailashSlot> SLOTS = new ConcurrentHashMap<>();
 
@@ -220,23 +233,23 @@ public final class GroupBootstrap {
     registry.add("wxcount.datasource.shared.schema", () -> sharedSchema);
     registry.add("wxcount.datasource.shared.skip-migration", () -> "true");
 
-    registry.add("tangka.it.group.pg-slot", () -> pgSlotId);
-    registry.add("tangka.it.group.schema.shared", () -> sharedSchema);
+    registry.add("wxcount.it.group.pg-slot", () -> pgSlotId);
+    registry.add("wxcount.it.group.schema.shared", () -> sharedSchema);
 
     registry.add("wxcount.broadcast.global-channel-prefix", () -> sharedSchema);
 
     registry.add("wxcount.infra.minio.tenant-bucket-prefix", () -> tenantBucketPrefix);
     for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
-      registry.add("tangka.it.group.schema." + e.getKey(), e::getValue);
+      registry.add("wxcount.it.group.schema." + e.getKey(), e::getValue);
     }
 
-    registry.add("tangka.it.group.tenants", () -> String.join(",", spec.tenantCodes()));
+    registry.add("wxcount.it.group.tenants", () -> String.join(",", spec.tenantCodes()));
 
     if (!spec.tenantCodes().isEmpty()) {
-      registry.add("tangka.it.group.default-tenant", () -> spec.tenantCodes().get(0));
+      registry.add("wxcount.it.group.default-tenant", () -> spec.tenantCodes().get(0));
     }
     if (redisSlot != null) {
-      registry.add("tangka.it.group.redis-slot", () -> redisSlotId);
+      registry.add("wxcount.it.group.redis-slot", () -> redisSlotId);
       registry.add("spring.data.redis.host", () -> extractHost(redisSlot.endpoint()));
       registry.add("spring.data.redis.port", () -> extractPort(redisSlot.endpoint()));
 

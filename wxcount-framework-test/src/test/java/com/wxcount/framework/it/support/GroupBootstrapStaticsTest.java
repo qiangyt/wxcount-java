@@ -110,4 +110,30 @@ class GroupBootstrapStaticsTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("tenantBucketPrefix");
   }
+
+  @Test
+  @DisplayName("requireE2ePassword：null → IllegalStateException，消息含补配指引")
+  void requireE2ePassword_null_throws() {
+    assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword(null))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("KAILASH_E2E_PASSWORD")
+        .hasMessageContaining("build.py");
+  }
+
+  @Test
+  @DisplayName("requireE2ePassword：空白（含纯空格）→ IllegalStateException")
+  void requireE2ePassword_blank_throws() {
+    assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword(""))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("KAILASH_E2E_PASSWORD");
+    assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword("   "))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("KAILASH_E2E_PASSWORD");
+  }
+
+  @Test
+  @DisplayName("requireE2ePassword：合法值原样返回")
+  void requireE2ePassword_valid_returnsValue() {
+    assertThat(GroupBootstrap.requireE2ePassword("some-secret")).isEqualTo("some-secret");
+  }
 }

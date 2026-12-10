@@ -229,35 +229,16 @@
         </dependency>
 
         <dependency>
-            <groupId>com.wxcount</groupId>
-            <artifactId>kailash-client-java</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.wxcount</groupId>
-            <artifactId>kailash-sdk</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.wxcount</groupId>
-            <artifactId>kailash-plugin-pg-sdk</artifactId>
-            <optional>true</optional>
-        </dependency>
-        <dependency>
-            <groupId>com.wxcount</groupId>
-            <artifactId>kailash-plugin-redis-sdk</artifactId>
-            <optional>true</optional>
-        </dependency>
-
-        <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-test</artifactId>
             <optional>true</optional>
         </dependency>
 
         <dependency>
-            <groupId>org.junit.jupiter</groupId>
-            <artifactId>junit-jupiter-api</artifactId>
-            <scope>provided</scope>
+            <groupId>com.wxcount</groupId>
+            <artifactId>wxcount-framework-test</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>

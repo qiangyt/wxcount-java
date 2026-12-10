@@ -1,0 +1,28 @@
+#
+# Copyright (c) 2026 Yiting Qiang
+# SPDX-License-Identifier: MIT
+#
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  maven:
+    name: Maven build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: liberica
+          java-version: '25'
+          cache: maven
+      - name: Build (includes license header check)
+        run: mvn -B install
+      - name: License header check (explicit)
+        run: mvn -B license:check

@@ -22,16 +22,16 @@ public abstract class AbstractGroupITBase {
   @Autowired private ObjectProvider<StringRedisTemplate> redisTemplate;
 
   protected String schemaFor(String tenantCode) {
-    return env.getRequiredProperty("tangka.it.group.schema." + tenantCode);
+    return env.getRequiredProperty("wxcount.it.group.schema." + tenantCode);
   }
 
   protected String sharedSchema() {
-    return env.getRequiredProperty("tangka.it.group.schema.shared");
+    return env.getRequiredProperty("wxcount.it.group.schema.shared");
   }
 
   @BeforeEach
   void resetRedis() {
-    if (env.getProperty("tangka.it.group.redis-slot") == null) {
+    if (env.getProperty("wxcount.it.group.redis-slot") == null) {
       return;
     }
     redisTemplate.ifAvailable(

@@ -70,8 +70,8 @@ class GroupResourceCleanupTest {
   @Test
   @DisplayName("slotId 在 Environment 但注册表查不到 → warn 跳过不抛出，后续 key 仍正常处理")
   void destroy_unknownSlotId_skipsAndContinues() throws Exception {
-    when(env.getProperty("tangka.it.group.redis-slot")).thenReturn("slot-ut-gone");
-    when(env.getProperty("tangka.it.group.es-slot")).thenReturn("slot-ut-es");
+    when(env.getProperty("wxcount.it.group.redis-slot")).thenReturn("slot-ut-gone");
+    when(env.getProperty("wxcount.it.group.es-slot")).thenReturn("slot-ut-es");
     KailashSlot esSlot = registerSlot("slot-ut-es");
 
     assertThatCode(cleanup::destroy).doesNotThrowAnyException();
@@ -82,7 +82,7 @@ class GroupResourceCleanupTest {
   @Test
   @DisplayName("非 PG slot（redis）→ 直接 close 释放并从注册表移除，不做 schema drop")
   void destroy_nonPgSlot_closesWithoutDrop() throws Exception {
-    when(env.getProperty("tangka.it.group.redis-slot")).thenReturn("slot-ut-redis");
+    when(env.getProperty("wxcount.it.group.redis-slot")).thenReturn("slot-ut-redis");
     KailashSlot slot = registerSlot("slot-ut-redis");
 
     cleanup.destroy();
@@ -97,7 +97,7 @@ class GroupResourceCleanupTest {
   @Test
   @DisplayName("PG slot 且无 schema 属性 → schemas 空清单早退，不建 JDBC 连接，直接 close")
   void destroy_pgSlotWithoutSchemaProps_skipsDropAndCloses() throws Exception {
-    when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-empty");
+    when(env.getProperty("wxcount.it.group.pg-slot")).thenReturn("slot-ut-pg-empty");
     KailashSlot slot = registerSlot("slot-ut-pg-empty");
 
     cleanup.destroy();
@@ -111,12 +111,12 @@ class GroupResourceCleanupTest {
   @DisplayName(
       "PG slot + schema 属性齐全但 DB 不可达 → drop 失败 log error 不抛出，try-with-resources 仍 close，后续 key 继续")
   void destroy_pgSlotDropFails_loggedButClosedAndLoopContinues() throws Exception {
-    when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-down");
-    when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("shared_it_ut_x");
-    when(env.getProperty("tangka.it.group.tenants")).thenReturn("ga,gb");
-    when(env.getProperty("tangka.it.group.schema.ga")).thenReturn("tenant_ga_x");
-    when(env.getProperty("tangka.it.group.schema.gb")).thenReturn("tenant_gb_x");
-    when(env.getProperty("tangka.it.group.minio-slot-test")).thenReturn("slot-ut-minio");
+    when(env.getProperty("wxcount.it.group.pg-slot")).thenReturn("slot-ut-pg-down");
+    when(env.getProperty("wxcount.it.group.schema.shared")).thenReturn("shared_it_ut_x");
+    when(env.getProperty("wxcount.it.group.tenants")).thenReturn("ga,gb");
+    when(env.getProperty("wxcount.it.group.schema.ga")).thenReturn("tenant_ga_x");
+    when(env.getProperty("wxcount.it.group.schema.gb")).thenReturn("tenant_gb_x");
+    when(env.getProperty("wxcount.it.group.minio-slot-test")).thenReturn("slot-ut-minio");
     KailashSlot pgSlot = registerSlot("slot-ut-pg-down");
 
     when(pgSlot.endpoint()).thenReturn("jdbc:postgresql://127.0.0.1:1/wxcount");
@@ -134,10 +134,10 @@ class GroupResourceCleanupTest {
   @DisplayName(
       "PG slot + schema 属性齐全 + DB 可达 → 逐 schema 执行 DROP SCHEMA IF EXISTS ... CASCADE 后 close 释放")
   void destroy_pgSlotReachable_dropsAllSchemasAndCloses() throws Exception {
-    when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-ok");
-    when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("shared_it_ut_ok");
-    when(env.getProperty("tangka.it.group.tenants")).thenReturn("ga,gb");
-    when(env.getProperty("tangka.it.group.schema.ga")).thenReturn("tenant_ga_ok");
+    when(env.getProperty("wxcount.it.group.pg-slot")).thenReturn("slot-ut-pg-ok");
+    when(env.getProperty("wxcount.it.group.schema.shared")).thenReturn("shared_it_ut_ok");
+    when(env.getProperty("wxcount.it.group.tenants")).thenReturn("ga,gb");
+    when(env.getProperty("wxcount.it.group.schema.ga")).thenReturn("tenant_ga_ok");
 
     KailashSlot pgSlot = registerSlot("slot-ut-pg-ok");
     when(pgSlot.endpoint()).thenReturn(MOCK_URL);
@@ -162,8 +162,8 @@ class GroupResourceCleanupTest {
   @Test
   @DisplayName("schema 名不符白名单 → 该 schema 跳过 DROP 并留痕，不拼进 DDL；slot 仍正常 close 释放")
   void destroy_pgSlotSchemaNameFailsWhitelist_skipsDrop() throws Exception {
-    when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-bad");
-    when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("bad;schema");
+    when(env.getProperty("wxcount.it.group.pg-slot")).thenReturn("slot-ut-pg-bad");
+    when(env.getProperty("wxcount.it.group.schema.shared")).thenReturn("bad;schema");
     KailashSlot pgSlot = registerSlot("slot-ut-pg-bad");
     when(pgSlot.endpoint()).thenReturn(MOCK_URL);
     when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));

@@ -12,7 +12,7 @@ public class TenantPresetTestExecutionListener extends AbstractTestExecutionList
 
   public static final int ORDER = 3000;
 
-  public static final String DEFAULT_TENANT_PROPERTY = "tangka.it.group.default-tenant";
+  public static final String DEFAULT_TENANT_PROPERTY = "wxcount.it.group.default-tenant";
 
   @Override
   public int getOrder() {

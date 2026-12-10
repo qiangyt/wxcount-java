@@ -18,6 +18,33 @@
     <name>wxcount-parent</name>
     <description>WxCount shared Java libraries - Parent POM</description>
 
+    <url>https://github.com/wxcount/wxcount-java</url>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>dev</id>
+            <name>Yiting Qiang</name>
+            <email>qiangyt@wxcount.com</email>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/wxcount/wxcount-java</url>
+        <connection>scm:git:https://github.com/wxcount/wxcount-java.git</connection>
+        <developerConnection>scm:git:https://github.com/wxcount/wxcount-java.git</developerConnection>
+    </scm>
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/wxcount/wxcount-java/issues</url>
+    </issueManagement>
+
     <properties>
         <java.version>25</java.version>
         <spring-boot.version>4.1.0</spring-boot.version>
@@ -31,13 +58,18 @@
         <spotbugs-annotations.version>4.9.8</spotbugs-annotations.version>
         <license-maven-plugin.version>5.1.2</license-maven-plugin.version>
 
+        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+        <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+        <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+        <central-publishing-maven-plugin.version>0.11.0</central-publishing-maven-plugin.version>
+
         <flatten-maven-plugin.version>1.7.3</flatten-maven-plugin.version>
         <httpclient5.version>5.5.2</httpclient5.version>
         <guava.version>33.3.1-jre</guava.version>
         <pdfbox.version>3.0.5</pdfbox.version>
         <jsoup.version>1.23.1</jsoup.version>
 
-        <kailash.version>0.1.36</kailash.version>
+        <kailash.version>0.2.0</kailash.version>
 
         <spring-ai.version>2.0.0</spring-ai.version>
 
@@ -75,6 +107,7 @@
         <module>wxcount-common</module>
         <module>wxcount-hatchet</module>
         <module>wxcount-framework</module>
+        <module>wxcount-framework-test</module>
     </modules>
 
     <dependencyManagement>
@@ -297,6 +330,39 @@
                         <flattenMode>resolveCiFriendliesOnly</flattenMode>
                     </configuration>
                 </plugin>
+
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-source-plugin</artifactId>
+                    <version>${maven-source-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>${maven-javadoc-plugin.version}</version>
+                    <configuration>
+                        <doclint>none</doclint>
+                        <quiet>true</quiet>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-gpg-plugin</artifactId>
+                    <version>${maven-gpg-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.sonatype.central</groupId>
+                    <artifactId>central-publishing-maven-plugin</artifactId>
+                    <version>${central-publishing-maven-plugin.version}</version>
+                    <configuration>
+
+                        <publishingServerId>central</publishingServerId>
+                        <autoPublish>false</autoPublish>
+                        <excludeArtifacts>
+                            <excludeArtifact>wxcount-e2e-app</excludeArtifact>
+                        </excludeArtifacts>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
 
@@ -504,16 +570,57 @@
                 </plugins>
             </build>
         </profile>
+
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <extensions>true</extensions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
     </profiles>
-
-    <url>https://github.com/wxcount/wxcount-java</url>
-
-    <developers>
-        <developer>
-            <id>dev</id>
-            <name>Yiting Qiang</name>
-            <email>dev@wxcount.com</email>
-        </developer>
-    </developers>
 
 </project>

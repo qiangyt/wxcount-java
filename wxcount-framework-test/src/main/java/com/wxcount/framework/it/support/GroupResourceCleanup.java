@@ -22,13 +22,13 @@ public class GroupResourceCleanup implements DisposableBean {
 
   private static final List<String> SLOT_KEYS =
       List.of(
-          "tangka.it.group.pg-slot",
-          "tangka.it.group.redis-slot",
-          "tangka.it.group.es-slot",
-          "tangka.it.group.minio-slot-test",
-          "tangka.it.group.minio-slot-other");
+          "wxcount.it.group.pg-slot",
+          "wxcount.it.group.redis-slot",
+          "wxcount.it.group.es-slot",
+          "wxcount.it.group.minio-slot-test",
+          "wxcount.it.group.minio-slot-other");
 
-  private static final String PG_SLOT_KEY = "tangka.it.group.pg-slot";
+  private static final String PG_SLOT_KEY = "wxcount.it.group.pg-slot";
 
   private static final Pattern SCHEMA_NAME = Pattern.compile("[A-Za-z0-9_]+");
 
@@ -66,14 +66,14 @@ public class GroupResourceCleanup implements DisposableBean {
   @SuppressFBWarnings("SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE")
   private void dropGroupSchemas(KailashSlot slot) throws SQLException {
     List<String> schemas = new ArrayList<>();
-    String shared = env.getProperty("tangka.it.group.schema.shared");
+    String shared = env.getProperty("wxcount.it.group.schema.shared");
     if (shared != null) {
       schemas.add(shared);
     }
-    String tenants = env.getProperty("tangka.it.group.tenants");
+    String tenants = env.getProperty("wxcount.it.group.tenants");
     if (tenants != null && !tenants.isBlank()) {
       for (String code : tenants.split(",")) {
-        String schema = env.getProperty("tangka.it.group.schema." + code);
+        String schema = env.getProperty("wxcount.it.group.schema." + code);
         if (schema != null) {
           schemas.add(schema);
         }
