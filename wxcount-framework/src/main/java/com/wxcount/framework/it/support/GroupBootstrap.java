@@ -2,11 +2,11 @@ package com.wxcount.framework.it.support;
 
 import com.kailash.client.test.KailashSlot;
 import com.kailash.client.test.KailashSlotExtension;
-import com.kailash.client.test.support.KailashRedisSupport;
-import com.kailash.sdk.dto.slot.PgSeedSpec;
-import com.kailash.sdk.dto.slot.PgSlotSpec;
-import com.kailash.sdk.dto.slot.RedisSeedSpec;
-import com.kailash.sdk.dto.slot.RedisSlotSpec;
+import com.kailash.plugin.pg.PgSeedSpec;
+import com.kailash.plugin.pg.PgSlotSpec;
+import com.kailash.plugin.redis.KailashRedisSupport;
+import com.kailash.plugin.redis.RedisSeedSpec;
+import com.kailash.plugin.redis.RedisSlotSpec;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;

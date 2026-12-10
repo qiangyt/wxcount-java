@@ -109,6 +109,17 @@
             </dependency>
 
             <dependency>
+                <groupId>com.kailash</groupId>
+                <artifactId>kailash-plugin-pg</artifactId>
+                <version>${kailash.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.kailash</groupId>
+                <artifactId>kailash-plugin-redis</artifactId>
+                <version>${kailash.version}</version>
+            </dependency>
+
+            <dependency>
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
                 <version>${spring-ai.version}</version>

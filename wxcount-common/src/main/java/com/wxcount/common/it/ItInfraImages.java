@@ -1,4 +1,4 @@
-package com.wxcount.framework.it;
+package com.wxcount.common.it;
 
 public final class ItInfraImages {
 

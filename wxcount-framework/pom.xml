@@ -223,6 +223,17 @@
         </dependency>
 
         <dependency>
+            <groupId>com.kailash</groupId>
+            <artifactId>kailash-plugin-pg</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>com.kailash</groupId>
+            <artifactId>kailash-plugin-redis</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-test</artifactId>
             <optional>true</optional>
