@@ -28,6 +28,12 @@ public final class GroupBootstrap {
 
   public static final String KAILASH_BASE_URL = "http://localhost:18080";
 
+  public static final String KAILASH_AUTH_USER =
+      System.getenv().getOrDefault("KAILASH_E2E_USER", "e2e-runner");
+
+  public static final String KAILASH_AUTH_PASSWORD =
+      System.getenv().getOrDefault("KAILASH_E2E_PASSWORD", "kailash_dev_e2e");
+
   private static final Map<String, KailashSlot> SLOTS = new ConcurrentHashMap<>();
 
   private GroupBootstrap() {}
@@ -61,7 +67,9 @@ public final class GroupBootstrap {
         KailashSlotExtension.forSpec(
             KAILASH_BASE_URL,
             new PgSlotSpec(spec.groupName() + "_it_" + suffix, new PgSeedSpec(List.of()), true),
-            false);
+            false,
+            KAILASH_AUTH_USER,
+            KAILASH_AUTH_PASSWORD);
     pgSlot.acquireNow();
 
     KailashSlot pg = pgSlot.slot();
@@ -75,7 +83,11 @@ public final class GroupBootstrap {
     if (spec.redis()) {
       redisSlot =
           KailashSlotExtension.forSpec(
-              KAILASH_BASE_URL, new RedisSlotSpec(new RedisSeedSpec(List.of())), false);
+              KAILASH_BASE_URL,
+              new RedisSlotSpec(new RedisSeedSpec(List.of())),
+              false,
+              KAILASH_AUTH_USER,
+              KAILASH_AUTH_PASSWORD);
       redisSlot.acquireNow();
       KailashSlot redis = redisSlot.slot();
       redisSlotId = redis.slot().slotId();

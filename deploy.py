@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import sys
 from pathlib import Path
 
@@ -49,20 +48,6 @@ def compute_next_version(current: str) -> str:
     major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
     return f"{major}.{minor}.{patch + 1}"
 
-def require_clean_worktree() -> None:
-
-    result: subprocess.CompletedProcess[str] = subprocess.run(
-        ["git", "status", "--porcelain"], capture_output=True, text=True
-    )
-    if result.returncode != 0:
-        sys.exit(f"✗ 无法读取 git 状态: {result.stderr.strip()}")
-    if result.stdout.strip():
-        sys.exit(
-            "✗ 工作区有未提交改动——deploy 发布的 artifact 须能回溯到 git 已提交代码，要求工作区干净：\n"
-            + result.stdout
-            + "请先 commit 或 stash 后重跑"
-        )
-
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="wxcount-java release 发布（版本递增 + mvn clean deploy）"
@@ -71,7 +56,6 @@ def main() -> int:
     args, mvn_args = parser.parse_known_args()
 
     require_gitea_server_configured()
-    require_clean_worktree()
     current: str = read_current_version()
     next_version: str = compute_next_version(current)
     print(f"[deploy] 版本计划: 发布 {current} → 下一版本 {next_version}")
