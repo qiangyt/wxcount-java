@@ -13,4 +13,8 @@ public final class HatchetRunEvictedException extends ConflictException {
   public HatchetRunEvictedException(String message) {
     super(HatchetErrorCode.RUN_EVICTED, message);
   }
+
+  public HatchetRunEvictedException(String message, Throwable cause) {
+    super(HatchetErrorCode.RUN_EVICTED, message, cause);
+  }
 }

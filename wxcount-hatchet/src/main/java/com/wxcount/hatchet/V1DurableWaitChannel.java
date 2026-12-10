@@ -251,7 +251,7 @@ public class V1DurableWaitChannel implements DurableWaitChannel {
       return translateCompleted(completed, conditions);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new HatchetStateException("waitFor interrupted for key=" + key, e);
+      throw interruptedWaitException(durableTaskExternalId, invocationCount, key, e);
     } catch (java.util.concurrent.ExecutionException e) {
       Throwable cause = e.getCause();
       if (cause instanceof RuntimeException re) {
@@ -267,6 +267,14 @@ public class V1DurableWaitChannel implements DurableWaitChannel {
       }
       pendingWaits.remove(key);
     }
+  }
+
+  private RuntimeException interruptedWaitException(
+      String durableTaskExternalId, int invocationCount, String key, InterruptedException cause) {
+    if (hook != null && hook.isEvicting(durableTaskExternalId, invocationCount)) {
+      return new HatchetRunEvictedException("durable run evicted while waiting: key=" + key, cause);
+    }
+    return new HatchetStateException("waitFor interrupted for key=" + key, cause);
   }
 
   @Override

@@ -63,7 +63,7 @@ class DurableContextFacadeE2ETest {
     StepContext stepCtx =
         new StepContext(action, mapper, new java.util.HashMap<>(), new java.util.HashMap<>());
     PerTaskDurableWaitChannel facade =
-        new PerTaskDurableWaitChannel(sharedChannel, taskRunId, invocationCount);
+        new PerTaskDurableWaitChannel(sharedChannel, taskRunId, invocationCount, () -> {});
     DurableContext ctx = new DurableContext(stepCtx, facade, false);
 
     java.util.concurrent.CompletableFuture<Void> future =
@@ -92,7 +92,7 @@ class DurableContextFacadeE2ETest {
     StepContext stepCtx =
         new StepContext(action, mapper, new java.util.HashMap<>(), new java.util.HashMap<>());
     PerTaskDurableWaitChannel facade =
-        new PerTaskDurableWaitChannel(sharedChannel, taskRunId, invocationCount);
+        new PerTaskDurableWaitChannel(sharedChannel, taskRunId, invocationCount, () -> {});
     DurableContext ctx = new DurableContext(stepCtx, facade, false);
 
     java.util.concurrent.CompletableFuture<String> future =

@@ -91,6 +91,16 @@ class HatchetErrorCodeTest {
   }
 
   @Test
+  void runEvictedException_withCause_keepsCauseAndCode() {
+    InterruptedException cause = new InterruptedException("interrupted");
+    HatchetRunEvictedException e =
+        new HatchetRunEvictedException("durable run evicted while waiting: key=t:1", cause);
+    assertThat(e.getErrorCode()).isEqualTo(HatchetErrorCode.RUN_EVICTED);
+    assertThat(e.getMessage()).isEqualTo("durable run evicted while waiting: key=t:1");
+    assertThat(e.getCause()).isSameAs(cause);
+  }
+
+  @Test
   void from_cyclicWorkflow_shouldThrowStateExceptionWithCycleDetectedCode() {
     assertThatThrownBy(() -> WorkflowBuilder.from(CyclicWorkflowFixture.class))
         .isInstanceOf(HatchetStateException.class)

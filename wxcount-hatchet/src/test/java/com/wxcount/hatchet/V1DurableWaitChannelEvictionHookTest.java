@@ -6,6 +6,8 @@ package com.wxcount.hatchet;
 
 import com.hatchet.v1.dispatcher.V1DispatcherGrpc;
 import com.hatchet.v1.dispatcher.V1DispatcherProto;
+import com.wxcount.hatchet.sdk.HatchetRunEvictedException;
+import com.wxcount.hatchet.sdk.HatchetStateException;
 import com.wxcount.hatchet.sdk.WaitCondition;
 import com.wxcount.hatchet.sdk.WaitResult;
 import io.grpc.ManagedChannel;
@@ -19,8 +21,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Rule;
 import org.junit.jupiter.api.AfterEach;
@@ -145,7 +149,7 @@ class V1DurableWaitChannelEvictionHookTest {
       fakeServer.sendError(taskId, 1, "engine boom");
 
       assertThatThrownBy(() -> future.get(2, TimeUnit.SECONDS))
-          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetStateException.class);
+          .hasCauseInstanceOf(HatchetStateException.class);
 
       DurableWaitEvent endEvent = hook.awaitEnd(2, TimeUnit.SECONDS);
       assertThat(endEvent.taskId()).isEqualTo(taskId);
@@ -169,7 +173,7 @@ class V1DurableWaitChannelEvictionHookTest {
       fakeServer.sendServerEvict(taskId, 1, "stale invocation");
 
       assertThatThrownBy(() -> future.get(2, TimeUnit.SECONDS))
-          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetRunEvictedException.class);
+          .hasCauseInstanceOf(HatchetRunEvictedException.class);
 
       hook.awaitEnd(2, TimeUnit.SECONDS);
     }
@@ -194,7 +198,7 @@ class V1DurableWaitChannelEvictionHookTest {
       fakeServer.sendServerEvict(taskId, invocationCount, "ttl expired");
 
       assertThatThrownBy(() -> future.get(2, TimeUnit.SECONDS))
-          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetRunEvictedException.class);
+          .hasCauseInstanceOf(HatchetRunEvictedException.class);
 
       DurableWaitEvent evictEvent = hook.awaitServerEvict(2, TimeUnit.SECONDS);
       assertThat(evictEvent.taskId())
@@ -254,6 +258,134 @@ class V1DurableWaitChannelEvictionHookTest {
     }
   }
 
+  @Nested
+  class InterruptedWait {
+
+    @Test
+    void waitFor_interruptedWhileEvicting_throwsHatchetRunEvictedException() throws Exception {
+      RecordingHook hook = new RecordingHook();
+      waitChannel = newChannelWithHook(hook);
+
+      String taskId = "task-evicting-interrupt";
+      int invocationCount = 3;
+      AtomicReference<Throwable> thrown = new AtomicReference<>();
+      AtomicReference<Boolean> interruptedAfter = new AtomicReference<>();
+      Thread waiter = startUnackedWaiter(taskId, invocationCount, thrown, interruptedAfter);
+      hook.awaitStart(2, TimeUnit.SECONDS);
+      assertThat(fakeServer.awaitWaitForRequest(taskId, invocationCount, 2, TimeUnit.SECONDS))
+          .isNotNull();
+
+      hook.setEvicting(true);
+      waiter.interrupt();
+
+      waiter.join(2000);
+      assertThat(waiter.isAlive()).as("the interrupted wait should have returned").isFalse();
+      assertThat(thrown.get()).isExactlyInstanceOf(HatchetRunEvictedException.class);
+      assertThat(thrown.get()).hasCauseInstanceOf(InterruptedException.class);
+      assertThat(hook.evictingQueries)
+          .as("the channel must ask about the wait that was interrupted")
+          .containsExactly(taskId + ":" + invocationCount);
+
+      assertThat(hook.awaitEnd(2, TimeUnit.SECONDS).taskId()).isEqualTo(taskId);
+      assertThat(interruptedAfter.get())
+          .as("waitFor must leave the thread's interrupt flag set for its caller")
+          .isTrue();
+    }
+
+    @Test
+    void waitFor_interruptedWhileNotEvicting_throwsHatchetStateException() throws Exception {
+      RecordingHook hook = new RecordingHook();
+      waitChannel = newChannelWithHook(hook);
+
+      String taskId = "task-not-evicting-interrupt";
+      int invocationCount = 2;
+      AtomicReference<Throwable> thrown = new AtomicReference<>();
+      AtomicReference<Boolean> interruptedAfter = new AtomicReference<>();
+      Thread waiter = startUnackedWaiter(taskId, invocationCount, thrown, interruptedAfter);
+      hook.awaitStart(2, TimeUnit.SECONDS);
+      assertThat(fakeServer.awaitWaitForRequest(taskId, invocationCount, 2, TimeUnit.SECONDS))
+          .isNotNull();
+
+      waiter.interrupt();
+
+      waiter.join(2000);
+      assertThat(waiter.isAlive()).as("the interrupted wait should have returned").isFalse();
+      assertThat(thrown.get())
+          .isInstanceOf(HatchetStateException.class)
+          .hasMessageStartingWith("waitFor interrupted for key=" + taskId + ":" + invocationCount)
+          .hasCauseInstanceOf(InterruptedException.class);
+      hook.awaitEnd(2, TimeUnit.SECONDS);
+      assertThat(interruptedAfter.get())
+          .as("waitFor must leave the thread's interrupt flag set for its caller")
+          .isTrue();
+    }
+
+    @Test
+    void waitFor_interruptedWithDefaultIsEvicting_throwsHatchetStateException() throws Exception {
+      CountDownLatch started = new CountDownLatch(1);
+      CountDownLatch ended = new CountDownLatch(1);
+
+      DurableWaitHook defaultHook =
+          new DurableWaitHook() {
+            @Override
+            public void onWaitStart(
+                String taskId, int invocationCount, String waitKind, String resourceId) {
+              started.countDown();
+            }
+
+            @Override
+            public void onWaitEnd(String taskId, int invocationCount) {
+              ended.countDown();
+            }
+          };
+      waitChannel = newChannelWithHook(defaultHook);
+
+      String taskId = "task-default-is-evicting-interrupt";
+      int invocationCount = 2;
+      AtomicReference<Throwable> thrown = new AtomicReference<>();
+      AtomicReference<Boolean> interruptedAfter = new AtomicReference<>();
+      Thread waiter = startUnackedWaiter(taskId, invocationCount, thrown, interruptedAfter);
+      assertThat(started.await(2, TimeUnit.SECONDS)).as("onWaitStart was invoked").isTrue();
+      assertThat(fakeServer.awaitWaitForRequest(taskId, invocationCount, 2, TimeUnit.SECONDS))
+          .isNotNull();
+
+      waiter.interrupt();
+
+      waiter.join(2000);
+      assertThat(waiter.isAlive()).as("the interrupted wait should have returned").isFalse();
+      assertThat(thrown.get())
+          .isExactlyInstanceOf(HatchetStateException.class)
+          .hasMessageStartingWith("waitFor interrupted for key=" + taskId + ":" + invocationCount)
+          .hasCauseInstanceOf(InterruptedException.class);
+
+      assertThat(ended.await(2, TimeUnit.SECONDS)).as("onWaitEnd was invoked").isTrue();
+      assertThat(interruptedAfter.get())
+          .as("waitFor must leave the thread's interrupt flag set for its caller")
+          .isTrue();
+    }
+
+    private Thread startUnackedWaiter(
+        String taskId,
+        int invocationCount,
+        AtomicReference<Throwable> thrown,
+        AtomicReference<Boolean> interruptedAfter) {
+      return Thread.ofVirtual()
+          .start(
+              () -> {
+                try {
+                  waitChannel.waitFor(
+                      taskId,
+                      invocationCount,
+                      List.of(WaitCondition.sleepFor(Duration.ofMinutes(1))));
+                } catch (Throwable t) {
+                  thrown.set(t);
+                } finally {
+                  interruptedAfter.set(Thread.currentThread().isInterrupted());
+                }
+              });
+    }
+  }
+
   static final class RecordingHook implements DurableWaitHook {
     private final CountDownLatch startLatch = new CountDownLatch(1);
     private final CountDownLatch endLatch = new CountDownLatch(1);
@@ -261,6 +393,8 @@ class V1DurableWaitChannelEvictionHookTest {
     private final AtomicReference<DurableWaitEvent> startEvent = new AtomicReference<>();
     private final AtomicReference<DurableWaitEvent> endEvent = new AtomicReference<>();
     private final AtomicReference<DurableWaitEvent> serverEvictEvent = new AtomicReference<>();
+    private final AtomicBoolean evicting = new AtomicBoolean(false);
+    private final List<String> evictingQueries = new CopyOnWriteArrayList<>();
 
     @Override
     public void onWaitStart(
@@ -279,6 +413,16 @@ class V1DurableWaitChannelEvictionHookTest {
     public void onServerEvict(String taskId, int invocationCount) {
       serverEvictEvent.set(new DurableWaitEvent(taskId, invocationCount, null, null));
       serverEvictLatch.countDown();
+    }
+
+    @Override
+    public boolean isEvicting(String taskId, int invocationCount) {
+      evictingQueries.add(taskId + ":" + invocationCount);
+      return evicting.get();
+    }
+
+    void setEvicting(boolean value) {
+      evicting.set(value);
     }
 
     DurableWaitEvent awaitStart(long timeout, TimeUnit unit) throws InterruptedException {

@@ -10,6 +10,7 @@ import com.hatchet.v1.dispatcher.V1DispatcherGrpc;
 import com.hatchet.v1.dispatcher.V1DispatcherProto;
 import com.wxcount.hatchet.sdk.DurableContext;
 import com.wxcount.hatchet.sdk.DurableTask;
+import com.wxcount.hatchet.sdk.HatchetRunEvictedException;
 import com.wxcount.hatchet.sdk.Workflow;
 import com.wxcount.hatchet.sdk.internal.DurableEvictionManager;
 import com.wxcount.hatchet.sdk.internal.DurableRunRecord;
@@ -453,15 +454,7 @@ class HatchetWorkerBootstrapEvictionManagerTest {
                   assertThat(handlerError.get())
                       .as("server_evict should release the handler's wait")
                       .isNotNull()
-                      .satisfiesAnyOf(
-                          error ->
-                              assertThat(error)
-                                  .isInstanceOf(
-                                      com.wxcount.hatchet.sdk.HatchetRunEvictedException.class),
-                          error ->
-                              assertThat(error)
-                                  .isInstanceOf(com.wxcount.hatchet.sdk.HatchetStateException.class)
-                                  .hasMessageStartingWith("waitFor interrupted for key=")));
+                      .isInstanceOf(HatchetRunEvictedException.class));
 
       bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
     }
@@ -574,7 +567,7 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       awaitRunFinished();
       assertThat(handlerError.get())
           .as("without a local cancel the wait can only end with the eviction exception")
-          .isInstanceOf(com.wxcount.hatchet.sdk.HatchetRunEvictedException.class);
+          .isInstanceOf(HatchetRunEvictedException.class);
       assertThat(eventTypesFor(taskRunExternalId))
           .as("a run evicted by the engine is not a failure: only STARTED may be reported")
           .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
@@ -603,6 +596,124 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       assertThat(eventTypesFor(taskRunExternalId))
           .as(
               "an eviction wrapped by the handler is still an eviction: only STARTED may be reported")
+          .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void localEviction_handlerSwallowsAndReturns_doesNotReportCompleted() throws Exception {
+      AtomicReference<Throwable> swallowed = new AtomicReference<>();
+      DurableEvictionManager manager =
+          startWorker(
+              ctx -> {
+                try {
+                  ctx.sleepFor(Duration.ofMinutes(5));
+                } catch (RuntimeException e) {
+                  swallowed.set(e);
+                }
+              });
+      String taskRunExternalId = "task-run-local-evict-swallowed-1";
+      pushActionAndAwaitWaiting(taskRunExternalId);
+
+      manager.evictAllWaiting();
+
+      awaitRunFinished();
+      assertThat(eventTypesFor(taskRunExternalId))
+          .as("an evicted run did not finish: only STARTED may be reported, no COMPLETED")
+          .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
+      assertThat(swallowed.get())
+          .as("the exception the handler swallowed is the eviction exception")
+          .isInstanceOf(HatchetRunEvictedException.class);
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void serverEvict_handlerSwallowsAndReturns_doesNotReportCompleted() throws Exception {
+      AtomicReference<Throwable> swallowed = new AtomicReference<>();
+      startWorkerWithoutEvictionManager(
+          ctx -> {
+            try {
+              ctx.sleepFor(Duration.ofMinutes(5));
+            } catch (RuntimeException e) {
+              swallowed.set(e);
+            }
+          });
+      String taskRunExternalId = "task-run-server-evict-swallowed-1";
+      pushActionAndAwaitWaitFor(taskRunExternalId);
+
+      fakeV1Dispatcher.pushServerEvict(taskRunExternalId, 1, "stale invocation");
+
+      awaitRunFinished();
+      assertThat(eventTypesFor(taskRunExternalId))
+          .as(
+              "a run evicted by the engine did not finish: only STARTED may be reported, no COMPLETED")
+          .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
+      assertThat(swallowed.get())
+          .as("the exception the handler swallowed is the eviction exception")
+          .isInstanceOf(HatchetRunEvictedException.class);
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void serverEvict_withEvictionManager_handlerSwallowsAndReturns_doesNotReportCompleted()
+        throws Exception {
+      AtomicReference<Throwable> swallowed = new AtomicReference<>();
+      startWorker(
+          ctx -> {
+            try {
+              ctx.sleepFor(Duration.ofMinutes(5));
+            } catch (RuntimeException e) {
+              swallowed.set(e);
+            }
+          });
+      String taskRunExternalId = "task-run-server-evict-swallowed-mgr-1";
+      pushActionAndAwaitWaiting(taskRunExternalId);
+
+      fakeV1Dispatcher.pushServerEvict(
+          taskRunExternalId, 1, "operator run is blocked waiting on durable events");
+
+      awaitRunFinished();
+      assertThat(eventTypesFor(taskRunExternalId))
+          .as(
+              "a run evicted by the engine did not finish: only STARTED may be reported, no COMPLETED")
+          .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
+      assertThat(swallowed.get())
+          .as("the exception the handler swallowed is the eviction exception")
+          .isInstanceOf(HatchetRunEvictedException.class);
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void localEviction_duringWait_throwsHatchetRunEvictedException() throws Exception {
+      DurableEvictionManager manager = startWorker(ctx -> ctx.sleepFor(Duration.ofMinutes(5)));
+      String taskRunExternalId = "task-run-local-evict-type-1";
+      pushActionAndAwaitWaiting(taskRunExternalId);
+
+      manager.evictAllWaiting();
+
+      awaitRunFinished();
+      assertThat(handlerError.get())
+          .as("a wait interrupted by a local eviction must surface as HatchetRunEvictedException")
+          .isInstanceOf(HatchetRunEvictedException.class);
+      assertThat(eventTypesFor(taskRunExternalId))
+          .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
+    }
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void serverEvict_duringWait_throwsHatchetRunEvictedException() throws Exception {
+      startWorker(ctx -> ctx.sleepFor(Duration.ofMinutes(5)));
+      String taskRunExternalId = "task-run-server-evict-type-1";
+      pushActionAndAwaitWaiting(taskRunExternalId);
+
+      fakeV1Dispatcher.pushServerEvict(
+          taskRunExternalId, 1, "operator run is blocked waiting on durable events");
+
+      awaitRunFinished();
+      assertThat(handlerError.get())
+          .as("a wait ended by an engine eviction must surface as HatchetRunEvictedException")
+          .isInstanceOf(HatchetRunEvictedException.class);
+      assertThat(eventTypesFor(taskRunExternalId))
           .containsExactly(DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_STARTED);
     }
 
@@ -645,6 +756,9 @@ class HatchetWorkerBootstrapEvictionManagerTest {
               DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_FAILED);
       assertThat(lastEventFor(taskRunExternalId).getEventPayload())
           .startsWith("waitFor interrupted for key=");
+      assertThat(handlerError.get())
+          .as("an interrupt that is not an eviction must not be reported to the handler as one")
+          .isNotInstanceOf(HatchetRunEvictedException.class);
     }
 
     @Test

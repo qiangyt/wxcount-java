@@ -18,4 +18,8 @@ public interface DurableWaitHook {
   default void onServerEvict(String taskId, int invocationCount) {
 
   }
+
+  default boolean isEvicting(String taskId, int invocationCount) {
+    return false;
+  }
 }
