@@ -10,6 +10,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -90,6 +91,23 @@ class JacksonTest {
     ByteBuffer buf = jackson.byteBuffer(POINT, false);
     assertNotNull(buf);
     assertEquals(POINT, jackson.from(buf, Point.class));
+  }
+
+  @Test
+  void testByteBufferPrettyMatchesPrettyString() {
+    ByteBuffer buf = jackson.byteBuffer(POINT, true);
+    assertNotNull(buf);
+    assertEquals(jackson.pretty(POINT), StandardCharsets.UTF_8.decode(buf.duplicate()).toString());
+  }
+
+  @Test
+  void testByteBufferSerializeFailure() {
+
+    List<Object> selfRef = new ArrayList<>();
+    selfRef.add(selfRef);
+    SystemException e =
+        assertThrows(SystemException.class, () -> jackson.byteBuffer(selfRef, false));
+    assertEquals(SystemErrorCode.INTERNAL_ERROR, e.getErrorCode());
   }
 
   @Test
@@ -243,6 +261,23 @@ class JacksonTest {
     assertNotNull(node);
     assertEquals(POINT, jackson.from(node, Point.class));
     assertEquals(POINT, jackson.from(node, new TypeReference<Point>() {}));
+  }
+
+  @Test
+  void testFromJsonNodeClassInvalid() {
+
+    JsonNode node = jackson.readTree("\"oops\"");
+    SystemException e = assertThrows(SystemException.class, () -> jackson.from(node, Point.class));
+    assertEquals(SystemErrorCode.INTERNAL_ERROR, e.getErrorCode());
+  }
+
+  @Test
+  void testFromJsonNodeTypeReferenceInvalid() {
+    JsonNode node = jackson.readTree("\"oops\"");
+    SystemException e =
+        assertThrows(
+            SystemException.class, () -> jackson.from(node, new TypeReference<Point>() {}));
+    assertEquals(SystemErrorCode.INTERNAL_ERROR, e.getErrorCode());
   }
 
   @Test

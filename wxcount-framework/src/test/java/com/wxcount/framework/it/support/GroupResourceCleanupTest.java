@@ -6,6 +6,10 @@ package com.wxcount.framework.it.support;
 
 import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.sdk.dto.SlotCredentials;
+import java.sql.Connection;
+import java.sql.Driver;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -16,7 +20,9 @@ import org.springframework.core.env.Environment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -25,6 +31,8 @@ import static org.mockito.Mockito.when;
 
 @DisplayName("GroupResourceCleanup - destroy slot 归还")
 class GroupResourceCleanupTest {
+
+  private static final String MOCK_URL = "jdbc:mockdrop:ut";
 
   private Environment env;
   private GroupResourceCleanup cleanup;
@@ -120,5 +128,73 @@ class GroupResourceCleanupTest {
     verify(pgSlot).close();
 
     verify(minioSlot).close();
+  }
+
+  @Test
+  @DisplayName(
+      "PG slot + schema 属性齐全 + DB 可达 → 逐 schema 执行 DROP SCHEMA IF EXISTS ... CASCADE 后 close 归还")
+  void destroy_pgSlotReachable_dropsAllSchemasAndCloses() throws Exception {
+    when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-ok");
+    when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("shared_it_ut_ok");
+    when(env.getProperty("tangka.it.group.tenants")).thenReturn("ga,gb");
+    when(env.getProperty("tangka.it.group.schema.ga")).thenReturn("tenant_ga_ok");
+
+    KailashSlot pgSlot = registerSlot("slot-ut-pg-ok");
+    when(pgSlot.endpoint()).thenReturn(MOCK_URL);
+    when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
+
+    List<String> executed = new ArrayList<>();
+    Driver driver = mockDriverRecording(executed);
+    DriverManager.registerDriver(driver);
+    try {
+      cleanup.destroy();
+    } finally {
+      DriverManager.deregisterDriver(driver);
+    }
+
+    assertThat(executed)
+        .containsExactly(
+            "DROP SCHEMA IF EXISTS shared_it_ut_ok CASCADE",
+            "DROP SCHEMA IF EXISTS tenant_ga_ok CASCADE");
+    verify(pgSlot).close();
+  }
+
+  @Test
+  @DisplayName("schema 名不符白名单 → 该 schema 跳过 DROP 并留痕，不拼进 DDL；slot 仍正常 close 归还")
+  void destroy_pgSlotSchemaNameFailsWhitelist_skipsDrop() throws Exception {
+    when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-bad");
+    when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("bad;schema");
+    KailashSlot pgSlot = registerSlot("slot-ut-pg-bad");
+    when(pgSlot.endpoint()).thenReturn(MOCK_URL);
+    when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
+
+    List<String> executed = new ArrayList<>();
+    Driver driver = mockDriverRecording(executed);
+    DriverManager.registerDriver(driver);
+    try {
+      cleanup.destroy();
+    } finally {
+      DriverManager.deregisterDriver(driver);
+    }
+
+    assertThat(executed).isEmpty();
+    verify(pgSlot).close();
+  }
+
+  private Driver mockDriverRecording(List<String> executed) throws Exception {
+    Statement stmt = mock(Statement.class);
+    when(stmt.execute(anyString()))
+        .thenAnswer(
+            invocation -> {
+              executed.add(invocation.getArgument(0, String.class));
+              return true;
+            });
+    Connection conn = mock(Connection.class);
+    when(conn.createStatement()).thenReturn(stmt);
+    Driver driver = mock(Driver.class);
+    when(driver.acceptsURL(MOCK_URL)).thenReturn(true);
+    when(driver.connect(eq(MOCK_URL), any())).thenReturn(conn);
+    when(driver.jdbcCompliant()).thenReturn(false);
+    return driver;
   }
 }

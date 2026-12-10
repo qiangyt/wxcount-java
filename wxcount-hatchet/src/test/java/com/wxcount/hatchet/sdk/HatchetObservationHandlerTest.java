@@ -325,4 +325,173 @@ class HatchetObservationHandlerTest {
       Mockito.verify(span).tag(HatchetOtelAttributes.WORKFLOW_RUN_ID, "wf-1");
     }
   }
+
+  @Nested
+  @DisplayName("onStart -- span 命名与 debug 日志")
+  class OnStartNaming {
+
+    @Test
+    @DisplayName("contextualName 非空 → builder.name(contextualName)（span 按名定位）")
+    void onStart_withContextualName_namesSpanWithContextualName() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      Span span = Mockito.mock(Span.class);
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Mockito.when(builder.start()).thenReturn(span);
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+
+      Observation.Context ctx = new Observation.Context();
+      ctx.setName(HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME);
+      ctx.setContextualName("hatchet.step_run action-1");
+
+      handler.onStart(ctx);
+
+      Mockito.verify(builder).name("hatchet.step_run action-1");
+    }
+
+    @Test
+    @DisplayName("debug 开启时：构造 no-op handler 与 onStart（parent + 属性）的 debug 块全部执行，行为不变")
+    void onStart_debugEnabled_logsAndBehavesNormally() {
+      ch.qos.logback.classic.Logger logger =
+          (ch.qos.logback.classic.Logger)
+              org.slf4j.LoggerFactory.getLogger(HatchetObservationHandler.class);
+      ch.qos.logback.classic.Level original = logger.getLevel();
+      logger.setLevel(ch.qos.logback.classic.Level.DEBUG);
+      try {
+
+        HatchetObservationHandler noOpHandler = new HatchetObservationHandler((Tracer) null);
+        assertThat(noOpHandler.isNoOp()).isTrue();
+
+        Tracer tracer = Mockito.mock(Tracer.class);
+        TraceContext parent = Mockito.mock(TraceContext.class);
+        Span span = Mockito.mock(Span.class);
+        Span.Builder builder = Mockito.mock(Span.Builder.class);
+        Mockito.when(builder.start()).thenReturn(span);
+        Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+        Mockito.when(span.tag(Mockito.anyString(), Mockito.anyString())).thenReturn(span);
+        Mockito.when(parent.traceId()).thenReturn("trace-dbg");
+        HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+
+        Observation.Context ctx = new Observation.Context();
+        ctx.setName(HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME);
+        ctx.put(HatchetObservationHandler.PARENT_CONTEXT_KEY, parent);
+        ctx.addLowCardinalityKeyValue(
+            io.micrometer.common.KeyValue.of(HatchetOtelAttributes.WORKER_ID, "worker-dbg"));
+
+        handler.onStart(ctx);
+
+        Mockito.verify(builder).setParent(parent);
+        Mockito.verify(span).tag(HatchetOtelAttributes.WORKER_ID, "worker-dbg");
+      } finally {
+        logger.setLevel(original);
+      }
+    }
+
+    @Test
+    @DisplayName("单个 tag() 抛 RuntimeException → warn 留痕不阻断，后续属性继续装载")
+    void onStart_tagFails_continuesWithRemainingAttributes() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      Span span = Mockito.mock(Span.class);
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Mockito.when(builder.start()).thenReturn(span);
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      Mockito.when(span.tag(Mockito.anyString(), Mockito.anyString())).thenReturn(span);
+
+      Mockito.when(span.tag(HatchetOtelAttributes.WORKER_ID, "worker-1"))
+          .thenThrow(new IllegalStateException("tag boom"));
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+
+      Observation.Context ctx = new Observation.Context();
+      ctx.addLowCardinalityKeyValue(
+          io.micrometer.common.KeyValue.of(HatchetOtelAttributes.WORKER_ID, "worker-1"));
+      ctx.addLowCardinalityKeyValue(
+          io.micrometer.common.KeyValue.of(HatchetOtelAttributes.WORKFLOW_RUN_ID, "wf-1"));
+
+      handler.onStart(ctx);
+
+      Mockito.verify(span).tag(HatchetOtelAttributes.WORKER_ID, "worker-1");
+      Mockito.verify(span).tag(HatchetOtelAttributes.WORKFLOW_RUN_ID, "wf-1");
+    }
+  }
+
+  @Nested
+  @DisplayName("onError / onStop -- 异常边界与缺省分支")
+  class OnErrorAndStopEdgeCases {
+
+    @Test
+    @DisplayName("onError 时 context 未 setError → 不调 span.error，不抛错")
+    void onError_withoutErrorSet_skipsSpanError() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      Span span = Mockito.mock(Span.class);
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Mockito.when(builder.start()).thenReturn(span);
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+      Observation.Context ctx = new Observation.Context();
+      handler.onStart(ctx);
+
+      handler.onError(ctx);
+
+      Mockito.verify(span, Mockito.never()).error(Mockito.any(Throwable.class));
+    }
+
+    @Test
+    @DisplayName("span.error 抛 RuntimeException → catch warn 不向上抛")
+    void onError_spanErrorThrows_swallowsAndLogs() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      Span span = Mockito.mock(Span.class);
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Mockito.when(builder.start()).thenReturn(span);
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      Throwable err = new IllegalStateException("boom");
+      Mockito.doThrow(new IllegalStateException("record failed")).when(span).error(err);
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+      Observation.Context ctx = new Observation.Context();
+      handler.onStart(ctx);
+      ctx.setError(err);
+
+      handler.onError(ctx);
+
+      Mockito.verify(span).error(err);
+    }
+
+    @Test
+    @DisplayName("scope.close 抛 RuntimeException → catch warn 不阻断，span.end 仍执行")
+    void onStop_scopeCloseFails_spanStillEnds() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      Span span = Mockito.mock(Span.class);
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Tracer.SpanInScope scope = Mockito.mock(Tracer.SpanInScope.class);
+      Mockito.when(builder.start()).thenReturn(span);
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      Mockito.when(tracer.withSpan(span)).thenReturn(scope);
+      Mockito.doThrow(new IllegalStateException("close failed")).when(scope).close();
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+      Observation.Context ctx = new Observation.Context();
+      handler.onStart(ctx);
+
+      handler.onStop(ctx);
+
+      Mockito.verify(scope).close();
+      Mockito.verify(span).end();
+    }
+
+    @Test
+    @DisplayName("span.end 抛 RuntimeException → catch warn 不向上抛")
+    void onStop_spanEndThrows_swallowsAndLogs() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      Span span = Mockito.mock(Span.class);
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Mockito.when(builder.start()).thenReturn(span);
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      Mockito.doThrow(new IllegalStateException("end failed")).when(span).end();
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+      Observation.Context ctx = new Observation.Context();
+      handler.onStart(ctx);
+
+      handler.onStop(ctx);
+
+      Mockito.verify(span).end();
+    }
+  }
 }

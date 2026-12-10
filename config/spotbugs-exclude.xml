@@ -57,4 +57,9 @@
 
         <Bug pattern="THROWS_METHOD_THROWS_RUNTIMEEXCEPTION"/>
     </Match>
+    <Match>
+
+        <Bug pattern="SIC_INNER_SHOULD_BE_STATIC_ANON"/>
+        <Package name="~com\.wxcount\.kailash\.client\..*"/>
+    </Match>
 </FindBugsFilter>

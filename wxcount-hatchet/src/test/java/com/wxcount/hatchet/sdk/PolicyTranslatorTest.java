@@ -147,6 +147,14 @@ class PolicyTranslatorTest {
           .isInstanceOf(HatchetArgumentException.class)
           .hasMessageContaining("unsupported unit");
     }
+
+    @Test
+    @DisplayName("invalid ISO 8601 (PTxyz) throws HatchetArgumentException")
+    void invalidIso8601() {
+      assertThatThrownBy(() -> PolicyTranslator.parseDurationSeconds("PTxyz"))
+          .isInstanceOf(HatchetArgumentException.class)
+          .hasMessageContaining("invalid duration");
+    }
   }
 
   @Nested
@@ -585,26 +593,196 @@ class PolicyTranslatorTest {
   }
 
   @Nested
+  @DisplayName("translateTask: v1 CreateTaskOpts 策略翻译（DAG Task 11 registrar）")
+  class TranslateTaskTest {
+
+    @Test
+    @DisplayName("null workflow policy throws HatchetArgumentException")
+    void nullWorkflowPolicy() {
+      assertThatThrownBy(() -> PolicyTranslator.translateTask(null, null))
+          .isInstanceOf(HatchetArgumentException.class)
+          .hasMessageContaining("workflow policy must not be null");
+    }
+
+    @Test
+    @DisplayName("step null fields fallback to workflow defaults")
+    void stepNullFieldsFallback() {
+      WorkflowPolicy workflowPolicy =
+          new WorkflowPolicy(retryPolicy(5, 2, 60), timeout("60s"), priority(0), null);
+
+      var builder = PolicyTranslator.translateTask(null, workflowPolicy);
+
+      assertThat(builder.getTimeout()).isEqualTo("60s");
+      assertThat(builder.getRetries()).isEqualTo(5);
+      assertThat(builder.getBackoffFactor()).isEqualTo(2.0f);
+      assertThat(builder.getBackoffMaxSeconds()).isEqualTo(60);
+      assertThat(builder.getRateLimitsCount()).isZero();
+    }
+
+    @Test
+    @DisplayName("step rateLimit translates to v1 CreateTaskRateLimit (units=1 + CEL key + bucket)")
+    void stepRateLimitTranslates() {
+      WorkflowPolicy workflowPolicy =
+          new WorkflowPolicy(retryPolicy(5, 2, 60), timeout("60s"), priority(0), null);
+      StepPolicy stepPolicy =
+          new StepPolicy(null, null, rateLimit(10, "5m", "${input.plan}"), null);
+
+      var builder = PolicyTranslator.translateTask(stepPolicy, workflowPolicy);
+
+      assertThat(builder.getRateLimitsCount()).isEqualTo(1);
+      var rl = builder.getRateLimits(0);
+
+      assertThat(rl.getUnits()).isEqualTo(1);
+      assertThat(rl.getLimitValuesExpr()).isEqualTo("10");
+
+      assertThat(rl.getKey()).isEqualTo("input.plan");
+      assertThat(rl.getKeyExpr()).isEqualTo("input.plan");
+      assertThat(rl.getDuration().name()).isEqualTo("MINUTE");
+    }
+  }
+
+  @Nested
   @DisplayName("Rate-limit window→bucket 映射")
   class RateLimitBucketTest {
 
     @Test
     @DisplayName("window < 60s → SECOND bucket")
     void secondBucket() {
-
+      assertThat(translateStepWindow("30s")).isEqualTo("SECOND");
     }
 
     @Test
     @DisplayName("window 60s..<3600s → MINUTE bucket")
     void minuteBucket() {
+      assertThat(translateStepWindow("5m")).isEqualTo("MINUTE");
+    }
 
+    @Test
+    @DisplayName("window 3600s..<86400s → HOUR bucket")
+    void hourBucket() {
+      assertThat(translateStepWindow("2h")).isEqualTo("HOUR");
+    }
+
+    @Test
+    @DisplayName("window 86400s..<604800s → DAY bucket")
+    void dayBucket() {
+      assertThat(translateStepWindow("2d")).isEqualTo("DAY");
+    }
+
+    @Test
+    @DisplayName("window 604800s..<2592000s → WEEK bucket")
+    void weekBucket() {
+      assertThat(translateStepWindow("7d")).isEqualTo("WEEK");
     }
 
     @Test
     @DisplayName("window >= 2592000s → MONTH bucket")
     void monthBucket() {
+      assertThat(translateStepWindow("30d")).isEqualTo("MONTH");
+    }
 
+    private String translateStepWindow(String window) {
+      WorkflowPolicy workflowPolicy =
+          new WorkflowPolicy(retryPolicy(5, 2, 60), timeout("60s"), priority(0), null);
+      StepPolicy stepPolicy = new StepPolicy(null, null, rateLimit(10, window, ""), null);
+      var builder = PolicyTranslator.translateStep(stepPolicy, workflowPolicy);
+      return builder.getRateLimits(0).getDuration().name();
     }
   }
 
+  private static RetryPolicy retryPolicy(int maxAttempts, int factor, int max) {
+    return new RetryPolicy() {
+      @Override
+      public int maxAttempts() {
+        return maxAttempts;
+      }
+
+      @Override
+      public Backoff backoff() {
+        return new Backoff() {
+          @Override
+          public int base() {
+            return 1;
+          }
+
+          @Override
+          public int factor() {
+            return factor;
+          }
+
+          @Override
+          public int max() {
+            return max;
+          }
+
+          @Override
+          public boolean jitter() {
+            return false;
+          }
+
+          @Override
+          public Class<Backoff> annotationType() {
+            return Backoff.class;
+          }
+        };
+      }
+
+      @Override
+      public Class<RetryPolicy> annotationType() {
+        return RetryPolicy.class;
+      }
+    };
+  }
+
+  private static Timeout timeout(String duration) {
+    return new Timeout() {
+      @Override
+      public String duration() {
+        return duration;
+      }
+
+      @Override
+      public Class<Timeout> annotationType() {
+        return Timeout.class;
+      }
+    };
+  }
+
+  private static Priority priority(int value) {
+    return new Priority() {
+      @Override
+      public int value() {
+        return value;
+      }
+
+      @Override
+      public Class<Priority> annotationType() {
+        return Priority.class;
+      }
+    };
+  }
+
+  private static RateLimit rateLimit(int value, String window, String key) {
+    return new RateLimit() {
+      @Override
+      public int value() {
+        return value;
+      }
+
+      @Override
+      public String window() {
+        return window;
+      }
+
+      @Override
+      public String key() {
+        return key;
+      }
+
+      @Override
+      public Class<RateLimit> annotationType() {
+        return RateLimit.class;
+      }
+    };
+  }
 }

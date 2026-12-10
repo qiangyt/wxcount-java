@@ -1,0 +1,209 @@
+/*
+ * Copyright (c) 2026 Yiting Qiang
+ * SPDX-License-Identifier: MIT
+ */
+package com.wxcount.hatchet;
+
+import com.wxcount.hatchet.sdk.HatchetArgumentException;
+import com.wxcount.hatchet.sdk.HatchetMetrics;
+import io.grpc.ManagedChannel;
+import io.grpc.inprocess.InProcessChannelBuilder;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.TraceContext;
+import io.micrometer.tracing.Tracer;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+@DisplayName("HatchetWorkerBootstrap setter 校验与 observation 装配")
+class HatchetWorkerBootstrapSettersTest {
+
+  private ManagedChannel channel;
+
+  @BeforeEach
+  void setUp() {
+
+    channel = InProcessChannelBuilder.forName("setters-test").directExecutor().build();
+  }
+
+  @AfterEach
+  void tearDown() {
+    channel.shutdownNow();
+  }
+
+  private HatchetWorkerBootstrap newBootstrap() {
+    return new HatchetWorkerBootstrap(channel);
+  }
+
+  @Nested
+  @DisplayName("参数校验 fail-fast")
+  class SetterValidation {
+
+    @Test
+    @DisplayName("bindMetrics(null) → HatchetArgumentException")
+    void bindMetrics_null_throws() {
+      assertThatThrownBy(() -> newBootstrap().bindMetrics(null))
+          .isInstanceOf(HatchetArgumentException.class)
+          .hasMessageContaining("metrics must not be null");
+    }
+
+    @Test
+    @DisplayName("bindMetrics(非 null) → 正常绑定不抛错")
+    void bindMetrics_nonNull_accepts() {
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+      assertThatCode(() -> bootstrap.bindMetrics(new HatchetMetrics(new SimpleMeterRegistry())))
+          .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("setDurableSlots(0) / (-1) → HatchetArgumentException（engine 不调度到 0 容量 worker）")
+    void setDurableSlots_nonPositive_throws() {
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+      assertThatThrownBy(() -> bootstrap.setDurableSlots(0))
+          .isInstanceOf(HatchetArgumentException.class)
+          .hasMessageContaining("durableSlots must be positive");
+      assertThatThrownBy(() -> bootstrap.setDurableSlots(-1))
+          .isInstanceOf(HatchetArgumentException.class)
+          .hasMessageContaining("durableSlots must be positive");
+    }
+
+    @Test
+    @DisplayName("setDurableSlots(正数) → 正常接受")
+    void setDurableSlots_positive_accepts() {
+      assertThatCode(() -> newBootstrap().setDurableSlots(10)).doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("setEngineVersionProbe(null) → HatchetArgumentException（null=歧义注入，应不调 setter）")
+    void setEngineVersionProbe_null_throws() {
+      assertThatThrownBy(() -> newBootstrap().setEngineVersionProbe(null))
+          .isInstanceOf(HatchetArgumentException.class)
+          .hasMessageContaining("engineVersionProbe must not be null");
+    }
+  }
+
+  @Nested
+  @DisplayName("getTraceContextPropagator 兜底")
+  class TraceContextPropagatorFallback {
+
+    @Test
+    @DisplayName("setter 未注入 → 返 noOp（不抛错，向后兼容无 OTel 场景）")
+    void notInjected_returnsNoOp() {
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+
+      assertThat(bootstrap.getTraceContextPropagator()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("注入后 → 返回注入实例（非 noOp）")
+    void injected_returnsSameInstance() {
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+      com.wxcount.hatchet.sdk.TraceContextPropagator propagator =
+          Mockito.mock(com.wxcount.hatchet.sdk.TraceContextPropagator.class);
+
+      bootstrap.setTraceContextPropagator(propagator);
+
+      assertThat(bootstrap.getTraceContextPropagator()).isSameAs(propagator);
+    }
+  }
+
+  @Nested
+  @DisplayName("observation handler 装配")
+  class ObservationWiring {
+
+    private com.wxcount.hatchet.sdk.HatchetObservationHandler nonNoOpHandler(Tracer tracer) {
+      Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Mockito.when(builder.start()).thenReturn(Mockito.mock(Span.class));
+      Mockito.when(tracer.spanBuilder()).thenReturn(builder);
+      return new com.wxcount.hatchet.sdk.HatchetObservationHandler(tracer);
+    }
+
+    @Test
+    @DisplayName("handler 先注入、registry 后注入 → handler 注册成功，observation 启动即开 span")
+    void registryAfterHandler_registersHandler() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      TraceContext parent = Mockito.mock(TraceContext.class);
+      Mockito.when(parent.traceId()).thenReturn("trace-1");
+      com.wxcount.hatchet.sdk.HatchetObservationHandler handler = nonNoOpHandler(tracer);
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+      ObservationRegistry registry = ObservationRegistry.create();
+
+      bootstrap.setHatchetObservationHandler(handler);
+      bootstrap.setObservationRegistry(registry);
+
+      Observation observation =
+          Observation.createNotStarted(
+              com.wxcount.hatchet.sdk.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
+              registry);
+      observation.start();
+      observation.stop();
+
+      Mockito.verify(tracer).spanBuilder();
+    }
+
+    @Test
+    @DisplayName("registry 先注入、handler 后注入 → handler 注册成功，observation 启动即开 span")
+    void handlerAfterRegistry_registersHandler() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      com.wxcount.hatchet.sdk.HatchetObservationHandler handler = nonNoOpHandler(tracer);
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+      ObservationRegistry registry = ObservationRegistry.create();
+
+      bootstrap.setObservationRegistry(registry);
+      bootstrap.setHatchetObservationHandler(handler);
+
+      Observation observation =
+          Observation.createNotStarted(
+              com.wxcount.hatchet.sdk.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
+              registry);
+      observation.start();
+      observation.stop();
+
+      Mockito.verify(tracer).spanBuilder();
+    }
+
+    @Test
+    @DisplayName("no-op handler → 不注册（observation 启动不开 span，tracer 不被调）")
+    void noOpHandler_notRegistered() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      HatchetWorkerBootstrap bootstrap = newBootstrap();
+      ObservationRegistry registry = ObservationRegistry.create();
+
+      bootstrap.setObservationRegistry(registry);
+      bootstrap.setHatchetObservationHandler(
+          com.wxcount.hatchet.sdk.HatchetObservationHandler.noOp());
+
+      Observation observation =
+          Observation.createNotStarted(
+              com.wxcount.hatchet.sdk.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
+              registry);
+      observation.start();
+      observation.stop();
+
+      Mockito.verifyNoInteractions(tracer);
+    }
+
+    @Test
+    @DisplayName("registry 为 null → 不注册不抛错（OTel optional fail-open）")
+    void nullRegistry_skipsRegistration() {
+      assertThatCode(
+              () -> {
+                HatchetWorkerBootstrap bootstrap = newBootstrap();
+                bootstrap.setHatchetObservationHandler(
+                    com.wxcount.hatchet.sdk.HatchetObservationHandler.noOp());
+                bootstrap.setObservationRegistry(null);
+              })
+          .doesNotThrowAnyException();
+    }
+  }
+}

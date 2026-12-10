@@ -5,9 +5,13 @@
 package com.wxcount.common.misc;
 
 import com.wxcount.common.exception.SystemException;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
+import java.util.jar.Attributes;
+import java.util.jar.Manifest;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -105,5 +109,70 @@ class ManifestFileTest {
     } finally {
       Thread.currentThread().setContextClassLoader(original);
     }
+  }
+
+  @Test
+  void testParseClassPathNullContextClassLoaderFallsBackToOwnLoader() {
+    ClassLoader original = Thread.currentThread().getContextClassLoader();
+    try {
+
+      Thread.currentThread().setContextClassLoader(null);
+      Map<String, String> result = ManifestFile.parseClassPath();
+      assertNotNull(result);
+    } finally {
+      Thread.currentThread().setContextClassLoader(original);
+    }
+  }
+
+  @Test
+  void testParseClassPathNoManifestResourceReturnsEmpty() {
+    Map<String, String> result = withLoaderReturning(null);
+    assertNotNull(result);
+    assertTrue(result.isEmpty());
+  }
+
+  @Test
+  void testParseClassPathManifestWithoutClassPathReturnsEmpty() throws Exception {
+    Map<String, String> result = withLoaderReturning(manifestBytes(Map.of()));
+    assertNotNull(result);
+    assertTrue(result.isEmpty());
+  }
+
+  @Test
+  void testParseClassPathParsesJarNameVersionPairs() throws Exception {
+    Map<String, String> result =
+        withLoaderReturning(
+            manifestBytes(
+                Map.of("Class-Path", "libs/foo-core-1.2.3.jar a/b/commons-lang3-3.12.0.jar")));
+    assertEquals(Map.of("foo-core", "1.2.3", "commons-lang3", "3.12.0"), result);
+  }
+
+  private static Map<String, String> withLoaderReturning(InputStream manifestStream) {
+    ClassLoader loader =
+        new ClassLoader() {
+          @Override
+          public InputStream getResourceAsStream(String name) {
+            return "META-INF/MANIFEST.MF".equals(name)
+                ? manifestStream
+                : super.getResourceAsStream(name);
+          }
+        };
+    ClassLoader original = Thread.currentThread().getContextClassLoader();
+    try {
+      Thread.currentThread().setContextClassLoader(loader);
+      return ManifestFile.parseClassPath();
+    } finally {
+      Thread.currentThread().setContextClassLoader(original);
+    }
+  }
+
+  private static InputStream manifestBytes(Map<String, String> attrs) throws IOException {
+    Manifest manifest = new Manifest();
+    Attributes main = manifest.getMainAttributes();
+    main.putValue("Manifest-Version", "1.0");
+    attrs.forEach(main::putValue);
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    manifest.write(out);
+    return new ByteArrayInputStream(out.toByteArray());
   }
 }
