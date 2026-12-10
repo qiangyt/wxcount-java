@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,20 +17,18 @@ from devkit import require_gitea_server_configured, run_mvn, setup_logging
 setup_logging("deploy")
 
 MAVEN_CONFIG_FILE: Path = Path(".mvn/maven.config")
-GIT_REQUIRED_FILES: list[str] = ["pom.xml", ".mvn/maven.config"]
+_REVISION_LINE: re.Pattern[str] = re.compile(r"^-Drevision=(\S+)$")
+_VERSION_SEMVER: re.Pattern[str] = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
 def read_current_version() -> str:
 
     if not MAVEN_CONFIG_FILE.is_file():
         sys.exit(f"✗ {MAVEN_CONFIG_FILE} 不存在——先运行 ./build.py 构建")
-    content: str = MAVEN_CONFIG_FILE.read_text(encoding="utf-8")
-    match = re.search(r"-Drevision=([^\s]+)", content)
-    if not match:
-        sys.exit(f"✗ {MAVEN_CONFIG_FILE} 缺少 -Drevision= 行")
-    version: str = match.group(1)
-    if not version.endswith("-SNAPSHOT"):
-        sys.exit(f"✗ 当前版本 {version} 不是 SNAPSHOT——可能处于 release 中间态或格式错误")
-    return version
+    with open(MAVEN_CONFIG_FILE, encoding="utf-8") as f:
+        hits: list[str] = [m.group(1) for line in f if (m := _REVISION_LINE.match(line.strip()))]
+    if len(hits) != 1:
+        sys.exit(f"✗ {MAVEN_CONFIG_FILE} 应有且仅有一行 -Drevision=<版本>，实际 {len(hits)} 行")
+    return hits[0]
 
 def write_version(version: str) -> None:
 
@@ -39,73 +38,73 @@ def write_version(version: str) -> None:
     )
     MAVEN_CONFIG_FILE.write_text(new_content, encoding="utf-8")
 
-def compute_versions(current: str) -> tuple[str, str]:
+def compute_next_version(current: str) -> str:
 
-    stripped: str = current[: -len("-SNAPSHOT")]
-    parts: list[str] = stripped.split(".")
-    if len(parts) != 3 or not all(p.isdigit() for p in parts):
-        sys.exit(f"✗ 版本格式错误：{current}（期望 X.Y.Z-SNAPSHOT）")
-    major, minor, patch = parts
-    release: str = f"{major}.{minor}.{patch}"
-    next_patch: int = int(patch) + 1
-    next_dev: str = f"{major}.{minor}.{next_patch}-SNAPSHOT"
-    return release, next_dev
+    m: re.Match[str] | None = _VERSION_SEMVER.match(current)
+    if m is None:
+        sys.exit(
+            f"✗ 当前版本 {current!r} 不是 X.Y.Z 形态（段数不足/非数字）。"
+            "minor/major 跳版请先把 maven.config 手动改成目标版本（如 0.2.0）"
+        )
+    major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    return f"{major}.{minor}.{patch + 1}"
 
 def require_clean_worktree() -> None:
 
-    import subprocess
-    result = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True)
+    result: subprocess.CompletedProcess[str] = subprocess.run(
+        ["git", "status", "--porcelain"], capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        sys.exit(f"✗ 无法读取 git 状态: {result.stderr.strip()}")
     if result.stdout.strip():
         sys.exit(
-            f"✗ 工作区有未提交改动，脚本无法安全 commit：\n{result.stdout}\n"
-            f"请先 commit 或 stash 这些改动后再跑 deploy.py"
+            "✗ 工作区有未提交改动——deploy.py 会产生 release commit，要求工作区干净：\n"
+            + result.stdout
+            + "请先 commit 或 stash 后重跑"
         )
 
 def commit_version(message: str) -> None:
 
-    import subprocess
-    subprocess.run(["git", "add", ".mvn/maven.config"], check=True)
-    result = subprocess.run(["git", "commit", "-m", message], capture_output=True, text=True)
+    subprocess.run(["git", "add", str(MAVEN_CONFIG_FILE)], check=True)
+    result: subprocess.CompletedProcess[str] = subprocess.run(
+        ["git", "commit", "-m", message], capture_output=True, text=True
+    )
     if result.returncode != 0:
         sys.exit(f"✗ git commit 失败：{result.stderr}")
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="wxcount-java release 发布（版本递增 + 两 commit + mvn deploy）")
+    parser: argparse.ArgumentParser = argparse.ArgumentParser(
+        description="wxcount-java release 发布（版本递增 + commit + mvn clean deploy）"
+    )
     parser.add_argument("--dry-run", action="store_true", help="只打印版本计划，不改文件/不 deploy/不 commit")
     args, mvn_args = parser.parse_known_args()
 
     require_gitea_server_configured()
     require_clean_worktree()
-
     current: str = read_current_version()
-    release, next_dev = compute_versions(current)
+    next_version: str = compute_next_version(current)
+    print(f"[deploy] 版本计划: 发布 {current} → 下一版本 {next_version}")
 
     if args.dry_run:
-        print(f"[dry-run] 当前版本: {current}")
-        print(f"[dry-run] release 版本: {release}")
-        print(f"[dry-run] next-dev 版本: {next_dev}")
         print(f"[dry-run] 动作序列:")
-        print(f"  1. 改写 .mvn/maven.config → -Drevision={release}")
-        print(f"  2. mvn deploy")
-        print(f"  3. git commit 'chore(release): v{release}'")
-        print(f"  4. 改写 .mvn/maven.config → -Drevision={next_dev}")
-        print(f"  5. git commit 'chore(release): bump to {next_dev}'")
+        print(f"  1. mvn clean deploy {' '.join(mvn_args) or '(无额外参数)'}")
+        print(f"  2. git commit 'chore(release): v{current} → bump to {next_version}'")
         return 0
-
-    write_version(release)
 
     rc: int = run_mvn("clean", ["deploy", "-DskipTests"] + mvn_args)
     if rc != 0:
-        write_version(current)
-        sys.exit(rc)
+        print(f"[deploy] ✗ deploy 失败（rc={rc}）")
+        print(
+            f"[deploy] 若失败原因是 gitea 报同名同版本已存在（远程冲突）——"
+            f"说明他人已发布 {current}，请手动递增 maven.config 版本后重跑（不自动递增）"
+        )
+        return rc
 
-    commit_version(f"chore(release): v{release}")
-    write_version(next_dev)
-    commit_version(f"chore(release): bump to {next_dev}")
+    write_version(next_version)
+    commit_version(f"chore(release): v{current} → bump to {next_version}")
 
-    print(f"✓ 发布完成：v{release}")
-    print(f"✓ 已 bump 到 {next_dev}")
-    print(f"提示：两个 commit 未 push，请手动 git push")
+    print(f"[deploy] ✓ 已发布 {current}，仓内版本现为 {next_version}")
+    print(f"[deploy] release commit 已落地（未 push）——确认后请手动 git push")
     return 0
 
 if __name__ == "__main__":
