@@ -4,6 +4,9 @@
  */
 package com.wxcount.framework.event.hub;
 
+import com.wxcount.framework.event.hub.transport.TransportBindings;
+import com.wxcount.framework.event.hub.transport.TransportPublisher;
+import com.wxcount.framework.tenant.TenantContext;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.concurrent.Executor;
@@ -181,12 +184,76 @@ class EventHubAutoConfigurationTest {
             });
   }
 
+  @Test
+  void shouldAssembleEmptyTransportBindingsByDefault() {
+    contextRunner.run(
+        context -> {
+          TransportBindings bindings = context.getBean(TransportBindings.class);
+          assertThat(bindings.publisher()).isEmpty();
+          assertThat(bindings.subscriber()).isEmpty();
+
+          DispatchEngine engine = context.getBean(DispatchEngine.class);
+          assertThat(engine).extracting("transportBindings").isSameAs(bindings);
+        });
+  }
+
+  @Test
+  void shouldCollectTransportBeansIntoBindings() {
+    contextRunner
+        .withUserConfiguration(StubTransportConfiguration.class)
+        .run(
+            context -> {
+              TransportBindings bindings = context.getBean(TransportBindings.class);
+              TransportPublisher publisher = context.getBean(TransportPublisher.class);
+              assertThat(bindings.publisher()).contains(publisher);
+            });
+  }
+
+  @Test
+  void shouldInjectTenantContextIntoDispatchEngineWhenPresent() {
+    contextRunner
+        .withUserConfiguration(StubTenantContextConfiguration.class)
+        .run(
+            context -> {
+              TenantContext tenantContext = context.getBean(TenantContext.class);
+              DispatchEngine engine = context.getBean(DispatchEngine.class);
+              assertThat(engine).extracting("tenantContext").isSameAs(tenantContext);
+            });
+  }
+
+  @Test
+  void shouldLeaveTenantContextAbsentInDispatchEngineWhenMissing() {
+    contextRunner.run(
+        context -> {
+          DispatchEngine engine = context.getBean(DispatchEngine.class);
+          assertThat(engine).extracting("tenantContext").isNull();
+        });
+  }
+
   @Configuration
   static class CustomMeterRegistryConfiguration {
 
     @Bean
     MeterRegistry eventHubTestMeterRegistry() {
       return new SimpleMeterRegistry();
+    }
+  }
+
+  @Configuration
+  static class StubTransportConfiguration {
+
+    @Bean
+    TransportPublisher stubTransportPublisher() {
+      return evt -> {};
+    }
+  }
+
+  @Configuration
+  static class StubTenantContextConfiguration {
+
+    @Bean
+    TenantContext stubTenantContext() {
+      return new com.wxcount.framework.tenant.ThreadLocalTenantContext();
     }
   }
 }

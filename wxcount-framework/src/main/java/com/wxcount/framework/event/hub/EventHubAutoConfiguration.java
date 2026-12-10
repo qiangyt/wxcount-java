@@ -4,6 +4,10 @@
  */
 package com.wxcount.framework.event.hub;
 
+import com.wxcount.framework.event.hub.transport.TransportBindings;
+import com.wxcount.framework.event.hub.transport.TransportPublisher;
+import com.wxcount.framework.event.hub.transport.TransportSubscriber;
+import com.wxcount.framework.tenant.TenantContext;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.concurrent.Executor;
@@ -71,13 +75,23 @@ public class EventHubAutoConfiguration {
   }
 
   @Bean
+  public TransportBindings transportBindings(
+      ObjectProvider<TransportPublisher> publisherProvider,
+      ObjectProvider<TransportSubscriber> subscriberProvider) {
+    return new TransportBindings(
+        publisherProvider.getIfAvailable(), subscriberProvider.getIfAvailable());
+  }
+
+  @Bean
   public DispatchEngine dispatchEngine(
       ApplicationEventPublisher springPublisher,
       SubscriberRegistry subscriberRegistry,
       CompositeUnicastSelector unicastSelector,
       EventHubProperties properties,
       ObjectProvider<MeterRegistry> meterRegistryProvider,
-      Executor eventHubTaskExecutor) {
+      Executor eventHubTaskExecutor,
+      TransportBindings transportBindings,
+      ObjectProvider<TenantContext> tenantContextProvider) {
     MeterRegistry meterRegistry = meterRegistryProvider.getIfAvailable(SimpleMeterRegistry::new);
     return new DefaultDispatchEngine(
         springPublisher,
@@ -85,7 +99,9 @@ public class EventHubAutoConfiguration {
         unicastSelector,
         properties.getMaxChainDepth(),
         meterRegistry,
-        eventHubTaskExecutor);
+        eventHubTaskExecutor,
+        transportBindings,
+        tenantContextProvider.getIfAvailable());
   }
 
   @Bean

@@ -48,7 +48,7 @@ class DefaultDispatchEngineTest {
 
   @Test
   @DisplayName(
-      "declaring scope=CROSS_PROCESS should throw EventHubException instead of degrading silently")
+      "declaring scope=CROSS_PROCESS without a transport publisher should fail fast with assembly hint")
   void crossProcessDeclaration_failsFast() {
     var engine = newEngine();
     var def =
@@ -62,7 +62,8 @@ class DefaultDispatchEngineTest {
 
     assertThatThrownBy(() -> engine.dispatch(new Object(), def))
         .isInstanceOf(EventHubException.class)
-        .hasMessageContaining("cross-process not implemented")
+        .hasMessageContaining("cross-process transport not configured")
+        .hasMessageContaining("rabbitmq")
         .satisfies(
             e ->
                 assertThat(((EventHubException) e).getErrorCode())

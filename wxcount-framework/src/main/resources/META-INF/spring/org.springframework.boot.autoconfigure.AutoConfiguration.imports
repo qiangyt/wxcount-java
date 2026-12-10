@@ -7,6 +7,7 @@ com.wxcount.framework.web.TraceParentAutoConfiguration
 com.wxcount.framework.tenant.TenantAutoConfiguration
 com.wxcount.framework.event.EventBroadcastAutoConfiguration
 com.wxcount.framework.event.hub.EventHubAutoConfiguration
+com.wxcount.framework.event.hub.transport.rabbitmq.RabbitTransportAutoConfiguration
 com.wxcount.framework.i18n.I18nAutoConfiguration
 com.wxcount.framework.document.convert.ConvertAutoConfiguration
 com.wxcount.framework.document.zip.ZipAutoConfiguration
