@@ -44,7 +44,7 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
         routeLateResult(key, response);
       }
     } else {
-      routeNotify(key, server.codec().decodeRequest(payload));
+      routeNotify(key, session, server.codec().decodeRequest(payload));
     }
   }
 
@@ -61,12 +61,16 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
     late.accept(key, response);
   }
 
-  private void routeNotify(String key, JsonRpcRequest request) {
+  private void routeNotify(String key, WebSocketSession session, JsonRpcRequest request) {
     if (!request.isNotification()) {
       log.warn(
           "[ijsonrpc-server] unexpected call request from client, key={}, method={}",
           key,
           request.method());
+      return;
+    }
+    if ("_ping".equals(request.method())) {
+      server.handlePing(key, session);
       return;
     }
     BiConsumer<String, JsonRpcRequest> listener = server.notifyListener();

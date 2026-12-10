@@ -9,6 +9,8 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 import lombok.extern.slf4j.Slf4j;
@@ -18,9 +20,13 @@ import org.springframework.web.socket.WebSocketSession;
 @Slf4j
 public class JsonRpcServer {
 
+  static final Duration DEFAULT_PING_SILENCE = Duration.ofSeconds(30);
+
   private final JsonRpcCodec codec;
   private final JsonRpcServerHandler handler;
   private final Map<String, JsonRpcConnection> connections = new ConcurrentHashMap<>();
+  private final long pingSilenceMs;
+  private final ScheduledExecutorService pingScheduler;
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile BiConsumer<String, JsonRpcRequest> notifyListener;
@@ -29,8 +35,26 @@ public class JsonRpcServer {
   private volatile BiConsumer<String, JsonRpcResponse> lateResultHandler;
 
   public JsonRpcServer(Jackson jackson) {
+    this(jackson, DEFAULT_PING_SILENCE);
+  }
+
+  public JsonRpcServer(Jackson jackson, Duration pingSilenceTimeout) {
     this.codec = new JsonRpcCodec(jackson);
     this.handler = new JsonRpcServerHandler(this);
+    if (pingSilenceTimeout == null
+        || pingSilenceTimeout.isZero()
+        || pingSilenceTimeout.isNegative()) {
+      throw new IllegalArgumentException(
+          "pingSilenceTimeout must be positive: " + pingSilenceTimeout);
+    }
+    this.pingSilenceMs = pingSilenceTimeout.toMillis();
+    this.pingScheduler =
+        Executors.newSingleThreadScheduledExecutor(
+            r -> {
+              Thread t = new Thread(r, "ijsonrpc-server-ping");
+              t.setDaemon(true);
+              return t;
+            });
   }
 
   JsonRpcCodec codec() {
@@ -59,15 +83,32 @@ public class JsonRpcServer {
 
   public void registerConnection(String connectionKey, WebSocketSession session) {
     session.getAttributes().put(JsonRpcServerHandler.ATTR_CONNECTION_KEY, connectionKey);
-    JsonRpcConnection superseded =
-        connections.put(connectionKey, new JsonRpcConnection(session, codec));
+    JsonRpcConnection conn = new JsonRpcConnection(session, codec);
+    JsonRpcConnection superseded = connections.put(connectionKey, conn);
     if (superseded != null) {
+      superseded.cancelPingDeadline();
       superseded
           .pending()
           .failAll(new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "superseded"));
       log.warn("[ijsonrpc-server] superseded old connection, key={}", connectionKey);
     }
+    conn.touchPingDeadline(pingScheduler, pingSilenceMs);
     log.info("[ijsonrpc-server] connection registered, key={}", connectionKey);
+  }
+
+  void handlePing(String key, WebSocketSession session) {
+    JsonRpcConnection conn = connections.get(key);
+    if (conn == null || !conn.ownsSession(session)) {
+      log.debug("[ijsonrpc-server] ping of unknown/superseded connection ignored, key={}", key);
+      return;
+    }
+    conn.touchPingDeadline(pingScheduler, pingSilenceMs);
+    try {
+      conn.sendNotify("_pong");
+      log.debug("[ijsonrpc-server] ping answered with pong, key={}", key);
+    } catch (Exception e) {
+      log.warn("[ijsonrpc-server] pong send failed, key={}, err={}", key, e);
+    }
   }
 
   boolean completePending(String key, WebSocketSession session, JsonRpcResponse response) {
@@ -89,6 +130,7 @@ public class JsonRpcServer {
       return;
     }
     connections.remove(key, conn);
+    conn.cancelPingDeadline();
     conn.pending()
         .failAll(new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "disconnected"));
     log.info("[ijsonrpc-server] connection closed, key={}, status={}", key, status);

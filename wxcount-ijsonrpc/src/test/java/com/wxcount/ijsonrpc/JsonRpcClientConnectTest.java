@@ -8,16 +8,12 @@ import com.wxcount.common.json.JacksonHelper;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Map;
-import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.socket.TextMessage;
-import org.springframework.web.socket.WebSocketHandler;
-import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.WebSocketClient;
 
@@ -50,6 +46,7 @@ class JsonRpcClientConnectTest {
             new JsonRpcDispatcher(),
             Runnable::run,
             new ReconnectPolicy(1, 1),
+            PingPolicy.DEFAULT,
             wsClient,
             10_000);
     client.onConnected(connected::incrementAndGet);
@@ -91,17 +88,18 @@ class JsonRpcClientConnectTest {
             new JsonRpcDispatcher(),
             Runnable::run,
             policy,
+            PingPolicy.DEFAULT,
             wsClient,
             10_000);
     client.onConnected(connected::incrementAndGet);
 
     client.connect(URI_ENDPOINT, AUTH);
-    awaitExecute(wsClient, 3);
+    wsClient.awaitExecute(3);
     assertThat(connected.get()).isOne();
 
     when(first.isOpen()).thenReturn(false);
     client.connect(URI_ENDPOINT, AUTH);
-    awaitExecute(wsClient, 5);
+    wsClient.awaitExecute(5);
     verify(policy, times(2)).backoffFor(1);
     verify(policy, times(1)).backoffFor(2);
     verify(policy, never()).backoffFor(3);
@@ -118,6 +116,7 @@ class JsonRpcClientConnectTest {
             new JsonRpcDispatcher(),
             Runnable::run,
             new ReconnectPolicy(1, 1),
+            PingPolicy.DEFAULT,
             wsClient,
             10_000);
     client.onConnected(connected::incrementAndGet);
@@ -132,12 +131,14 @@ class JsonRpcClientConnectTest {
               }
             });
     connector.start();
-    awaitExecute(wsClient, 1);
+    wsClient.awaitExecute(1);
 
     client.connect(URI_ENDPOINT, AUTH);
     assertThat(wsClient.executeCount.get()).isOne();
 
-    hanging.complete(mock(WebSocketSession.class));
+    WebSocketSession established = mock(WebSocketSession.class);
+    when(established.isOpen()).thenReturn(true);
+    hanging.complete(established);
     connector.join(2_000);
     assertThat(connectorError.get()).isNull();
     assertThat(connected.get()).isOne();
@@ -158,6 +159,7 @@ class JsonRpcClientConnectTest {
             new JsonRpcDispatcher(),
             Runnable::run,
             policy,
+            PingPolicy.DEFAULT,
             wsClient,
             10_000);
 
@@ -179,7 +181,13 @@ class JsonRpcClientConnectTest {
     when(policy.backoffFor(anyInt())).thenReturn(60_000L);
     JsonRpcClient client =
         new JsonRpcClient(
-            JacksonHelper.DEFAULT, new JsonRpcDispatcher(), Runnable::run, policy, wsClient, 50);
+            JacksonHelper.DEFAULT,
+            new JsonRpcDispatcher(),
+            Runnable::run,
+            policy,
+            PingPolicy.DEFAULT,
+            wsClient,
+            50);
 
     client.connect(URI_ENDPOINT, AUTH);
 
@@ -199,11 +207,12 @@ class JsonRpcClientConnectTest {
             new JsonRpcDispatcher(),
             Runnable::run,
             policy,
+            PingPolicy.DEFAULT,
             wsClient,
             10_000);
     Thread connector = new Thread(() -> client.connect(URI_ENDPOINT, AUTH));
     connector.start();
-    awaitExecute(wsClient, 1);
+    wsClient.awaitExecute(1);
 
     connector.interrupt();
     connector.join(2_000);
@@ -225,6 +234,7 @@ class JsonRpcClientConnectTest {
             new JsonRpcDispatcher(),
             Runnable::run,
             new ReconnectPolicy(1, 1),
+            PingPolicy.DEFAULT,
             wsClient,
             10_000);
     client.connect(URI_ENDPOINT, AUTH);
@@ -234,44 +244,6 @@ class JsonRpcClientConnectTest {
   }
 
   private static CompletableFuture<WebSocketSession> failed() {
-    return CompletableFuture.failedFuture(new IOException("unreachable"));
-  }
-
-  private static void awaitExecute(ScriptedWebSocketClient client, int expected)
-      throws InterruptedException {
-    long deadline = System.currentTimeMillis() + 5_000;
-    while (client.executeCount.get() < expected) {
-      if (System.currentTimeMillis() > deadline) {
-        throw new AssertionError(
-            "expected " + expected + " handshakes, got " + client.executeCount.get());
-      }
-      Thread.sleep(5);
-    }
-  }
-
-  private static final class ScriptedWebSocketClient implements WebSocketClient {
-
-    private final Queue<CompletableFuture<WebSocketSession>> script = new ConcurrentLinkedQueue<>();
-    final AtomicInteger executeCount = new AtomicInteger();
-
-    CompletableFuture<WebSocketSession> enqueue(CompletableFuture<WebSocketSession> result) {
-      script.add(result);
-      return result;
-    }
-
-    @Override
-    public CompletableFuture<WebSocketSession> execute(
-        WebSocketHandler handler, WebSocketHttpHeaders headers, URI uri) {
-      executeCount.incrementAndGet();
-      CompletableFuture<WebSocketSession> next = script.poll();
-
-      return next != null ? next : new CompletableFuture<>();
-    }
-
-    @Override
-    public CompletableFuture<WebSocketSession> execute(
-        WebSocketHandler handler, String uriTemplate, Object... uriVariables) {
-      throw new UnsupportedOperationException("client only uses the headers+URI overload");
-    }
+    return ScriptedWebSocketClient.failedFuture();
   }
 }

@@ -10,20 +10,24 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.client.WebSocketClient;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 
+@SuppressWarnings("PMD.CouplingBetweenObjects")
 @Slf4j
 public class JsonRpcClient {
 
@@ -33,11 +37,16 @@ public class JsonRpcClient {
   private final JsonRpcDispatcher dispatcher;
   private final Executor executor;
   private final ReconnectPolicy reconnectPolicy;
+  private final PingPolicy pingPolicy;
   private final WebSocketClient webSocketClient;
   private final long connectTimeoutMs;
-  private final ScheduledExecutorService reconnectScheduler;
+  private final ScheduledExecutorService scheduler;
   private final AtomicBoolean connectInFlight = new AtomicBoolean();
   private final AtomicInteger reconnectAttempt = new AtomicInteger();
+  private final AtomicBoolean stopped = new AtomicBoolean();
+  private final ReentrantLock sessionLock = new ReentrantLock();
+
+  private final ReentrantLock sendLock = new ReentrantLock();
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile Consumer<Long> ackListener;
@@ -51,17 +60,39 @@ public class JsonRpcClient {
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile ScheduledFuture<?> reconnectTask;
 
+  @SuppressWarnings("PMD.AvoidUsingVolatile")
+  private volatile ScheduledFuture<?> pingTask;
+
+  @SuppressWarnings("PMD.AvoidUsingVolatile")
+  private volatile long lastPongAt;
+
+  @SuppressWarnings("PMD.AvoidUsingVolatile")
+  private volatile URI lastUri;
+
+  @SuppressWarnings("PMD.AvoidUsingVolatile")
+  private volatile String lastAuthorizationHeader;
+
   public JsonRpcClient(Jackson jackson, JsonRpcDispatcher dispatcher, Executor executor) {
     this(jackson, dispatcher, executor, ReconnectPolicy.DEFAULT);
   }
 
   public JsonRpcClient(
       Jackson jackson, JsonRpcDispatcher dispatcher, Executor executor, ReconnectPolicy policy) {
+    this(jackson, dispatcher, executor, policy, PingPolicy.DEFAULT);
+  }
+
+  public JsonRpcClient(
+      Jackson jackson,
+      JsonRpcDispatcher dispatcher,
+      Executor executor,
+      ReconnectPolicy policy,
+      PingPolicy pingPolicy) {
     this(
         jackson,
         dispatcher,
         executor,
         policy,
+        pingPolicy,
         new StandardWebSocketClient(),
         DEFAULT_CONNECT_TIMEOUT_MS);
   }
@@ -71,18 +102,20 @@ public class JsonRpcClient {
       JsonRpcDispatcher dispatcher,
       Executor executor,
       ReconnectPolicy policy,
+      PingPolicy pingPolicy,
       WebSocketClient webSocketClient,
       long connectTimeoutMs) {
     this.codec = new JsonRpcCodec(jackson);
     this.dispatcher = dispatcher;
     this.executor = executor;
     this.reconnectPolicy = policy;
+    this.pingPolicy = pingPolicy;
     this.webSocketClient = webSocketClient;
     this.connectTimeoutMs = connectTimeoutMs;
-    this.reconnectScheduler =
+    this.scheduler =
         Executors.newSingleThreadScheduledExecutor(
             r -> {
-              Thread t = new Thread(r, "ijsonrpc-reconnect");
+              Thread t = new Thread(r, "ijsonrpc-client-scheduler");
               t.setDaemon(true);
               return t;
             });
@@ -98,6 +131,11 @@ public class JsonRpcClient {
 
   @SuppressWarnings("PMD.CloseResource")
   public void connect(URI uri, String authorizationHeader) {
+    if (stopped.get()) {
+      throw new IllegalStateException("client already shut down");
+    }
+    this.lastUri = uri;
+    this.lastAuthorizationHeader = authorizationHeader;
     if (!connectInFlight.compareAndSet(false, true)) {
       log.debug("[ijsonrpc-client] connect already in flight, skip, uri={}", uri);
       return;
@@ -116,9 +154,36 @@ public class JsonRpcClient {
       try {
         handshake = webSocketClient.execute(handler, headers, uri);
         WebSocketSession established = handshake.get(connectTimeoutMs, TimeUnit.MILLISECONDS);
-        this.session = established;
-        reconnectAttempt.set(0);
-        cancelPendingReconnect();
+        boolean stoppedNow;
+        boolean sessionAlreadyClosed;
+        sessionLock.lock();
+        try {
+
+          stoppedNow = stopped.get();
+          sessionAlreadyClosed = !stoppedNow && !established.isOpen();
+          if (!stoppedNow && !sessionAlreadyClosed) {
+            this.session = established;
+
+            reconnectAttempt.set(0);
+            cancelPendingReconnect();
+          }
+        } finally {
+          sessionLock.unlock();
+        }
+        if (stoppedNow) {
+          log.info("[ijsonrpc-client] handshake completed after shutdown, discarding, uri={}", uri);
+          closeQuietly(established);
+          return;
+        }
+        if (sessionAlreadyClosed) {
+          log.info(
+              "[ijsonrpc-client] handshake completed but session already closed, will retry, uri={}",
+              uri);
+          scheduleReconnect(uri, authorizationHeader);
+          return;
+        }
+        this.lastPongAt = System.nanoTime();
+        startPingLoop();
         log.info("[ijsonrpc-client] connected, uri={}", uri);
         Runnable listener = connectedListener;
         if (listener != null) {
@@ -146,6 +211,65 @@ public class JsonRpcClient {
     }
   }
 
+  @SuppressWarnings({"PMD.CloseResource", "PMD.NullAssignment"})
+  public void shutdown() {
+    if (!stopped.compareAndSet(false, true)) {
+      return;
+    }
+    ScheduledFuture<?> ping = this.pingTask;
+    if (ping != null) {
+      ping.cancel(false);
+    }
+    cancelPendingReconnect();
+    WebSocketSession current;
+    sessionLock.lock();
+    try {
+      current = this.session;
+      this.session = null;
+    } finally {
+      sessionLock.unlock();
+    }
+    if (current != null) {
+      log.info("[ijsonrpc-client] shutting down, closing session, sessionId={}", current.getId());
+      closeQuietly(current);
+    }
+    scheduler.shutdownNow();
+    log.info("[ijsonrpc-client] client shut down");
+  }
+
+  void handleConnectionClosed(WebSocketSession closedSession, CloseStatus status) {
+    log.info(
+        "[ijsonrpc-client] connection closed, status={}, sessionId={}",
+        status,
+        closedSession.getId());
+    handleDisconnect(closedSession);
+  }
+
+  void handleTransportError(WebSocketSession erroredSession, Throwable error) {
+    log.warn(
+        "[ijsonrpc-client] transport error, sessionId={}, err={}", erroredSession.getId(), error);
+    handleDisconnect(erroredSession);
+  }
+
+  @SuppressWarnings({"PMD.CompareObjectsWithEquals", "PMD.NullAssignment"})
+  private void handleDisconnect(WebSocketSession deadSession) {
+    sessionLock.lock();
+    try {
+      if (this.session != deadSession) {
+        log.debug(
+            "[ijsonrpc-client] disconnect of superseded/unadopted session ignored, sessionId={}",
+            deadSession.getId());
+        return;
+      }
+      this.session = null;
+    } finally {
+      sessionLock.unlock();
+    }
+    URI uri = this.lastUri;
+    log.info("[ijsonrpc-client] connection lost, reconnect scheduled, uri={}", uri);
+    scheduleReconnect(uri, lastAuthorizationHeader);
+  }
+
   private void cancelInFlightHandshake(CompletableFuture<WebSocketSession> handshake) {
     if (handshake != null) {
       handshake.cancel(true);
@@ -162,6 +286,10 @@ public class JsonRpcClient {
   }
 
   private void scheduleReconnect(URI uri, String authorizationHeader) {
+    if (stopped.get()) {
+      log.debug("[ijsonrpc-client] reconnect not scheduled (client shut down), uri={}", uri);
+      return;
+    }
     int attempt = reconnectAttempt.incrementAndGet();
     long backoffMs = reconnectPolicy.backoffFor(attempt);
     ScheduledFuture<?> stale = this.reconnectTask;
@@ -174,8 +302,68 @@ public class JsonRpcClient {
         attempt,
         backoffMs);
     this.reconnectTask =
-        reconnectScheduler.schedule(
+        scheduler.schedule(
             () -> connect(uri, authorizationHeader), backoffMs, TimeUnit.MILLISECONDS);
+  }
+
+  private void startPingLoop() {
+    if (this.pingTask != null) {
+      return;
+    }
+    try {
+      this.pingTask =
+          scheduler.scheduleWithFixedDelay(
+              this::pingTick,
+              pingPolicy.pingIntervalMs(),
+              pingPolicy.pingIntervalMs(),
+              TimeUnit.MILLISECONDS);
+      log.info(
+          "[ijsonrpc-client] ping loop started, intervalMs={}, pongTimeoutMs={}",
+          pingPolicy.pingIntervalMs(),
+          pingPolicy.pongTimeoutMs());
+    } catch (RejectedExecutionException e) {
+
+      log.debug("[ijsonrpc-client] ping loop not started (scheduler stopped)");
+    }
+  }
+
+  @SuppressWarnings("PMD.CloseResource")
+  private void pingTick() {
+    if (stopped.get()) {
+      return;
+    }
+    WebSocketSession current = this.session;
+    if (current == null) {
+      return;
+    }
+    if (!current.isOpen()) {
+
+      log.info(
+          "[ijsonrpc-client] adopted session is closed, finalizing as disconnect, sessionId={}",
+          current.getId());
+      handleDisconnect(current);
+      return;
+    }
+    long silentNanos = System.nanoTime() - lastPongAt;
+    if (silentNanos > TimeUnit.MILLISECONDS.toNanos(pingPolicy.pongTimeoutMs())) {
+      log.warn(
+          "[ijsonrpc-client] pong timeout ({}ms without pong), closing dead session and reconnecting, sessionId={}",
+          TimeUnit.NANOSECONDS.toMillis(silentNanos),
+          current.getId());
+      closeQuietly(current);
+      handleDisconnect(current);
+      return;
+    }
+    notify("_ping", null);
+  }
+
+  @SuppressWarnings("PMD.CloseResource")
+  private void closeQuietly(WebSocketSession current) {
+    try {
+      current.close(CloseStatus.GOING_AWAY);
+    } catch (Exception e) {
+      log.warn("[ijsonrpc-client] session close failed, sessionId={}, err={}", current.getId(), e);
+    }
   }
 
   @SuppressWarnings("PMD.CloseResource")
@@ -185,11 +373,14 @@ public class JsonRpcClient {
       log.warn("[ijsonrpc-client] notify dropped (not connected), method={}", method);
       return;
     }
+    String payload = codec.encodeRequest(JsonRpcRequest.notify(method, params));
+    sendLock.lock();
     try {
-      current.sendMessage(
-          new TextMessage(codec.encodeRequest(JsonRpcRequest.notify(method, params))));
+      current.sendMessage(new TextMessage(payload));
     } catch (Exception e) {
       log.warn("[ijsonrpc-client] notify send failed, method={}, err={}", method, e);
+    } finally {
+      sendLock.unlock();
     }
   }
 
@@ -226,8 +417,10 @@ public class JsonRpcClient {
         request.method(),
         request.id());
     JsonRpcResponse response = dispatcher.dispatch(request);
+    String payload = codec.encodeResponse(response);
+    sendLock.lock();
     try {
-      session.sendMessage(new TextMessage(codec.encodeResponse(response)));
+      session.sendMessage(new TextMessage(payload));
       log.debug(
           "[ijsonrpc-client] response sent, method={}, id={}", request.method(), request.id());
     } catch (Exception e) {
@@ -236,12 +429,19 @@ public class JsonRpcClient {
           request.method(),
           request.id(),
           e);
+    } finally {
+      sendLock.unlock();
     }
   }
 
   private void handleNotify(JsonRpcRequest request) {
     if ("_ack".equals(request.method())) {
       handleAck(request);
+      return;
+    }
+    if ("_pong".equals(request.method())) {
+      this.lastPongAt = System.nanoTime();
+      log.debug("[ijsonrpc-client] pong received, liveness refreshed");
       return;
     }
     log.debug("[ijsonrpc-client] notify ignored, method={}", request.method());
