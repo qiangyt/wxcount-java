@@ -7,10 +7,6 @@ on:
         description: "Release tag, for example v0.5.1"
         required: true
         type: string
-      release_sha:
-        description: "Full 40-character release commit SHA"
-        required: true
-        type: string
       dry_run:
         description: "Rebuild and verify only; do not upload"
         required: true
@@ -40,20 +36,30 @@ jobs:
           repository: qiangyt/maven
           ref: ${{ vars.MAVEN_TOOLS_SHA }}
           path: tools-repo
-      - name: Validate inputs
+      - name: Validate tag and derive SHA
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          # 本 job 不 checkout 源仓（只复用 Pages 产物）：SHA 服务端从远端 tag 推导，
+          # 人工不填。annotated tag 取 ^{} 剥壳行（tag 对象指向的提交），lightweight tag
+          # 没有 ^{} 行、回落取普通行；推不出 40 位 SHA（tag 不存在）即 fail-fast，
+          # 绝不放行 rebuild-central。
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          repo_url="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          RELEASE_SHA="$(git ls-remote "$repo_url" "refs/tags/${RELEASE_TAG}^{}" | awk '{print $1; exit}')"
+          if [ -z "$RELEASE_SHA" ]; then
+            RELEASE_SHA="$(git ls-remote "$repo_url" "refs/tags/${RELEASE_TAG}" | awk '{print $1; exit}')"
+          fi
           [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          echo "RELEASE_SHA=$RELEASE_SHA" >> "$GITHUB_ENV"
       - name: Rebuild Central bundle from Pages
+
         env:
           CENTRAL_TOKEN_USER: ${{ secrets.CENTRAL_TOKEN_USER }}
           CENTRAL_TOKEN_VALUE: ${{ secrets.CENTRAL_TOKEN_VALUE }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          RELEASE_SHA: ${{ inputs.release_sha }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
