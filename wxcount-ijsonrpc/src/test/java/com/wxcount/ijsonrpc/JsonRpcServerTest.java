@@ -137,13 +137,19 @@ class JsonRpcServerTest {
     WebSocketSession oldSession = openSession(server, "agent-1");
     WebSocketSession newSession = openSession(server, "agent-1");
     AtomicReference<JsonRpcResponse> late = new AtomicReference<>();
-    server.setLateResultHandler((key, resp) -> late.set(resp));
+    AtomicReference<String> lateCorrelation = new AtomicReference<>("<unset>");
+    server.setLateResultHandler(
+        (key, correlation, resp) -> {
+          late.set(resp);
+          lateCorrelation.set(correlation);
+        });
     CompletableFuture<JsonRpcResponse> f =
         server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30));
     pushMessage(server, oldSession, "{\"jsonrpc\":\"2.0\",\"result\":\"stale\",\"id\":1}");
     assertThat(f).isNotDone();
     assertThat(late.get()).isNotNull();
     assertThat(late.get().id()).isEqualTo(1L);
+    assertThat(lateCorrelation.get()).as("旧 session 的响应不得带走新连接的关联号").isNull();
     pushMessage(server, newSession, "{\"jsonrpc\":\"2.0\",\"result\":\"fresh\",\"id\":1}");
     assertThat(f).isCompleted();
     assertThat(f.join().result()).isEqualTo("fresh");
@@ -206,7 +212,7 @@ class JsonRpcServerTest {
   void lateResponseGoesToLateResultHandler() throws Exception {
     JsonRpcServer server = newServer();
     AtomicReference<JsonRpcResponse> late = new AtomicReference<>();
-    server.setLateResultHandler((key, resp) -> late.set(resp));
+    server.setLateResultHandler((key, correlation, resp) -> late.set(resp));
     WebSocketSession session = openSession(server, "agent-1");
     pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":42}");
     assertThat(late.get()).isNotNull();
@@ -217,7 +223,12 @@ class JsonRpcServerTest {
   void responseAfterTimeoutGoesToLateResultHandler() throws Exception {
     JsonRpcServer server = newServer();
     AtomicReference<JsonRpcResponse> late = new AtomicReference<>();
-    server.setLateResultHandler((key, resp) -> late.set(resp));
+    AtomicReference<String> lateCorrelation = new AtomicReference<>("<unset>");
+    server.setLateResultHandler(
+        (key, correlation, resp) -> {
+          late.set(resp);
+          lateCorrelation.set(correlation);
+        });
     WebSocketSession session = openSession(server, "agent-1");
     CompletableFuture<JsonRpcResponse> f =
         server.invoke("agent-1", "x.y", null, Duration.ofMillis(50));
@@ -225,6 +236,62 @@ class JsonRpcServerTest {
     pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":1}");
     assertThat(late.get()).isNotNull();
     assertThat(late.get().id()).isEqualTo(1L);
+    assertThat(lateCorrelation.get()).as("未带 correlation 的 invoke（旧 4 参重载）迟到响应不可关联").isNull();
+  }
+
+  @Test
+  void correlatedLateResponseCarriesRegisteredCorrelation() throws Exception {
+    JsonRpcServer server = newServer();
+    AtomicReference<String> lateKey = new AtomicReference<>();
+    AtomicReference<String> lateCorrelation = new AtomicReference<>();
+    AtomicReference<JsonRpcResponse> late = new AtomicReference<>();
+    server.setLateResultHandler(
+        (key, correlation, resp) -> {
+          lateKey.set(key);
+          lateCorrelation.set(correlation);
+          late.set(resp);
+        });
+    WebSocketSession session = openSession(server, "agent-1");
+    CompletableFuture<JsonRpcResponse> f =
+        server.invoke("agent-1", "slot.acquire", null, Duration.ofMillis(50), "op-Xg5z");
+    assertFailsWithCode(f, IjsonrpcErrorCode.INVOKE_TIMEOUT);
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":1}");
+    assertThat(lateCorrelation.get()).isEqualTo("op-Xg5z");
+    assertThat(lateKey.get()).isEqualTo("agent-1");
+    assertThat(late.get().id()).isEqualTo(1L);
+  }
+
+  @Test
+  void correlatedInvokeCompletingNormallyClearsCorrelation() throws Exception {
+    JsonRpcServer server = newServer();
+    AtomicInteger fired = new AtomicInteger();
+    AtomicReference<String> lateCorrelation = new AtomicReference<>("<unset>");
+    server.setLateResultHandler(
+        (key, correlation, resp) -> {
+          fired.incrementAndGet();
+          lateCorrelation.set(correlation);
+        });
+    WebSocketSession session = openSession(server, "agent-1");
+    CompletableFuture<JsonRpcResponse> f =
+        server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30), "op-1");
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"ok\",\"id\":1}");
+    assertThat(f).isCompleted();
+    assertThat(fired.get()).as("正常完成不触发迟到钩子").isZero();
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"ok\",\"id\":1}");
+    assertThat(fired.get()).as("重复响应触发迟到钩子").isEqualTo(1);
+    assertThat(lateCorrelation.get()).as("完成时关联已清除，重复响应不可关联").isNull();
+  }
+
+  @Test
+  void correlationDiesWithConnection() throws Exception {
+    JsonRpcServer server = newServer();
+    AtomicReference<String> lateCorrelation = new AtomicReference<>("<unset>");
+    server.setLateResultHandler((key, correlation, resp) -> lateCorrelation.set(correlation));
+    WebSocketSession oldSession = openSession(server, "agent-1");
+    server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30), "op-doomed");
+    server.handler().afterConnectionClosed(oldSession, CloseStatus.NORMAL);
+    pushMessage(server, oldSession, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":1}");
+    assertThat(lateCorrelation.get()).isNull();
   }
 
   @Test

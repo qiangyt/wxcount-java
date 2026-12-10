@@ -32,7 +32,7 @@ public class JsonRpcServer {
   private volatile BiConsumer<String, JsonRpcRequest> notifyListener;
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
-  private volatile BiConsumer<String, JsonRpcResponse> lateResultHandler;
+  private volatile LateResultListener lateResultHandler;
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile BiConsumer<String, CloseStatus> disconnectListener;
@@ -68,7 +68,7 @@ public class JsonRpcServer {
     return notifyListener;
   }
 
-  BiConsumer<String, JsonRpcResponse> lateResultHandler() {
+  LateResultListener lateResultHandler() {
     return lateResultHandler;
   }
 
@@ -80,7 +80,7 @@ public class JsonRpcServer {
     this.notifyListener = listener;
   }
 
-  public void setLateResultHandler(BiConsumer<String, JsonRpcResponse> handler) {
+  public void setLateResultHandler(LateResultListener handler) {
     this.lateResultHandler = handler;
   }
 
@@ -118,9 +118,44 @@ public class JsonRpcServer {
     }
   }
 
-  boolean completePending(String key, WebSocketSession session, JsonRpcResponse response) {
+  void handleResponse(String key, WebSocketSession session, JsonRpcResponse response) {
     JsonRpcConnection conn = connections.get(key);
-    return conn != null && conn.ownsSession(session) && conn.pending().complete(response);
+    boolean ownsSession = conn != null && conn.ownsSession(session);
+    if (ownsSession && conn.pending().complete(response)) {
+      if (response.id() != null) {
+        conn.correlations().remove(response.id());
+      }
+      return;
+    }
+    String correlation =
+        ownsSession && response.id() != null ? conn.correlations().remove(response.id()) : null;
+    notifyLateResult(key, correlation, response);
+  }
+
+  private void notifyLateResult(String key, String correlation, JsonRpcResponse response) {
+    LateResultListener listener = lateResultHandler;
+    if (listener == null) {
+      log.debug(
+          "[ijsonrpc-server] unmatched response dropped (no lateResultHandler), key={}, id={}",
+          key,
+          response.id());
+      return;
+    }
+    log.debug(
+        "[ijsonrpc-server] unmatched response routed, key={}, id={}, correlation={}",
+        key,
+        response.id(),
+        correlation);
+    try {
+      listener.onLateResult(key, correlation, response);
+    } catch (Exception e) {
+      log.warn(
+          "[ijsonrpc-server] lateResult listener failed, key={}, id={}, correlation={}, err={}",
+          key,
+          response.id(),
+          correlation,
+          e);
+    }
   }
 
   void handleDisconnect(String key, WebSocketSession session, CloseStatus status) {
@@ -183,6 +218,11 @@ public class JsonRpcServer {
 
   public CompletableFuture<JsonRpcResponse> invoke(
       String connectionKey, String method, Object params, Duration timeout) {
+    return invoke(connectionKey, method, params, timeout, null);
+  }
+
+  public CompletableFuture<JsonRpcResponse> invoke(
+      String connectionKey, String method, Object params, Duration timeout, String correlation) {
     JsonRpcConnection conn = connections.get(connectionKey);
     if (conn == null) {
       CompletableFuture<JsonRpcResponse> failed = new CompletableFuture<>();
@@ -192,6 +232,9 @@ public class JsonRpcServer {
     }
     long id = conn.nextId();
     CompletableFuture<JsonRpcResponse> future = conn.pending().register(id);
+    if (correlation != null) {
+      conn.correlations().put(id, correlation);
+    }
 
     CompletableFuture.delayedExecutor(timeout.toMillis(), TimeUnit.MILLISECONDS)
         .execute(
@@ -217,6 +260,7 @@ public class JsonRpcServer {
     } catch (Exception e) {
       conn.pending()
           .fail(id, new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "send failed", e));
+      conn.correlations().remove(id);
       log.warn(
           "[ijsonrpc-server] invoke send failed, key={}, method={}, id={}",
           connectionKey,

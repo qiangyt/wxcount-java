@@ -95,9 +95,9 @@ class JsonRpcClientDisconnectTest {
     client.connect(URI_ENDPOINT, AUTH);
     wsClient.awaitExecute(1);
 
+    WebSocketSession newSession = openSession(wsClient, "sess-new");
     JsonRpcClientHandler handler = new JsonRpcClientHandler(client, Runnable::run);
     handler.afterConnectionClosed(oldSession, CloseStatus.GOING_AWAY);
-    WebSocketSession newSession = openSession(wsClient, "sess-new");
     wsClient.awaitExecute(2);
 
     handler.afterConnectionClosed(oldSession, CloseStatus.GOING_AWAY);

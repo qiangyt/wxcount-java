@@ -5,6 +5,8 @@
 package com.wxcount.ijsonrpc;
 
 import java.io.IOException;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -22,6 +24,7 @@ final class JsonRpcConnection {
   private final JsonRpcCodec codec;
   private final AtomicLong idSequence = new AtomicLong(0);
   private final PendingRequests pending = new PendingRequests();
+  private final Map<Long, String> correlations = new ConcurrentHashMap<>();
   private final ReentrantLock sendLock = new ReentrantLock();
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
@@ -34,6 +37,10 @@ final class JsonRpcConnection {
 
   PendingRequests pending() {
     return pending;
+  }
+
+  Map<Long, String> correlations() {
+    return correlations;
   }
 
   long nextId() {

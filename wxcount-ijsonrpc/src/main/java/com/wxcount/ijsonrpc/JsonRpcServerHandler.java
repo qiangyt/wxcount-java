@@ -48,10 +48,7 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
   private void dispatchTextMessage(WebSocketSession session, String payload) {
     String key = connectionKey(session);
     if (server.codec().isResponse(payload)) {
-      JsonRpcResponse response = server.codec().decodeResponse(payload);
-      if (!server.completePending(key, session, response)) {
-        routeLateResult(key, response);
-      }
+      server.handleResponse(key, session, server.codec().decodeResponse(payload));
     } else {
       routeNotify(key, session, server.codec().decodeRequest(payload));
     }
@@ -61,19 +58,6 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
     return payload.length() <= 200
         ? payload
         : payload.substring(0, 200) + "...(" + payload.length() + " chars)";
-  }
-
-  private void routeLateResult(String key, JsonRpcResponse response) {
-    BiConsumer<String, JsonRpcResponse> late = server.lateResultHandler();
-    if (late == null) {
-      log.debug(
-          "[ijsonrpc-server] unmatched response dropped (no lateResultHandler), key={}, id={}",
-          key,
-          response.id());
-      return;
-    }
-    log.debug("[ijsonrpc-server] unmatched response routed, key={}, id={}", key, response.id());
-    late.accept(key, response);
   }
 
   private void routeNotify(String key, WebSocketSession session, JsonRpcRequest request) {
