@@ -389,6 +389,7 @@ public final class GroupBootstrap {
     }
   }
 
+  @SuppressWarnings("PMD.NPathComplexity")
   static void registerProperties(
       DynamicPropertyRegistry registry,
       GroupSpec spec,

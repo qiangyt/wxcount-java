@@ -95,6 +95,7 @@ public final class HttpExchange {
     }
   }
 
+  @SuppressWarnings("PMD.CloseResource")
   public InputStream getStream(String url) {
     HttpGet req = new HttpGet(resolveUrl(url));
     applyHeaders(req);
