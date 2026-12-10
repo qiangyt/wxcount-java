@@ -5,15 +5,35 @@ import os
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from dotenv import dotenv_values
 
 REPO_DIR: str = os.path.dirname(os.path.abspath(__file__))
 ENV_FILE: str = os.path.join(REPO_DIR, ".env")
 ENV_LOCAL_FILE: str = os.path.join(REPO_DIR, ".env.local")
-TOKEN_KEY: str = "GITEA_DEPLOY_TOKEN"
+USER_SETTINGS_FILE: Path = Path.home() / ".m2" / "settings.xml"
+SETTINGS_NS: str = "{http://maven.apache.org/SETTINGS/1.2.0}"
 
 log: logging.Logger = logging.getLogger("wxcount-java")
+
+_GITEA_SETUP_HINT: str = (
+    "✗ ~/.m2/settings.xml 未配置 gitea server（Authorization 头）——gitea2 全站需登录，匿名 401。\n"
+    "一次性配置：在 ~/.m2/settings.xml 的 <servers> 内加入（token 与 code/.env.local 的\n"
+    "GITEA_DEPLOY_TOKEN 同值，gitea2 → Settings → Applications 生成，需 packages 写权限）：\n"
+    "  <server>\n"
+    "    <id>gitea</id>\n"
+    "    <configuration>\n"
+    "      <httpHeaders>\n"
+    "        <property>\n"
+    "          <name>Authorization</name>\n"
+    "          <value>token <你的 GITEA_DEPLOY_TOKEN></value>\n"
+    "        </property>\n"
+    "      </httpHeaders>\n"
+    "    </configuration>\n"
+    "  </server>"
+)
 
 def setup_logging(script_name: str) -> None:
 
@@ -30,56 +50,52 @@ def setup_logging(script_name: str) -> None:
     _handler_file.setFormatter(logging.Formatter("%(asctime)s %(message)s", datefmt="%H:%M:%S"))
     log.addHandler(_handler_file)
 
-def apply_env() -> None:
+def load_use_mvnd() -> bool:
 
-    env_defaults: dict[str, str | None] = dotenv_values(ENV_FILE)
-    if TOKEN_KEY in env_defaults:
-        log.error(
-            f"✗ {TOKEN_KEY} 出现在 .env（入 git 文件）——密钥禁止入库，"
-            "请移到 .env.local（gitignored；模板见 .env.local.example）。"
-        )
-        sys.exit(1)
-    merged: dict[str, str | None] = {**env_defaults, **dotenv_values(ENV_LOCAL_FILE)}
-    for key, value in merged.items():
-        if value is not None:
-            os.environ.setdefault(key, value)
+    merged: dict[str, str | None] = {**dotenv_values(ENV_FILE)}
+    if os.path.isfile(ENV_LOCAL_FILE):
+        merged.update(dotenv_values(ENV_LOCAL_FILE))
+    value: str | None = os.environ.get("USE_MVND", merged.get("USE_MVND"))
+    return value is None or value.strip().lower() not in ("false", "0")
 
-def token_available() -> bool:
+def require_gitea_server_configured() -> None:
 
-    return bool(os.environ.get(TOKEN_KEY))
-
-def require_token() -> None:
-
-    if not token_available():
+    if not USER_SETTINGS_FILE.is_file():
+        sys.exit(_GITEA_SETUP_HINT)
+    try:
+        root: ET.Element = ET.parse(USER_SETTINGS_FILE).getroot()
+    except ET.ParseError as exc:
+        sys.exit(f"✗ {USER_SETTINGS_FILE} 解析失败：{exc}\n\n{_GITEA_SETUP_HINT}")
+    for server in root.iter(f"{SETTINGS_NS}server"):
+        id_el: ET.Element | None = server.find(f"{SETTINGS_NS}id")
+        if id_el is None or id_el.text != "gitea":
+            continue
+        for prop in server.iter(f"{SETTINGS_NS}property"):
+            name_el: ET.Element | None = prop.find(f"{SETTINGS_NS}name")
+            value_el: ET.Element | None = prop.find(f"{SETTINGS_NS}value")
+            if (
+                name_el is not None
+                and name_el.text == "Authorization"
+                and value_el is not None
+                and value_el.text is not None
+                and value_el.text.strip().startswith("token ")
+                and len(value_el.text.strip()) > len("token ")
+            ):
+                return
         sys.exit(
-            f"✗ {TOKEN_KEY} 未设置（.env.local 与环境均无）——gitea2 全站需登录，"
-            f"匿名操作必 401（2026-08-20 实测）。请 cp .env.local.example .env.local 并填"
-            f"{TOKEN_KEY}（可从 code/.env.local 抄同一 token，gitignored 不入库），"
-            f"或临时 export {TOKEN_KEY}=... 后重跑。"
+            f"✗ {USER_SETTINGS_FILE} 的 <server id=gitea> 缺少有效的 Authorization 头"
+            f"（须为 'token <值>' 且非空）。\n\n{_GITEA_SETUP_HINT}"
         )
+    sys.exit(_GITEA_SETUP_HINT)
 
-def run_mvn(action: str, args: list[str] | None = None, use_daemon: bool = True) -> int:
+def run_mvn(action: str, args: list[str] | None = None) -> int:
 
-    cmd: list[str] = (mvn_cmd() if use_daemon else ["mvn"]) + [action] + (args or [])
+    cmd: list[str] = mvn_cmd() + [action] + (args or [])
     log.info("[%s] %s", action, " ".join(cmd))
     return subprocess.run(cmd).returncode
 
-def mvnd_daemon_running() -> bool:
-
-    try:
-        result: subprocess.CompletedProcess[str] = subprocess.run(
-            ["pgrep", "-f", "MavenDaemon"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        return False
-    return result.returncode == 0
-
 def mvn_cmd() -> list[str]:
 
-    use_mvnd: bool = os.environ.get("USE_MVND", "").lower() not in ("false", "0")
-    if use_mvnd and shutil.which("mvnd"):
+    if load_use_mvnd() and shutil.which("mvnd"):
         return ["mvnd"]
     return ["mvn"]

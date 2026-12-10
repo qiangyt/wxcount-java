@@ -45,10 +45,11 @@ public final class ItInfraImages {
     if (value == null || value.isBlank()) {
       throw new IllegalStateException(
           envVar
-              + " 环境变量未设置。IT 须经 code/build.py 跑（build.py 注入 code/.env 的 infra tag）；"
+              + " 环境变量未设置。注入机制按仓：kailash 仓 mvn 经 properties-maven-plugin 读仓根 .env"
+              + " 自动注入（kailash-app 运行期由 deploy/kailash-up.py 注入）；code 仓经 code/build.py；"
               + "IDE 单跑需在 Run Configuration → Environment variables 配置 "
               + envVar
-              + "=<code/.env 中的对应值>");
+              + "=<对应仓 .env 中的值>");
     }
     return value;
   }
