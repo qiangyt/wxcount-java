@@ -230,7 +230,7 @@ class HatchetManagementClientTest {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub(
-            "/api/v1/tenants/uuid-1/tokens",
+            "/api/v1/tenants/uuid-1/api-tokens",
             response(200, "{\"token\":\"" + MINTED_TOKEN + "\"}")));
 
     String token = client.mintToken("uuid-1", "tenant-token");
@@ -247,7 +247,7 @@ class HatchetManagementClientTest {
             response(
                 200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
         new ResponseStub(
-            "/api/v1/tenants/uuid-1/tokens",
+            "/api/v1/tenants/uuid-1/api-tokens",
             response(200, "{\"token\":\"" + MINTED_TOKEN + "\"}")));
 
     client.createTenant("tenant-abc", "n");

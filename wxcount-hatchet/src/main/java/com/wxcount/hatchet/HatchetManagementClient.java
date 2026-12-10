@@ -7,7 +7,6 @@ package com.wxcount.hatchet;
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
@@ -105,85 +104,10 @@ public final class HatchetManagementClient implements AutoCloseable {
   }
 
   public String mintToken(String tenantId, String name) {
-    String container = props.getExecContainerName();
-    log.info(
-        "[hatchet-mgmt] mintToken: tenantId={}, name={}, execContainerName='{}'",
-        tenantId,
-        name,
-        container);
-    if (container != null && !container.isBlank()) {
-      log.info("[hatchet-mgmt] using CLI channel for mint");
-      return mintTokenViaCli(container, tenantId, name);
-    }
-    log.warn(
-        "[hatchet-mgmt] execContainerName is blank, falling back to REST endpoint (will get 403 in v0.89.0)");
-    JsonNode body = postWithAuth(TENANTS_PATH + "/" + tenantId + "/tokens", Map.of("name", name));
+    log.info("[hatchet-mgmt] mintToken: tenantId={}, name={}", tenantId, name);
+    JsonNode body =
+        postWithAuth(TENANTS_PATH + "/" + tenantId + "/api-tokens", Map.of("name", name));
     return body.get("token").asText();
-  }
-
-  private String mintTokenViaCli(String containerName, String tenantId, String name) {
-    List<String> command =
-        List.of(
-            "docker",
-            "exec",
-            containerName,
-            "/hatchet-admin",
-            "--config",
-            "/config",
-            "token",
-            "create",
-            "--tenant-id",
-            tenantId,
-            "--name",
-            name);
-    Process process;
-    try {
-      process = new ProcessBuilder(command).start();
-    } catch (IOException e) {
-      throw new HatchetManagementException(
-          "hatchet mint failed (CLI channel): docker exec IO error (docker not on PATH): container="
-              + containerName,
-          e);
-    }
-    String stdout;
-    String stderr;
-    int exitCode;
-    try {
-      stdout = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      stderr = new String(process.getErrorStream().readAllBytes(), StandardCharsets.UTF_8);
-      exitCode = process.waitFor();
-    } catch (IOException e) {
-      process.destroyForcibly();
-      throw new HatchetManagementException(
-          "hatchet mint failed (CLI channel): IO error reading output", e);
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-      process.destroyForcibly();
-      throw new HatchetManagementException(
-          "hatchet mint failed (CLI channel): execution interrupted", e);
-    }
-    if (exitCode != 0) {
-      throw new HatchetManagementException(
-          "hatchet mint failed (CLI channel): container="
-              + containerName
-              + " exitCode="
-              + exitCode
-              + " stderr="
-              + stderr.trim());
-    }
-
-    for (String line : stdout.split("\n")) {
-      String trimmed = line.trim();
-      if (trimmed.startsWith("Bearer ")) {
-        return trimmed.substring("Bearer ".length());
-      }
-      if (trimmed.startsWith("eyJ")) {
-        return trimmed;
-      }
-    }
-    throw new HatchetManagementException(
-        "hatchet mint failed (CLI channel): output contains no token (first line is not a JWT): container="
-            + containerName);
   }
 
   @Override

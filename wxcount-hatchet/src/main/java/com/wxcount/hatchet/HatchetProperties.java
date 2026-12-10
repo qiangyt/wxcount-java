@@ -35,8 +35,6 @@ public class HatchetProperties {
 
   private String adminPassword;
 
-  private String execContainerName;
-
   @Data
   @SuppressWarnings({"PMD.ShortClassName", "PMD.RedundantFieldInitializer"})
   public static class Tls {
