@@ -35,7 +35,7 @@ public class SharedDataSourceConfig {
   @Bean(name = "sharedDataSource")
   public DataSource sharedDataSource(SharedDataSourceProperties props) {
     HikariConfig config = buildHikariConfig(props, "shared");
-    config.setConnectionInitSql("SET search_path TO " + props.getSchema());
+    config.setConnectionInitSql("SET search_path TO " + props.getSchema() + ", public");
     HikariDataSource ds = new HikariDataSource(config);
 
     if (props.isSkipMigration()) {

@@ -67,4 +67,21 @@ class EngineVersionProbeTest {
         .isInstanceOf(HatchetStateException.class)
         .hasMessageContaining("engine version must not be null or blank");
   }
+
+  @Test
+  @org.junit.jupiter.api.DisplayName("debug 开启：构造期 debug 日志块执行且行为不变（行级覆盖钉死——否则覆盖率随 JVM 日志默认级别漂移）")
+  void constructor_debugEnabled_logsAndParsesNormally() {
+    ch.qos.logback.classic.Logger logger =
+        (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(EngineVersionProbe.class);
+    ch.qos.logback.classic.Level original = logger.getLevel();
+    logger.setLevel(ch.qos.logback.classic.Level.DEBUG);
+    try {
+      EngineVersionProbe probe = new EngineVersionProbe("v0.80.0");
+
+      assertThat(probe.supportsDurableEviction()).isTrue();
+      assertThat(probe.supportsSlotConfig()).isTrue();
+    } finally {
+      logger.setLevel(original);
+    }
+  }
 }

@@ -284,7 +284,12 @@ public class TenantDataSourceLookup implements DisposableBean {
 
   @SuppressWarnings("PMD.CloseResource")
   private DataSource buildTenantDataSource(String dbSchema) {
-    String searchPathSql = "SET search_path TO " + quoteIdentifier(dbSchema) + ", public";
+    String searchPathSql =
+        "SET search_path TO "
+            + quoteIdentifier(dbSchema)
+            + ", "
+            + quoteIdentifier(sharedSchema)
+            + ", public";
 
     HikariDataSource sharedHikari = unwrapSharedHikari();
 

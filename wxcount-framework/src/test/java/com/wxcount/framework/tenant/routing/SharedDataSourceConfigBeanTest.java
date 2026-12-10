@@ -75,7 +75,7 @@ class SharedDataSourceConfigBeanTest {
       }
     }
 
-    assertThat(FakeDriver.executedSql).contains("SET search_path TO ut_shared_schema");
+    assertThat(FakeDriver.executedSql).contains("SET search_path TO ut_shared_schema, public");
   }
 
   public static final class FakeDriver implements Driver {
