@@ -47,6 +47,8 @@ class GlobalExceptionHandlerResolveExceptionTest {
     request = mock(HttpServletRequest.class);
     when(request.getMethod()).thenReturn("GET");
     when(request.getRequestURI()).thenReturn("/error");
+
+    when(request.getLocale()).thenReturn(Locale.SIMPLIFIED_CHINESE);
   }
 
   @Test

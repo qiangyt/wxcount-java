@@ -57,6 +57,8 @@ class GlobalExceptionHandlerResolveMessageTest {
     request = mock(HttpServletRequest.class);
     when(request.getMethod()).thenReturn("GET");
     when(request.getRequestURI()).thenReturn("/x");
+
+    when(request.getLocale()).thenReturn(Locale.SIMPLIFIED_CHINESE);
   }
 
   private static ErrorCode codeOf(String code, String messageKey, boolean preserveRawMessage) {
