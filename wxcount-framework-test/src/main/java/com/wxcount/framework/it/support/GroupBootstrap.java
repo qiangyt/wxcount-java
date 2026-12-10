@@ -222,7 +222,7 @@ public final class GroupBootstrap {
     config.setConnectionInitSql("SET search_path TO " + sharedSchema + ", public");
     try (HikariDataSource ds = new HikariDataSource(config)) {
       flyway(ds, spec.sharedMigrationLocation(), sharedSchema);
-      insertTenants(ds, sharedSchema, tenantSchemas, tenantBucketPrefix);
+      insertTenantInfraLocations(ds, sharedSchema, tenantSchemas, tenantBucketPrefix);
       for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
         flyway(ds, "classpath:db/migration/tenant", e.getValue());
       }
@@ -400,7 +400,7 @@ public final class GroupBootstrap {
   }
 
   @SuppressFBWarnings("SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING")
-  static void insertTenants(
+  static void insertTenantInfraLocations(
       DataSource ds,
       String sharedSchema,
       Map<String, String> tenantSchemas,
@@ -408,19 +408,12 @@ public final class GroupBootstrap {
       throws java.sql.SQLException {
     for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
       try (java.sql.Connection c = ds.getConnection();
-          java.sql.PreparedStatement ps =
-              c.prepareStatement(
-                  "INSERT INTO " + sharedSchema + ".plt_tenant(code,name,status) VALUES(?,?,?)");
           java.sql.PreparedStatement infraPs =
               c.prepareStatement(
                   "INSERT INTO "
                       + sharedSchema
                       + ".tangka_infra_location(tenant_id,db_schema,es_index_prefix,minio_bucket,redis_prefix,hatchet_tenant_key)"
                       + " VALUES(?,?,?,?,?,?)")) {
-        ps.setString(1, e.getKey());
-        ps.setString(2, e.getKey());
-        ps.setString(3, "active");
-        ps.executeUpdate();
         infraPs.setString(1, e.getKey());
         infraPs.setString(2, e.getValue());
         infraPs.setString(3, e.getValue());
