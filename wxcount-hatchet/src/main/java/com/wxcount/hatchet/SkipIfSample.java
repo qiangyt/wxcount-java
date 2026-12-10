@@ -19,6 +19,7 @@ import org.springframework.stereotype.Component;
 
 @Profile("devtools")
 @Component
+@SuppressWarnings("PMD.UnnecessaryImport")
 @Workflow(name = SkipIfSample.WORKFLOW_NAME, version = "v1.0.0")
 @Slf4j
 public class SkipIfSample {

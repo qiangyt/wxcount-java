@@ -22,6 +22,7 @@ public class NoOpWorkflowSample {
   public static final String STEP_READABLE_ID = "no-op";
 
   @Step(actionId = ACTION_ID, order = 1, readableId = STEP_READABLE_ID)
+  @SuppressWarnings("PMD.UncommentedEmptyMethodBody")
   public void handle(StepContext ctx) {
 
   }

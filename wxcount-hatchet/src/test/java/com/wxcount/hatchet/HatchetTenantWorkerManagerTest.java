@@ -211,8 +211,7 @@ class HatchetTenantWorkerManagerTest {
 
       when(managementClient.createTenantOrGetExisting("tenant_a", "tenant-a"))
           .thenReturn("new-uuid-a");
-      when(managementClient.mintToken("new-uuid-a", "tangka-worker-tenant-a"))
-          .thenReturn("new-token-a");
+      when(managementClient.mintToken("new-uuid-a", "worker-tenant-a")).thenReturn("new-token-a");
       lenient().when(channelFactory.getChannel("tenant-a", "new-token-a")).thenReturn(realChannel);
 
       TenantAccessor.TenantInfo updatedTenant =
@@ -222,7 +221,7 @@ class HatchetTenantWorkerManagerTest {
       manager.start();
 
       verify(managementClient).createTenantOrGetExisting("tenant_a", "tenant-a");
-      verify(managementClient).mintToken("new-uuid-a", "tangka-worker-tenant-a");
+      verify(managementClient).mintToken("new-uuid-a", "worker-tenant-a");
       verify(channelFactory).getChannel("tenant-a", "new-token-a");
     }
 
@@ -233,8 +232,7 @@ class HatchetTenantWorkerManagerTest {
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", null);
       when(tenantAccessor.findActiveTenants()).thenReturn(List.of(tenant));
 
-      when(managementClient.mintToken("uuid-a", "tangka-worker-tenant-a"))
-          .thenReturn("new-token-a");
+      when(managementClient.mintToken("uuid-a", "worker-tenant-a")).thenReturn("new-token-a");
       lenient().when(channelFactory.getChannel("tenant-a", "new-token-a")).thenReturn(realChannel);
 
       TenantAccessor.TenantInfo updatedTenant =
@@ -244,7 +242,7 @@ class HatchetTenantWorkerManagerTest {
       manager.start();
 
       verify(managementClient, never()).createTenantOrGetExisting(anyString(), anyString());
-      verify(managementClient).mintToken("uuid-a", "tangka-worker-tenant-a");
+      verify(managementClient).mintToken("uuid-a", "worker-tenant-a");
     }
 
     @Test
@@ -256,8 +254,7 @@ class HatchetTenantWorkerManagerTest {
 
       when(managementClient.createTenantOrGetExisting("tenant_a", "tenant-a"))
           .thenReturn("new-uuid-a");
-      when(managementClient.mintToken("new-uuid-a", "tangka-worker-tenant-a"))
-          .thenReturn("new-token-a");
+      when(managementClient.mintToken("new-uuid-a", "worker-tenant-a")).thenReturn("new-token-a");
       lenient().when(channelFactory.getChannel("tenant-a", "new-token-a")).thenReturn(realChannel);
 
       TenantAccessor.TenantInfo updatedTenant =
@@ -292,7 +289,7 @@ class HatchetTenantWorkerManagerTest {
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", null);
       when(tenantAccessor.findActiveTenants()).thenReturn(List.of(tenant));
 
-      when(managementClient.mintToken("uuid-a", "tangka-worker-tenant-a"))
+      when(managementClient.mintToken("uuid-a", "worker-tenant-a"))
           .thenThrow(new HatchetManagementException("mint failed"));
 
       manager.start();
@@ -385,13 +382,12 @@ class HatchetTenantWorkerManagerTest {
   class WorkerNameFormat {
 
     @Test
-    @DisplayName("workerName should follow the tangka-worker-<code> format")
+    @DisplayName("workerName should follow the worker-<code> format")
     void workerName_shouldFollowPattern() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-abc", "tenant_abc", "uuid-abc", null);
       when(tenantAccessor.findActiveTenants()).thenReturn(List.of(tenant));
-      when(managementClient.mintToken("uuid-abc", "tangka-worker-tenant-abc"))
-          .thenReturn("new-token");
+      when(managementClient.mintToken("uuid-abc", "worker-tenant-abc")).thenReturn("new-token");
       lenient().when(channelFactory.getChannel("tenant-abc", "new-token")).thenReturn(realChannel);
       TenantAccessor.TenantInfo updatedTenant =
           createTenant("tenant-abc", "tenant_abc", "uuid-abc", "new-token");
@@ -399,7 +395,7 @@ class HatchetTenantWorkerManagerTest {
 
       manager.start();
 
-      verify(managementClient).mintToken("uuid-abc", "tangka-worker-tenant-abc");
+      verify(managementClient).mintToken("uuid-abc", "worker-tenant-abc");
     }
   }
 

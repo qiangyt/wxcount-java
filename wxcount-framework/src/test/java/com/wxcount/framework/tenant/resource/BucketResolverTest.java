@@ -33,9 +33,9 @@ class BucketResolverTest {
   }
 
   @Test
-  @DisplayName("MinioProperties.bucket defaults to the S3-legal tangka (fixes tk violation)")
+  @DisplayName("MinioProperties.bucket defaults to the S3-legal app (fixes tk violation)")
   void minioProperties_bucketDefault_isS3Legal() {
-    assertEquals("tangka", new MinioProperties().getBucket());
+    assertEquals("app", new MinioProperties().getBucket());
   }
 
   private static final class StubTenantContext implements TenantContext {

@@ -18,7 +18,7 @@ public class MinioProperties {
 
   private String secretKey;
 
-  private String bucket = "tangka";
+  private String bucket = "app";
 
   private String tenantBucketPrefix = "tenant-";
 

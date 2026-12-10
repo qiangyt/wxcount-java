@@ -13,6 +13,7 @@ import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
 import lombok.extern.slf4j.Slf4j;
 
+@SuppressWarnings("PMD.UnnecessaryImport")
 @Slf4j
 public final class HatchetObservationHandler implements ObservationHandler<Observation.Context> {
 

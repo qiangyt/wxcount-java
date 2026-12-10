@@ -57,9 +57,9 @@ public final class ItInfraImages {
     if (value == null || value.isBlank()) {
       throw new IllegalStateException(
           envVar
-              + " environment variable is not set. Injection mechanism per repo: kailash repo mvn reads the repo-root .env"
-              + " via properties-maven-plugin (at kailash-app runtime injected by deploy/kailash-up.py); code repo IT starts zero infra containers"
-              + " (all consumed via kailash slots), so has no env injection items;"
+              + " environment variable is not set. Injection mechanism per repo: repo-root .env read via"
+              + " properties-maven-plugin (at app runtime injected by deployment orchestration script);"
+              + " some repos start zero infra containers (all consumed via external slots), so has no env injection items;"
               + "for a standalone IDE run, set "
               + envVar
               + "=<value from the corresponding repo .env> in Run Configuration → Environment variables");

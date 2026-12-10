@@ -32,7 +32,8 @@ import lombok.extern.slf4j.Slf4j;
   "PMD.GodClass",
   "PMD.AvoidUsingVolatile",
   "PMD.NullAssignment",
-  "PMD.ExhaustiveSwitchHasDefault"
+  "PMD.ExhaustiveSwitchHasDefault",
+  "PMD.UnnecessaryImport"
 })
 @SuppressFBWarnings("THROWS_METHOD_THROWS_RUNTIMEEXCEPTION")
 @Slf4j

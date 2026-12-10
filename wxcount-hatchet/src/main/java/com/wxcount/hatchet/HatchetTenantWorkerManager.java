@@ -21,7 +21,7 @@ import org.springframework.context.ApplicationContext;
 @Slf4j
 public class HatchetTenantWorkerManager {
 
-  private static final String WORKER_NAME_PREFIX = "tangka-worker-";
+  private static final String WORKER_NAME_PREFIX = "worker-";
 
   private static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(5);
 

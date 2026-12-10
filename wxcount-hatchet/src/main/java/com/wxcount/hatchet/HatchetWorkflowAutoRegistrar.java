@@ -28,7 +28,7 @@ public class HatchetWorkflowAutoRegistrar implements ApplicationRunner {
 
   private static final String WORKER_NAME_KEY = "wxcount.hatchet.worker-name";
 
-  private static final String DEFAULT_WORKER_NAME = "tangka-worker-default";
+  private static final String DEFAULT_WORKER_NAME = "worker-default";
 
   private static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(5);
 

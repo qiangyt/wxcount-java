@@ -7,6 +7,7 @@ package com.wxcount.hatchet.sdk;
 import com.wxcount.common.exception.BadGatewayException;
 import io.grpc.StatusException;
 
+@SuppressWarnings("PMD.UnnecessaryImport")
 public final class HatchetRpcException extends BadGatewayException {
 
   private static final long serialVersionUID = 1L;

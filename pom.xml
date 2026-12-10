@@ -301,6 +301,13 @@
                                 <include>**/*.yml</include>
                                 <include>**/*.properties</include>
                                 <include>**/Dockerfile</include>
+                                <include>**/*.ts</include>
+                                <include>**/*.vue</include>
+                                <include>**/*.rs</include>
+                                <include>**/*.go</include>
+                                <include>**/*.sh</include>
+                                <include>**/*.js</include>
+                                <include>**/*.css</include>
                             </includes>
                             <excludes>
                                 <exclude>**/target/**</exclude>
@@ -311,6 +318,9 @@
                             </excludes>
                         </licenseSet>
                     </licenseSets>
+                    <mapping>
+                        <vue>XML_STYLE</vue>
+                    </mapping>
                 </configuration>
             </plugin>
 
@@ -468,5 +478,15 @@
             </build>
         </profile>
     </profiles>
+
+    <url>https://github.com/wxcount/wxcount-java</url>
+
+    <developers>
+        <developer>
+            <id>dev</id>
+            <name>Yiting Qiang</name>
+            <email>dev@wxcount.com</email>
+        </developer>
+    </developers>
 
 </project>

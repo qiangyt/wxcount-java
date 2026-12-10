@@ -12,10 +12,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class MinioPropertiesTest {
 
   @Test
-  @DisplayName("default bucket is tangka (S3-valid, fixes tk violation)")
+  @DisplayName("default bucket is app (S3-valid, fixes tk violation)")
   void defaultBucket() {
     var props = new MinioProperties();
-    assertEquals("tangka", props.getBucket());
+    assertEquals("app", props.getBucket());
   }
 
   @Test

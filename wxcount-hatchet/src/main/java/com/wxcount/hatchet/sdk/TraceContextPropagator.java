@@ -198,6 +198,7 @@ public final class TraceContextPropagator {
       return List.of();
     }
 
+    @SuppressWarnings("PMD.UncommentedEmptyMethodBody")
     @Override
     public <C> void inject(TraceContext tc, C carrier, Setter<C> setter) {
 

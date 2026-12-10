@@ -17,7 +17,10 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-@SuppressWarnings("PMD.CyclomaticComplexity")
+@SuppressWarnings({
+  "PMD.UnnecessaryImport",
+  "PMD.CyclomaticComplexity"
+})
 public class PojoStructMapper {
 
   private final Jackson jackson;
