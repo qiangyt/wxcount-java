@@ -84,7 +84,9 @@ public class GroupResourceCleanup implements DisposableBean {
     }
     try (Connection conn =
             DriverManager.getConnection(
-                slot.endpoint(), slot.credentials().username(), slot.credentials().password());
+                slot.urls().get("jdbc"),
+                slot.credentials().username(),
+                slot.credentials().password());
         Statement stmt = conn.createStatement()) {
       for (String schema : schemas) {
         if (!SCHEMA_NAME.matcher(schema).matches()) {

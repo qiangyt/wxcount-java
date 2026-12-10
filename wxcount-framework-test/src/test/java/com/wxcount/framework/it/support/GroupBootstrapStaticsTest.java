@@ -14,6 +14,7 @@ import com.wxcount.kailash.sdk.dto.Slot;
 import com.wxcount.kailash.sdk.dto.SlotCredentials;
 import com.wxcount.kailash.sdk.dto.SlotSpec;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -129,27 +130,6 @@ class GroupBootstrapStaticsTest {
   }
 
   @Test
-  @DisplayName("extractHost：null / 无 scheme / 标准 URL / 有 scheme 无端口 四态契约")
-  void extractHost_fourStates() {
-    assertThat(GroupBootstrap.extractHost(null)).isEqualTo("localhost");
-
-    assertThat(GroupBootstrap.extractHost("localhost:6379")).isEqualTo("localhost");
-    assertThat(GroupBootstrap.extractHost("redis://redis.example.com:16379"))
-        .isEqualTo("redis.example.com");
-
-    assertThat(GroupBootstrap.extractHost("redis://redis.internal")).isEqualTo("redis.internal");
-  }
-
-  @Test
-  @DisplayName("extractPort：null / 无 scheme / 标准 URL / 有 scheme 无端口 四态契约")
-  void extractPort_fourStates() {
-    assertThat(GroupBootstrap.extractPort(null)).isEqualTo("6379");
-    assertThat(GroupBootstrap.extractPort("localhost:16379")).isEqualTo("6379");
-    assertThat(GroupBootstrap.extractPort("redis://redis.example.com:16379")).isEqualTo("16379");
-    assertThat(GroupBootstrap.extractPort("redis://redis.internal")).isEqualTo("6379");
-  }
-
-  @Test
   @DisplayName("bootstrap：租户非空建 suffix 映射后 Flyway 连库失败 → 包装 InternalErrorException fail-fast")
   void bootstrap_tenantsFlywayConnectFailure_failsFastWrapped() {
     GroupSpec spec = new GroupSpec("ut", List.of("ta"), false, null);
@@ -162,7 +142,7 @@ class GroupBootstrapStaticsTest {
     when(pgSlot.slot()).thenReturn(pgSlotDto);
     when(pgSlotDto.slotId()).thenReturn(pgSlotId);
 
-    when(pgExt.endpoint()).thenReturn("jdbc:postgresql://127.0.0.1:1/ut");
+    when(pgExt.urls()).thenReturn(Map.of("jdbc", "jdbc:postgresql://127.0.0.1:1/ut"));
     when(pgExt.credentials()).thenReturn(new SlotCredentials("ut-user", "ut-pass", null));
 
     try (MockedStatic<KailashSlotExtension> kailash = mockStatic(KailashSlotExtension.class)) {
@@ -196,14 +176,31 @@ class GroupBootstrapStaticsTest {
   }
 
   @Test
-  @DisplayName("rabbitUri：endpoint+凭证+vhost → amqp://user:pass@host:port/vhost（与生产配置同形）")
-  void rabbitUri_composesAmqpUri() {
-    String uri =
-        GroupBootstrap.rabbitUri(
-            "amqp://10.255.0.1:15672",
-            new SlotCredentials("ku_ab12cd34", "pw123456", null),
-            "kg_87e4aac9_it_suffix");
-    assertThat(uri).isEqualTo("amqp://ku_ab12cd34:pw123456@10.255.0.1:15672/kg_87e4aac9_it_suffix");
+  @DisplayName("rabbitUri：读 slot.urls() 的 amqpAuth 键原样返回（kailash 0.9.1 起 uri 服务端现算，消费侧不拼装）")
+  void rabbitUri_readsServerComputedAmqpAuth() {
+    KailashSlotExtension acquired = mock(KailashSlotExtension.class);
+    when(acquired.slot()).thenReturn(mock(KailashSlot.class));
+    when(acquired.urls())
+        .thenReturn(
+            Map.of(
+                "amqp",
+                "amqp://10.255.0.1:15672/kg_87e4aac9_it_suffix",
+                "amqpAuth",
+                "amqp://ku_ab12cd34:pw123456@10.255.0.1:15672/kg_87e4aac9_it_suffix"));
+    assertThat(GroupBootstrap.rabbitUri(acquired))
+        .isEqualTo("amqp://ku_ab12cd34:pw123456@10.255.0.1:15672/kg_87e4aac9_it_suffix");
+  }
+
+  @Test
+  @DisplayName("rabbitUri：urls 缺 amqpAuth 键（契约漂移）→ InternalErrorException fail-fast")
+  void rabbitUri_missingAmqpAuth_failsFast() {
+    KailashSlotExtension acquired = mock(KailashSlotExtension.class);
+    when(acquired.slot()).thenReturn(mock(KailashSlot.class));
+    when(acquired.urls())
+        .thenReturn(Map.of("amqp", "amqp://10.255.0.1:15672/kg_87e4aac9_it_suffix"));
+    assertThatThrownBy(() -> GroupBootstrap.rabbitUri(acquired))
+        .isInstanceOf(InternalErrorException.class)
+        .hasMessageContaining("amqpAuth");
   }
 
   @Test

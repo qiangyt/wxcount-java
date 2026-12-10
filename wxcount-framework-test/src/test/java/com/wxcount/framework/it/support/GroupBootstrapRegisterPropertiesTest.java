@@ -6,6 +6,7 @@ package com.wxcount.framework.it.support;
 
 import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.client.test.KailashSlotExtension;
+import com.wxcount.kailash.plugin.redis.RedisConnection;
 import com.wxcount.kailash.sdk.dto.SlotCredentials;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -123,7 +124,7 @@ class GroupBootstrapRegisterPropertiesTest {
 
   private KailashSlotExtension pgSlot() {
     KailashSlotExtension pg = mock(KailashSlotExtension.class);
-    when(pg.endpoint()).thenReturn("jdbc:postgresql://10.255.0.1:15432/kg");
+    when(pg.urls()).thenReturn(Map.of("jdbc", "jdbc:postgresql://10.255.0.1:15432/kg"));
     when(pg.credentials()).thenReturn(new SlotCredentials("pg-user", "pg-pass", null));
     return pg;
   }
@@ -132,10 +133,13 @@ class GroupBootstrapRegisterPropertiesTest {
       String channelPrefix, SlotCredentials credentials, String resourceName) {
     KailashSlotExtension ext = mock(KailashSlotExtension.class);
     KailashSlot slot = mock(KailashSlot.class);
+    RedisConnection connection = mock(RedisConnection.class);
+    when(connection.channelPrefix()).thenReturn(channelPrefix);
+    when(connection.host()).thenReturn("10.255.0.1");
+    when(connection.port()).thenReturn(16379);
+    when(ext.connection()).thenReturn(connection);
     when(ext.slot()).thenReturn(slot);
-    when(slot.channelPrefix()).thenReturn(channelPrefix);
     when(slot.resourceName()).thenReturn(resourceName);
-    when(ext.endpoint()).thenReturn("redis://10.255.0.1:16379");
     when(ext.credentials()).thenReturn(credentials);
     return ext;
   }

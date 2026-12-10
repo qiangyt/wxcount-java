@@ -13,13 +13,12 @@ import com.wxcount.kailash.plugin.pg.PgSeedSpec;
 import com.wxcount.kailash.plugin.pg.PgSlotSpec;
 import com.wxcount.kailash.plugin.rabbitmq.RabbitmqSlotSpec;
 import com.wxcount.kailash.plugin.redis.KailashRedisSupport;
+import com.wxcount.kailash.plugin.redis.RedisConnection;
 import com.wxcount.kailash.plugin.redis.RedisSeedSpec;
 import com.wxcount.kailash.plugin.redis.RedisSlotSpec;
-import com.wxcount.kailash.sdk.dto.SlotCredentials;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
-import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,18 +97,15 @@ public final class GroupBootstrap {
           "rabbit slot not acquired — call acquireNow() (or declare @RegisterExtension and let"
               + " beforeAll acquire) before reading the amqp uri");
     }
-    return rabbitUri(slot.endpoint(), slot.credentials(), slot.resourceName());
-  }
-
-  static String rabbitUri(String endpoint, SlotCredentials credentials, String resourceName) {
-    URI uri = URI.create(endpoint);
-    return "amqp://%s:%s@%s:%d/%s"
-        .formatted(
-            credentials.username(),
-            credentials.password(),
-            uri.getHost(),
-            uri.getPort(),
-            resourceName);
+    String uri = slot.urls().get("amqpAuth");
+    if (uri == null) {
+      throw new InternalErrorException(
+          SystemErrorCode.ILLEGAL_STATE,
+          "rabbit slot acquired but urls has no amqpAuth key — kailash client/server contract drift"
+              + " (amqpAuth exists for username+password credential groups; check the slot's"
+              + " credential group)");
+    }
+    return uri;
   }
 
   public static final String KAILASH_AUTH_USER =
@@ -221,7 +217,7 @@ public final class GroupBootstrap {
       String tenantBucketPrefix) {
     HikariConfig config = new HikariConfig();
     config.setPoolName("group-bootstrap-" + spec.groupName());
-    config.setJdbcUrl(pgSlot.endpoint());
+    config.setJdbcUrl(pgSlot.urls().get("jdbc"));
     config.setUsername(pgSlot.credentials().username());
     config.setPassword(pgSlot.credentials().password());
     config.setMaximumPoolSize(4);
@@ -292,7 +288,7 @@ public final class GroupBootstrap {
       Map<String, String> tenantSchemas,
       String tenantBucketPrefix) {
 
-    registry.add("wxcount.datasource.shared.url", pgSlot::endpoint);
+    registry.add("wxcount.datasource.shared.url", () -> pgSlot.urls().get("jdbc"));
     registry.add("wxcount.datasource.shared.username", () -> pgSlot.credentials().username());
     registry.add("wxcount.datasource.shared.password", () -> pgSlot.credentials().password());
     registry.add("wxcount.datasource.shared.driver-class-name", () -> "org.postgresql.Driver");
@@ -302,10 +298,13 @@ public final class GroupBootstrap {
     registry.add("wxcount.it.group.pg-slot", () -> pgSlotId);
     registry.add("wxcount.it.group.schema.shared", () -> sharedSchema);
 
-    String broadcastPrefix =
-        redisSlot != null && redisSlot.slot().channelPrefix() != null
-            ? redisSlot.slot().channelPrefix()
-            : sharedSchema;
+    final String broadcastPrefix;
+    if (redisSlot != null) {
+      String prefix = ((RedisConnection) redisSlot.connection()).channelPrefix();
+      broadcastPrefix = prefix != null ? prefix : sharedSchema;
+    } else {
+      broadcastPrefix = sharedSchema;
+    }
     registry.add("wxcount.broadcast.global-channel-prefix", () -> broadcastPrefix);
 
     registry.add("wxcount.infra.minio.tenant-bucket-prefix", () -> tenantBucketPrefix);
@@ -320,8 +319,9 @@ public final class GroupBootstrap {
     }
     if (redisSlot != null) {
       registry.add("wxcount.it.group.redis-slot", () -> redisSlotId);
-      registry.add("spring.data.redis.host", () -> extractHost(redisSlot.endpoint()));
-      registry.add("spring.data.redis.port", () -> extractPort(redisSlot.endpoint()));
+
+      registry.add("spring.data.redis.host", () -> redisSlot.connection().host());
+      registry.add("spring.data.redis.port", () -> String.valueOf(redisSlot.connection().port()));
 
       if (redisSlot.credentials() != null && redisSlot.credentials().username() != null) {
         registry.add("spring.data.redis.username", () -> redisSlot.credentials().username());
@@ -335,31 +335,5 @@ public final class GroupBootstrap {
         registry.add("spring.data.redis.database", () -> dbIndex);
       }
     }
-  }
-
-  static String extractHost(String endpoint) {
-    if (endpoint == null) {
-      return "localhost";
-    }
-    int slash = endpoint.indexOf("//");
-    if (slash < 0) {
-      return "localhost";
-    }
-    String afterScheme = endpoint.substring(slash + 2);
-    int colon = afterScheme.indexOf(':');
-    return colon > 0 ? afterScheme.substring(0, colon) : afterScheme;
-  }
-
-  static String extractPort(String endpoint) {
-    if (endpoint == null) {
-      return "6379";
-    }
-    int slash = endpoint.indexOf("//");
-    if (slash < 0) {
-      return "6379";
-    }
-    String afterScheme = endpoint.substring(slash + 2);
-    int colon = afterScheme.indexOf(':');
-    return colon > 0 ? afterScheme.substring(colon + 1) : "6379";
   }
 }

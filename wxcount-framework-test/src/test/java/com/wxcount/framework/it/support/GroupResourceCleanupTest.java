@@ -12,6 +12,7 @@ import java.sql.DriverManager;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -98,7 +99,7 @@ class GroupResourceCleanupTest {
 
     verify(slot).close();
 
-    verify(slot, never()).endpoint();
+    verify(slot, never()).urls();
 
     assertThat(GroupBootstrap.takeSlot("slot-ut-redis")).isNull();
   }
@@ -113,7 +114,7 @@ class GroupResourceCleanupTest {
 
     verify(slot).close();
 
-    verify(slot, never()).endpoint();
+    verify(slot, never()).urls();
   }
 
   @Test
@@ -128,7 +129,7 @@ class GroupResourceCleanupTest {
     when(env.getProperty("wxcount.it.group.minio-slot-test")).thenReturn("slot-ut-minio");
     KailashSlot pgSlot = registerSlot("slot-ut-pg-down");
 
-    when(pgSlot.endpoint()).thenReturn("jdbc:postgresql://127.0.0.1:1/wxcount");
+    when(pgSlot.urls()).thenReturn(Map.of("jdbc", "jdbc:postgresql://127.0.0.1:1/wxcount"));
     when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
     KailashSlot minioSlot = registerSlot("slot-ut-minio");
 
@@ -149,7 +150,7 @@ class GroupResourceCleanupTest {
     when(env.getProperty("wxcount.it.group.schema.ga")).thenReturn("tenant_ga_ok");
 
     KailashSlot pgSlot = registerSlot("slot-ut-pg-ok");
-    when(pgSlot.endpoint()).thenReturn(MOCK_URL);
+    when(pgSlot.urls()).thenReturn(Map.of("jdbc", MOCK_URL));
     when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
 
     List<String> executed = new ArrayList<>();
@@ -174,7 +175,7 @@ class GroupResourceCleanupTest {
     when(env.getProperty("wxcount.it.group.pg-slot")).thenReturn("slot-ut-pg-bad");
     when(env.getProperty("wxcount.it.group.schema.shared")).thenReturn("bad;schema");
     KailashSlot pgSlot = registerSlot("slot-ut-pg-bad");
-    when(pgSlot.endpoint()).thenReturn(MOCK_URL);
+    when(pgSlot.urls()).thenReturn(Map.of("jdbc", MOCK_URL));
     when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
 
     List<String> executed = new ArrayList<>();
@@ -232,7 +233,7 @@ class GroupResourceCleanupTest {
     when(env.getProperty("wxcount.it.group.minio-slot-test")).thenReturn("slot-ut-minio-after");
     KailashSlot pgSlot = registerSlot("slot-ut-pg-double-fail");
 
-    when(pgSlot.endpoint()).thenReturn("jdbc:postgresql://127.0.0.1:1/wxcount");
+    when(pgSlot.urls()).thenReturn(Map.of("jdbc", "jdbc:postgresql://127.0.0.1:1/wxcount"));
     when(pgSlot.credentials()).thenReturn(new SlotCredentials("u", "p", null));
     org.mockito.Mockito.doThrow(new RuntimeException("return failed too")).when(pgSlot).close();
     KailashSlot minioSlot = registerSlot("slot-ut-minio-after");
