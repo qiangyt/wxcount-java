@@ -13,6 +13,7 @@ import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.HttpHost;
+import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 import org.apache.hc.core5.http.message.BasicClassicHttpResponse;
 import org.apache.hc.core5.http.protocol.HttpContext;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -125,6 +127,41 @@ class HttpExchangeTest {
     assertThrows(BadRequestException.class, () -> exchange.resolveUrl(null));
   }
 
+  @Test
+  @DisplayName("getBytes 200: returns the full body (> 64 KiB, no truncation)")
+  void getBytes_200_returnsFullBodyBeyondMaxBodyBytes() throws Exception {
+
+    byte[] payload = new byte[HttpExchange.MAX_BODY_BYTES + 1024];
+    for (int i = 0; i < payload.length; i++) {
+      payload[i] = (byte) (i % 251);
+    }
+    client.setResponse(200, payload);
+    byte[] result = exchange.getBytes("http://x/y");
+    assertEquals(payload.length, result.length);
+    assertArrayEquals(payload, result);
+  }
+
+  @Test
+  @DisplayName("getBytes 200 null entity: returns empty byte[]")
+  void getBytes_200_nullEntity_returnsEmptyArray() throws Exception {
+    client.setResponse(200, (byte[]) null);
+    assertEquals(0, exchange.getBytes("http://x/y").length);
+  }
+
+  @Test
+  @DisplayName("getBytes 404: errorMapper maps to NotFoundException")
+  void getBytes_404_mapsToNotFoundException() throws Exception {
+    client.setResponse(404, "{\"code\":\"IAM-1001\",\"messageKey\":\"iam.not_found\"}");
+    assertThrows(NotFoundException.class, () -> exchange.getBytes("http://x/y"));
+  }
+
+  @Test
+  @DisplayName("getBytes IO failure: converts to ClientException")
+  void getBytes_ioFailure_throwsClientException() {
+    client.setError(new IOException("connection reset"));
+    assertThrows(ClientException.class, () -> exchange.getBytes("http://x/y"));
+  }
+
   static final class FakeHttpClient extends CloseableHttpClient {
 
     private CloseableHttpResponse response;
@@ -134,6 +171,14 @@ class HttpExchangeTest {
     void setResponse(int status, String body) {
       BasicClassicHttpResponse basic = new BasicClassicHttpResponse(status);
       basic.setEntity(new StringEntity(body, StandardCharsets.UTF_8));
+      this.response = CloseableHttpResponse.adapt(basic);
+    }
+
+    void setResponse(int status, byte[] body) {
+      BasicClassicHttpResponse basic = new BasicClassicHttpResponse(status);
+      if (body != null) {
+        basic.setEntity(new ByteArrayEntity(body, null));
+      }
       this.response = CloseableHttpResponse.adapt(basic);
     }
 

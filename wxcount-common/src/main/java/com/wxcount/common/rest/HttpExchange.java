@@ -69,6 +69,29 @@ public final class HttpExchange {
     return execute(new HttpGet(resolveUrl(url)), responseType);
   }
 
+  public byte[] getBytes(String url) {
+    HttpGet req = new HttpGet(resolveUrl(url));
+    applyHeaders(req);
+    try {
+      return client.execute(
+          req,
+          response -> {
+            int status = response.getCode();
+            HttpEntity entity = response.getEntity();
+            if (status >= 400) {
+              BaseException remoteError = errorMapper.map(status, readBody(entity), reqUri(req));
+              throw remoteError;
+            }
+            return entity == null ? new byte[0] : EntityUtils.toByteArray(entity);
+          });
+    } catch (IOException e) {
+      throw new ClientException(
+          SystemErrorCode.CLIENT_IO_ERROR,
+          "HTTP call failed: " + req.getMethod() + " " + reqUri(req),
+          e);
+    }
+  }
+
   public <T> T post(String url, Object requestBody, Class<T> responseType) {
     return execute(withBody(new HttpPost(resolveUrl(url)), requestBody), responseType);
   }
