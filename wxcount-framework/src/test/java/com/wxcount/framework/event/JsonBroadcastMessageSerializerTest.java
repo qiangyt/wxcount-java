@@ -29,7 +29,7 @@ class JsonBroadcastMessageSerializerTest {
   @DisplayName("BroadcastEvent <-> JSON round-trip lossless")
   void event_round_trip() {
     BroadcastEvent event =
-        new BroadcastEvent("config.reload", "{\"k\":\"v\"}", "guolian", "inst-uuid-1", 1751000000L);
+        new BroadcastEvent("config.reload", "{\"k\":\"v\"}", "yuncui", "inst-uuid-1", 1751000000L);
 
     String json = serializer.serialize(event);
     BroadcastEvent restored = serializer.deserialize(json);
@@ -78,7 +78,7 @@ class JsonBroadcastMessageSerializerTest {
   @DisplayName("null payload: serializePayload -> null + deserializePayload -> null")
   void null_payload_round_trip() {
     BroadcastEvent event =
-        new BroadcastEvent("notify", null, "guolian", "inst-uuid-1", 1751000000L);
+        new BroadcastEvent("notify", null, "yuncui", "inst-uuid-1", 1751000000L);
 
     assertThat(serializer.serializePayload(null)).isNull();
     assertThat(serializer.deserializePayload(event, SamplePayload.class)).isNull();

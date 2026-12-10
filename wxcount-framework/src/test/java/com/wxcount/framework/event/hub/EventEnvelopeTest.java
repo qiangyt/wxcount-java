@@ -19,14 +19,14 @@ class EventEnvelopeTest {
   void serializesWithSnakeCaseWireFieldNames() {
     var occurredAt = Instant.parse("2026-09-27T08:30:00Z");
     var payload = JacksonHelper.readTree("{\"orderId\":\"o-1\"}");
-    var envelope = new EventEnvelope("evt-id-1", "order.paid", "guolian", occurredAt, payload);
+    var envelope = new EventEnvelope("evt-id-1", "order.paid", "yuncui", occurredAt, payload);
 
     String json = JacksonHelper.str(envelope);
 
     assertThat(json)
         .contains("\"event_id\":\"evt-id-1\"")
         .contains("\"type\":\"order.paid\"")
-        .contains("\"tenant\":\"guolian\"")
+        .contains("\"tenant\":\"yuncui\"")
         .contains("\"occurred_at\":\"2026-09-27T08:30:00Z\"")
         .contains("\"payload\":");
 
@@ -41,7 +41,7 @@ class EventEnvelopeTest {
         new EventEnvelope(
             "evt-id-2",
             "user.registered",
-            "guolian",
+            "yuncui",
             Instant.parse("2026-09-27T09:00:00Z"),
             JacksonHelper.readTree("{\"userCode\":\"u-1\",\"email\":\"a@b.c\"}"));
 

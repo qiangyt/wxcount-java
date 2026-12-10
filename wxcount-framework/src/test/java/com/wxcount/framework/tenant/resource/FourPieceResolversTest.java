@@ -48,10 +48,10 @@ class FourPieceResolversTest {
   @Test
   @DisplayName("BucketResolver: current code → tenant-<code> (S3-legal naming)")
   void bucket_resolver_returns_tenant_prefixed() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     BucketResolver resolver = new BucketResolver(tenantContext, new MinioProperties());
 
-    assertEquals("tenant-guolian", resolver.resolveBucketName());
+    assertEquals("tenant-yuncui", resolver.resolveBucketName());
   }
 
   @Test
@@ -59,7 +59,7 @@ class FourPieceResolversTest {
   void bucket_resolver_explicit_code() {
     BucketResolver resolver = new BucketResolver(tenantContext, new MinioProperties());
 
-    assertEquals("tenant-minsheng", resolver.resolveBucketName("minsheng"));
+    assertEquals("tenant-remindit", resolver.resolveBucketName("remindit"));
 
     assertEquals("tenant-e2e-kb", resolver.resolveBucketName("e2e_kb"));
   }
@@ -67,11 +67,11 @@ class FourPieceResolversTest {
   @Test
   @DisplayName("EsClientResolver: logical index → tenant_<code>_<logical>")
   void es_resolver_returns_tenant_logical_index() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     EsClientResolver resolver = new EsClientResolver(tenantContext);
 
-    assertEquals("tenant_guolian_user", resolver.resolveIndexName("user"));
-    assertEquals("tenant_guolian_order", resolver.resolveIndexName("order"));
+    assertEquals("tenant_yuncui_user", resolver.resolveIndexName("user"));
+    assertEquals("tenant_yuncui_order", resolver.resolveIndexName("order"));
   }
 
   @Test
@@ -87,7 +87,7 @@ class FourPieceResolversTest {
   @Test
   @DisplayName("TenantAwareRedisTemplate: key automatically prefixed with t:<code>:")
   void redis_template_prefixed_key() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
     @SuppressWarnings("unchecked")
     ValueOperations<String, String> valueOps = mock(ValueOperations.class);
@@ -97,14 +97,14 @@ class FourPieceResolversTest {
 
     tpl.set("user:42", "alice");
 
-    verify(valueOps).set("t:guolian:user:42", "alice");
-    assertEquals("t:guolian:user:42", tpl.prefixed("user:42"));
+    verify(valueOps).set("t:yuncui:user:42", "alice");
+    assertEquals("t:yuncui:user:42", tpl.prefixed("user:42"));
   }
 
   @Test
   @DisplayName("TenantAwareRedisTemplate: set with TTL passes the ttl parameter through")
   void redis_template_set_with_ttl() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("remindit");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
     @SuppressWarnings("unchecked")
     ValueOperations<String, String> valueOps = mock(ValueOperations.class);
@@ -115,26 +115,26 @@ class FourPieceResolversTest {
     Duration ttl = Duration.ofSeconds(60);
     tpl.set("session:1", "v", ttl);
 
-    verify(valueOps).set("t:minsheng:session:1", "v", ttl);
+    verify(valueOps).set("t:remindit:session:1", "v", ttl);
   }
 
   @Test
   @DisplayName("TenantAwareRedisTemplate: batch delete prefixes all keys")
   void redis_template_batch_delete_prefixed() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("remindit");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
 
     TenantAwareRedisTemplate tpl = new TenantAwareRedisTemplate(delegate, tenantContext);
 
     tpl.delete(List.of("k1", "k2"));
 
-    verify(delegate).delete(List.of("t:minsheng:k1", "t:minsheng:k2"));
+    verify(delegate).delete(List.of("t:remindit:k1", "t:remindit:k2"));
   }
 
   @Test
   @DisplayName("TenantAwareRedisTemplate: multiSet prefixes all keys")
   void redis_template_multi_set_prefixed() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("remindit");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
     @SuppressWarnings("unchecked")
     ValueOperations<String, String> valueOps = mock(ValueOperations.class);
@@ -144,7 +144,7 @@ class FourPieceResolversTest {
 
     tpl.multiSet(Map.of("a", "1", "b", "2"));
 
-    verify(valueOps).multiSet(Map.of("t:minsheng:a", "1", "t:minsheng:b", "2"));
+    verify(valueOps).multiSet(Map.of("t:remindit:a", "1", "t:remindit:b", "2"));
   }
 
   private static final class StubResolver extends HatchetClientResolver {
@@ -220,16 +220,16 @@ class FourPieceResolversTest {
   @DisplayName(
       "HatchetClientResolver: resolveTenantKey hit → returns tangka_infra_location.hatchet_tenant_key")
   void hatchet_resolver_returns_tenant_key() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     HatchetClientResolver resolver =
         new StubResolver(
             tenantContext,
             mock(DataSource.class),
             mock(HatchetClient.class),
-            "tk-guolian-001",
+            "tk-yuncui-001",
             null);
 
-    assertEquals("tk-guolian-001", resolver.resolveTenantKey());
+    assertEquals("tk-yuncui-001", resolver.resolveTenantKey());
   }
 
   @Test
@@ -274,7 +274,7 @@ class FourPieceResolversTest {
   @DisplayName(
       "HatchetClientResolver: triggerWorkflow delegates to HatchetClient.trigger(name).withInput(input).run()")
   void hatchet_resolver_trigger_delegates_to_hatchet_client() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     HatchetClient client = mock(HatchetClient.class);
     TriggerBuilder builder = mock(TriggerBuilder.class);
     when(client.trigger(eq("provision_tenant"))).thenReturn(builder);
@@ -284,11 +284,11 @@ class FourPieceResolversTest {
     TenantAccessor accessorMock = mock(TenantAccessor.class);
     TenantAccessor.TenantInfo tenantInfo =
         new TenantAccessor.TenantInfo(
-            "guolian", "guolian", "active", "uuid-guolian", "token-guolian");
-    when(accessorMock.findByCode(eq("guolian"))).thenReturn(java.util.Optional.of(tenantInfo));
+            "yuncui", "yuncui", "active", "uuid-yuncui", "token-yuncui");
+    when(accessorMock.findByCode(eq("yuncui"))).thenReturn(java.util.Optional.of(tenantInfo));
 
     StubResolver resolver =
-        new StubResolver(tenantContext, mock(DataSource.class), client, "tk-guolian-001", null);
+        new StubResolver(tenantContext, mock(DataSource.class), client, "tk-yuncui-001", null);
     resolver.setTenantAccessorMock(accessorMock);
 
     resolver.setPerTenantClientMock(client);
@@ -329,7 +329,7 @@ class FourPieceResolversTest {
   @Test
   @DisplayName("HatchetClientResolver: null constructor args → IllegalArgumentException")
   void hatchet_resolver_constructor_null_args() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     assertThrows(
         InternalErrorException.class,
         () ->

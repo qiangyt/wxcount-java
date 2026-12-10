@@ -42,9 +42,9 @@ class ThreadLocalTenantContextTest {
   @Test
   @DisplayName("getCurrentTenantCode returns the same value after setCurrentTenantCode")
   void set_then_get_returns_same_value() {
-    context.setCurrentTenantCode("guolian");
+    context.setCurrentTenantCode("yuncui");
 
-    assertEquals("guolian", context.getCurrentTenantCode());
+    assertEquals("yuncui", context.getCurrentTenantCode());
   }
 
   @Test
@@ -62,7 +62,7 @@ class ThreadLocalTenantContextTest {
   @Test
   @DisplayName("get after clear throws TenantContextNotSetException")
   void clear_then_get_throws() {
-    context.setCurrentTenantCode("minsheng");
+    context.setCurrentTenantCode("remindit");
     context.clear();
 
     assertThrows(TenantContextNotSetException.class, context::getCurrentTenantCode);
@@ -71,10 +71,10 @@ class ThreadLocalTenantContextTest {
   @Test
   @DisplayName("multiple set calls override: last value wins")
   void set_overrides_previous_value() {
-    context.setCurrentTenantCode("guolian");
-    context.setCurrentTenantCode("minsheng");
+    context.setCurrentTenantCode("yuncui");
+    context.setCurrentTenantCode("remindit");
 
-    assertEquals("minsheng", context.getCurrentTenantCode());
+    assertEquals("remindit", context.getCurrentTenantCode());
   }
 
   @Test
@@ -84,7 +84,7 @@ class ThreadLocalTenantContextTest {
     context.clear();
     context.clear();
 
-    context.setCurrentTenantCode("guolian");
+    context.setCurrentTenantCode("yuncui");
     context.clear();
     context.clear();
     assertThrows(TenantContextNotSetException.class, context::getCurrentTenantCode);

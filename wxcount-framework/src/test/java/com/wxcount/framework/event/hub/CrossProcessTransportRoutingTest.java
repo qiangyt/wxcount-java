@@ -34,7 +34,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 @DisplayName("CROSS_PROCESS transport routing tests")
 class CrossProcessTransportRoutingTest {
 
-  private static final String TENANT_CODE = "guolian";
+  private static final String TENANT_CODE = "yuncui";
 
   private final ThreadLocalTenantContext tenantContext = new ThreadLocalTenantContext();
 

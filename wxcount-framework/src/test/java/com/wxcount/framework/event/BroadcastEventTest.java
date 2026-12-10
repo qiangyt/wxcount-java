@@ -17,11 +17,11 @@ class BroadcastEventTest {
   @DisplayName("BroadcastEvent: fields complete + explicit construction")
   void fields_populated() {
     BroadcastEvent event =
-        new BroadcastEvent("config.reload", "{\"k\":\"v\"}", "guolian", "inst-uuid-1", 1751000000L);
+        new BroadcastEvent("config.reload", "{\"k\":\"v\"}", "yuncui", "inst-uuid-1", 1751000000L);
 
     assertThat(event.topic()).isEqualTo("config.reload");
     assertThat(event.payloadJson()).isEqualTo("{\"k\":\"v\"}");
-    assertThat(event.tenantCode()).isEqualTo("guolian");
+    assertThat(event.tenantCode()).isEqualTo("yuncui");
     assertThat(event.sourceInstanceId()).isEqualTo("inst-uuid-1");
     assertThat(event.timestamp()).isEqualTo(1751000000L);
   }

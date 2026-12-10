@@ -29,9 +29,9 @@ class BroadcastChannelRouterTest {
   @Test
   @DisplayName("tenantChannel: current code -> t:<code>:events:<topic>")
   void tenant_channel_uses_current_tenant() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
 
-    assertThat(router.tenantChannel("config.reload")).isEqualTo("t:guolian:events:config.reload");
+    assertThat(router.tenantChannel("config.reload")).isEqualTo("t:yuncui:events:config.reload");
   }
 
   @Test
@@ -66,31 +66,31 @@ class BroadcastChannelRouterTest {
   @Test
   @DisplayName("tenantChannel: non-empty prefix -> t:<code>:events:<prefix>:<topic>")
   void tenantChannel_withSlotPrefix() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     var r = new BroadcastChannelRouter(tenantContext, "kg_abc12345");
 
     assertThat(r.tenantChannel("config.reload"))
-        .isEqualTo("t:guolian:events:kg_abc12345:config.reload");
+        .isEqualTo("t:yuncui:events:kg_abc12345:config.reload");
   }
 
   @Test
   @DisplayName(
       "tenantChannel: empty prefix -> legacy format t:<code>:events:<topic> unchanged char-by-char")
   void tenantChannel_emptyPrefix_fallsBackToLegacyFormat() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     var r = new BroadcastChannelRouter(tenantContext, "");
 
-    assertThat(r.tenantChannel("config.reload")).isEqualTo("t:guolian:events:config.reload");
+    assertThat(r.tenantChannel("config.reload")).isEqualTo("t:yuncui:events:config.reload");
   }
 
   @Test
   @DisplayName(
       "tenantChannel: null prefix normalized to empty -> legacy format t:<code>:events:<topic>")
   void tenantChannel_nullPrefix_treatedAsEmpty() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
     var r = new BroadcastChannelRouter(tenantContext, null);
 
-    assertThat(r.tenantChannel("tenant.changed")).isEqualTo("t:guolian:events:tenant.changed");
+    assertThat(r.tenantChannel("tenant.changed")).isEqualTo("t:yuncui:events:tenant.changed");
   }
 
   @Test

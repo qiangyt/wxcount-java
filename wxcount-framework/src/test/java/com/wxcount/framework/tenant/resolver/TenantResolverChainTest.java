@@ -40,13 +40,13 @@ class TenantResolverChainTest {
     lookup = mock(TenantDataSourceLookup.class);
     request = mock(HttpServletRequest.class);
 
-    when(lookup.getCodeToSchemaView()).thenReturn(Map.of("guolian", "tenant_guolian"));
+    when(lookup.getCodeToSchemaView()).thenReturn(Map.of("yuncui", "tenant_yuncui"));
   }
 
   @Test
   @DisplayName("header hit: returns code, skips jwt resolver")
   void header_hit_short_circuits() {
-    when(headerResolver.resolve(request)).thenReturn(Optional.of("guolian"));
+    when(headerResolver.resolve(request)).thenReturn(Optional.of("yuncui"));
 
     TenantResolverChain chain =
         new TenantResolverChain(List.of(headerResolver, jwtResolver), lookup);
@@ -54,7 +54,7 @@ class TenantResolverChainTest {
     Optional<String> result = chain.resolve(request);
 
     assertTrue(result.isPresent());
-    assertEquals("guolian", result.get());
+    assertEquals("yuncui", result.get());
     verify(jwtResolver, never()).resolve(any());
   }
 
@@ -62,14 +62,14 @@ class TenantResolverChainTest {
   @DisplayName("header miss, jwt hit: returns jwt code")
   void header_miss_jwt_hit() {
     when(headerResolver.resolve(request)).thenReturn(Optional.empty());
-    when(jwtResolver.resolve(request)).thenReturn(Optional.of("guolian"));
+    when(jwtResolver.resolve(request)).thenReturn(Optional.of("yuncui"));
 
     TenantResolverChain chain =
         new TenantResolverChain(List.of(headerResolver, jwtResolver), lookup);
 
     Optional<String> result = chain.resolve(request);
 
-    assertEquals(Optional.of("guolian"), result);
+    assertEquals(Optional.of("yuncui"), result);
     verify(headerResolver, times(1)).resolve(request);
     verify(jwtResolver, times(1)).resolve(request);
   }
@@ -104,7 +104,7 @@ class TenantResolverChainTest {
   @DisplayName("code resolved but not registered: throws TenantNotFoundException")
   void unregistered_code_throws_not_found() {
     when(headerResolver.resolve(request)).thenReturn(Optional.of("ghost"));
-    when(lookup.getCodeToSchemaView()).thenReturn(Map.of("guolian", "tenant_guolian"));
+    when(lookup.getCodeToSchemaView()).thenReturn(Map.of("yuncui", "tenant_yuncui"));
 
     TenantResolverChain chain =
         new TenantResolverChain(List.of(headerResolver, jwtResolver), lookup);

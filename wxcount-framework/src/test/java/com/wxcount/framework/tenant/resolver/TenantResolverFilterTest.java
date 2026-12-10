@@ -98,7 +98,7 @@ class TenantResolverFilterTest {
   @DisplayName("chain hit → writes TenantContext, finally cleans up")
   void chain_hit_sets_and_clears_context() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/_test/probe");
-    when(chain.resolve(any())).thenReturn(Optional.of("guolian"));
+    when(chain.resolve(any())).thenReturn(Optional.of("yuncui"));
 
     filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
@@ -111,7 +111,7 @@ class TenantResolverFilterTest {
 
     TenantResolverFilter appendFilter =
         new TenantResolverFilter(chain, tenantContext, java.util.Set.of("/internal/"));
-    when(chain.resolve(any())).thenReturn(Optional.of("guolian"));
+    when(chain.resolve(any())).thenReturn(Optional.of("yuncui"));
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health");
 
     appendFilter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());

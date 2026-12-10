@@ -24,44 +24,44 @@ class TenantRoutingDataSourceTest {
 
   private TenantContext tenantContext;
   private TenantDataSourceLookup lookup;
-  private DataSource guolianDs;
-  private DataSource minshengDs;
+  private DataSource yuncuiDs;
+  private DataSource reminditDs;
 
   @BeforeEach
   void setUp() throws Exception {
     tenantContext = mock(TenantContext.class);
     lookup = mock(TenantDataSourceLookup.class);
-    guolianDs = mock(DataSource.class);
-    minshengDs = mock(DataSource.class);
-    when(guolianDs.getConnection()).thenReturn(mock(Connection.class));
-    when(minshengDs.getConnection()).thenReturn(mock(Connection.class));
+    yuncuiDs = mock(DataSource.class);
+    reminditDs = mock(DataSource.class);
+    when(yuncuiDs.getConnection()).thenReturn(mock(Connection.class));
+    when(reminditDs.getConnection()).thenReturn(mock(Connection.class));
   }
 
   @Test
   @DisplayName("determineCurrentLookupKey returns the current TenantContext code")
   void determineCurrentLookupKey_returnsCurrentCode() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
 
     TenantRoutingDataSource ds = new TenantRoutingDataSource(tenantContext, lookup);
 
     Object key = invokeDeterministicCurrentLookupKey(ds);
 
-    assertEquals("guolian", key);
+    assertEquals("yuncui", key);
   }
 
   @Test
   @DisplayName("refreshTargetDataSources sets the routing mapping correctly")
   void refreshTargetDataSources_setsCorrectMapping() throws Exception {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
-    when(lookup.getAllTargetDataSources()).thenReturn(Map.of("minsheng", minshengDs));
+    when(tenantContext.getCurrentTenantCode()).thenReturn("remindit");
+    when(lookup.getAllTargetDataSources()).thenReturn(Map.of("remindit", reminditDs));
 
-    when(lookup.getDataSource("minsheng")).thenReturn(minshengDs);
+    when(lookup.getDataSource("remindit")).thenReturn(reminditDs);
 
     TenantRoutingDataSource ds = new TenantRoutingDataSource(tenantContext, lookup);
     ds.refreshTargetDataSources();
 
     ds.getConnection();
-    verify(minshengDs).getConnection();
+    verify(reminditDs).getConnection();
   }
 
   @Test

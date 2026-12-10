@@ -51,8 +51,8 @@ class RedisPubSubEventBroadcasterTest {
       "publish: tenant-level -> convertAndSend(t:<code>:events:<topic>, json) + BroadcastEvent fields")
   void publish_tenant_level() {
     Object payload = new Object();
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
-    when(router.tenantChannel("config.reload")).thenReturn("t:guolian:events:config.reload");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
+    when(router.tenantChannel("config.reload")).thenReturn("t:yuncui:events:config.reload");
     when(serializer.serializePayload(payload)).thenReturn("{\"k\":\"v\"}");
     when(serializer.serialize(any())).thenReturn("json");
 
@@ -63,10 +63,10 @@ class RedisPubSubEventBroadcasterTest {
     BroadcastEvent event = captor.getValue();
     assertThat(event.topic()).isEqualTo("config.reload");
     assertThat(event.payloadJson()).isEqualTo("{\"k\":\"v\"}");
-    assertThat(event.tenantCode()).isEqualTo("guolian");
+    assertThat(event.tenantCode()).isEqualTo("yuncui");
     assertThat(event.sourceInstanceId()).isEqualTo("inst-1");
 
-    verify(stringRedisTemplate).convertAndSend("t:guolian:events:config.reload", "json");
+    verify(stringRedisTemplate).convertAndSend("t:yuncui:events:config.reload", "json");
   }
 
   @Test
@@ -88,8 +88,8 @@ class RedisPubSubEventBroadcasterTest {
   @Test
   @DisplayName("publish: null payload -> payloadJson=null")
   void publish_null_payload() {
-    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
-    when(router.tenantChannel("notify")).thenReturn("t:guolian:events:notify");
+    when(tenantContext.getCurrentTenantCode()).thenReturn("yuncui");
+    when(router.tenantChannel("notify")).thenReturn("t:yuncui:events:notify");
     when(serializer.serializePayload(null)).thenReturn(null);
     when(serializer.serialize(any())).thenReturn("json");
 
@@ -104,13 +104,13 @@ class RedisPubSubEventBroadcasterTest {
   @DisplayName(
       "subscribe: tenant-level -> addMessageListener(ChannelTopic(t:<code>:events:<topic>))")
   void subscribe_tenant_level_registers_listener() {
-    when(router.tenantChannel("config.reload")).thenReturn("t:guolian:events:config.reload");
+    when(router.tenantChannel("config.reload")).thenReturn("t:yuncui:events:config.reload");
 
     broadcaster.subscribe("config.reload", event -> {});
 
     verify(container)
         .addMessageListener(
-            any(MessageListener.class), eq(new ChannelTopic("t:guolian:events:config.reload")));
+            any(MessageListener.class), eq(new ChannelTopic("t:yuncui:events:config.reload")));
   }
 
   @Test
@@ -128,9 +128,9 @@ class RedisPubSubEventBroadcasterTest {
   @Test
   @DisplayName("source filter: excludeSelf=true + own-process message -> listener not called back")
   void exclude_self_filters_own_messages() {
-    when(router.tenantChannel("t")).thenReturn("t:guolian:events:t");
+    when(router.tenantChannel("t")).thenReturn("t:yuncui:events:t");
     when(serializer.deserialize("json"))
-        .thenReturn(new BroadcastEvent("t", "{}", "guolian", "inst-1", 0L));
+        .thenReturn(new BroadcastEvent("t", "{}", "yuncui", "inst-1", 0L));
 
     List<BroadcastEvent> received = new ArrayList<>();
     broadcaster.subscribe("t", received::add);
@@ -143,9 +143,9 @@ class RedisPubSubEventBroadcasterTest {
   @Test
   @DisplayName("source filter: excludeSelf=true + remote message -> listener called back")
   void exclude_self_passes_remote_messages() {
-    when(router.tenantChannel("t")).thenReturn("t:guolian:events:t");
+    when(router.tenantChannel("t")).thenReturn("t:yuncui:events:t");
     when(serializer.deserialize("json"))
-        .thenReturn(new BroadcastEvent("t", "{}", "guolian", "inst-other", 0L));
+        .thenReturn(new BroadcastEvent("t", "{}", "yuncui", "inst-other", 0L));
 
     List<BroadcastEvent> received = new ArrayList<>();
     broadcaster.subscribe("t", received::add);
@@ -161,9 +161,9 @@ class RedisPubSubEventBroadcasterTest {
     RedisPubSubEventBroadcaster noExcludeBroadcaster =
         new RedisPubSubEventBroadcaster(
             stringRedisTemplate, container, router, serializer, tenantContext, "inst-1", false);
-    when(router.tenantChannel("t")).thenReturn("t:guolian:events:t");
+    when(router.tenantChannel("t")).thenReturn("t:yuncui:events:t");
     when(serializer.deserialize("json"))
-        .thenReturn(new BroadcastEvent("t", "{}", "guolian", "inst-1", 0L));
+        .thenReturn(new BroadcastEvent("t", "{}", "yuncui", "inst-1", 0L));
 
     List<BroadcastEvent> received = new ArrayList<>();
     noExcludeBroadcaster.subscribe("t", received::add);

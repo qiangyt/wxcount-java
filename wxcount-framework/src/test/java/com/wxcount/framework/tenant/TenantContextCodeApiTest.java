@@ -35,11 +35,11 @@ class TenantContextCodeApiTest {
   @Test
   @DisplayName("getCurrentTenantCode returns the same value after setCurrentTenantCode")
   void set_then_get_returns_same_value() {
-    context.setCurrentTenantCode("guolian");
+    context.setCurrentTenantCode("yuncui");
 
     String actual = context.getCurrentTenantCode();
 
-    assertEquals("guolian", actual);
+    assertEquals("yuncui", actual);
   }
 
   @Test
@@ -58,7 +58,7 @@ class TenantContextCodeApiTest {
   @Test
   @DisplayName("get after clear throws TenantContextNotSetException")
   void clear_then_get_throws() {
-    context.setCurrentTenantCode("minsheng");
+    context.setCurrentTenantCode("remindit");
     context.clear();
 
     assertThrows(TenantContextNotSetException.class, context::getCurrentTenantCode);
@@ -67,9 +67,9 @@ class TenantContextCodeApiTest {
   @Test
   @DisplayName("multiple set calls override: last value wins")
   void set_overrides_previous_value() {
-    context.setCurrentTenantCode("guolian");
-    context.setCurrentTenantCode("minsheng");
+    context.setCurrentTenantCode("yuncui");
+    context.setCurrentTenantCode("remindit");
 
-    assertEquals("minsheng", context.getCurrentTenantCode());
+    assertEquals("remindit", context.getCurrentTenantCode());
   }
 }

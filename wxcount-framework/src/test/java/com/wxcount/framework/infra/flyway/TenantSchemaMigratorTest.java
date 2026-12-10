@@ -44,12 +44,12 @@ class TenantSchemaMigratorTest {
       "migrateAllTenants: multiple schemas -> all migrated, tenant_ prefix stripped correctly")
   void migrateAllTenants_callsMigrateForEachSchema_andStripsPrefix() {
     TenantSchemaMigrator migrator =
-        newMigratorWithSchemas(Arrays.asList("tenant_guolian", "tenant_minsheng"));
+        newMigratorWithSchemas(Arrays.asList("tenant_yuncui", "tenant_remindit"));
 
     migrator.migrateAllTenants();
 
-    verify(tenantFlywayMigrator).migrate("guolian", "tenant_guolian");
-    verify(tenantFlywayMigrator).migrate("minsheng", "tenant_minsheng");
+    verify(tenantFlywayMigrator).migrate("yuncui", "tenant_yuncui");
+    verify(tenantFlywayMigrator).migrate("remindit", "tenant_remindit");
   }
 
   @Test
@@ -142,12 +142,12 @@ class TenantSchemaMigratorTest {
                   () ->
                       List.of(
                           new TenantDirectoryPort.RoutableTenant("acme", "tenant_acme"),
-                          new TenantDirectoryPort.RoutableTenant("guolian", "tenant_guolian"),
+                          new TenantDirectoryPort.RoutableTenant("yuncui", "tenant_yuncui"),
                           new TenantDirectoryPort.RoutableTenant("nulled", null))));
 
       List<String> schemas = migrator.loadActiveTenantSchemas();
 
-      assertEquals(List.of("tenant_acme", "tenant_guolian"), schemas);
+      assertEquals(List.of("tenant_acme", "tenant_yuncui"), schemas);
       assertTrue(
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)

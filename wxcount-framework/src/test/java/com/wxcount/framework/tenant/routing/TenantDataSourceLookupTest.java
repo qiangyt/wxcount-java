@@ -45,14 +45,14 @@ class TenantDataSourceLookupTest {
   @Test
   @DisplayName("registerTenant: invalid code (uppercase start) -> BadRequestException")
   void registerTenant_invalidCode_throws() {
-    assertThatThrownBy(() -> lookup.registerTenant("Guolian", "tenant_guolian"))
+    assertThatThrownBy(() -> lookup.registerTenant("Yuncui", "tenant_yuncui"))
         .isInstanceOf(BadRequestException.class);
   }
 
   @Test
   @DisplayName("registerTenant: code is null -> BadRequestException")
   void registerTenant_nullCode_throws() {
-    assertThatThrownBy(() -> lookup.registerTenant(null, "tenant_guolian"))
+    assertThatThrownBy(() -> lookup.registerTenant(null, "tenant_yuncui"))
         .isInstanceOf(BadRequestException.class);
   }
 
@@ -61,7 +61,7 @@ class TenantDataSourceLookupTest {
       "registerTenant: invalid schema (contains hyphen, SCHEMA_IDENTIFIER disallows it) -> BadRequestException")
   void registerTenant_invalidSchema_throws() {
 
-    assertThatThrownBy(() -> lookup.registerTenant("guolian", "tenant-guolian"))
+    assertThatThrownBy(() -> lookup.registerTenant("yuncui", "tenant-yuncui"))
         .isInstanceOf(BadRequestException.class);
   }
 
@@ -126,7 +126,7 @@ class TenantDataSourceLookupTest {
             sharedDataSource.isWrapperFor(com.zaxxer.hikari.HikariDataSource.class))
         .thenReturn(false);
 
-    assertThatThrownBy(() -> lookup.registerTenant("guolian", "tenant_guolian"))
+    assertThatThrownBy(() -> lookup.registerTenant("yuncui", "tenant_yuncui"))
         .isInstanceOf(InternalErrorException.class);
   }
 }

@@ -35,8 +35,8 @@ class JwtClaimTenantResolverTest {
     SecurityContextHolder.getContext()
         .setAuthentication(
             new UsernamePasswordAuthenticationToken(
-                jwtWithClaims("tenant", "guolian"), null, List.of()));
-    assertEquals("guolian", resolver.resolve(request).orElseThrow());
+                jwtWithClaims("tenant", "yuncui"), null, List.of()));
+    assertEquals("yuncui", resolver.resolve(request).orElseThrow());
   }
 
   @Test
@@ -46,7 +46,7 @@ class JwtClaimTenantResolverTest {
     SecurityContextHolder.getContext()
         .setAuthentication(
             new UsernamePasswordAuthenticationToken(
-                jwtWithClaims("tenant_code", "minsheng"), null, List.of()));
+                jwtWithClaims("tenant_code", "remindit"), null, List.of()));
     assertTrue(resolver.resolve(request).isEmpty());
   }
 
@@ -56,13 +56,13 @@ class JwtClaimTenantResolverTest {
     Jwt jwt =
         Jwt.withTokenValue("x")
             .header("alg", "EdDSA")
-            .claim("tenant", "guolian")
-            .claim("tenant_code", "minsheng")
+            .claim("tenant", "yuncui")
+            .claim("tenant_code", "remindit")
             .claim("sub", "1")
             .build();
     SecurityContextHolder.getContext()
         .setAuthentication(new UsernamePasswordAuthenticationToken(jwt, null, List.of()));
-    assertEquals("guolian", resolver.resolve(request).orElseThrow());
+    assertEquals("yuncui", resolver.resolve(request).orElseThrow());
   }
 
   @Test
@@ -81,7 +81,7 @@ class JwtClaimTenantResolverTest {
     SecurityContextHolder.getContext()
         .setAuthentication(
             new UsernamePasswordAuthenticationToken(
-                jwtWithClaims("tenant", "Guolian"), null, List.of()));
+                jwtWithClaims("tenant", "Yuncui"), null, List.of()));
     BadRequestException ex =
         assertThrows(BadRequestException.class, () -> resolver.resolve(request));
     assertEquals(TenantErrorCode.INVALID_CODE_FORMAT, ex.getErrorCode());
