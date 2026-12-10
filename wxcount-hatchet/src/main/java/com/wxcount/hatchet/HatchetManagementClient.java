@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.hc.client5.http.classic.methods.HttpDelete;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
@@ -109,6 +110,11 @@ public final class HatchetManagementClient implements AutoCloseable {
     return body.get("token").asText();
   }
 
+  public void deleteTenant(String tenantId) {
+    log.info("[hatchet-mgmt] deleteTenant: tenantId={}", tenantId);
+    deleteWithAuth(TENANTS_PATH + "/" + tenantId);
+  }
+
   @Override
   public void close() throws IOException {
     http.close();
@@ -116,6 +122,15 @@ public final class HatchetManagementClient implements AutoCloseable {
 
   private JsonNode postWithAuth(String path, Map<String, Object> payload) {
     return withAuth(path, () -> doPost(path, payload));
+  }
+
+  private void deleteWithAuth(String path) {
+    withAuth(
+        path,
+        () -> {
+          doDelete(path);
+          return null;
+        });
   }
 
   private JsonNode withAuth(String path, Supplier<JsonNode> action) {
@@ -195,6 +210,11 @@ public final class HatchetManagementClient implements AutoCloseable {
   private JsonNode doGet(String path) {
     HttpGet req = new HttpGet(baseUrl + path);
     return executeAuthed(req, path);
+  }
+
+  private void doDelete(String path) {
+    HttpDelete req = new HttpDelete(baseUrl + path);
+    executeAuthed(req, path);
   }
 
   private JsonNode getWithAuth(String path) {
