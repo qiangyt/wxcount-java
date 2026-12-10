@@ -34,6 +34,15 @@ class I18nAutoConfigurationTest {
 
   @Test
   @DisplayName(
+      "English default: a locale without a dedicated file falls back to the root bundle (English)")
+  void shouldResolveNonZhLocaleToEnglishDefault() {
+
+    String resolved = messageSource.getMessage("sys.internal_error", null, Locale.FRANCE);
+    assertEquals("Internal server error", resolved);
+  }
+
+  @Test
+  @DisplayName(
       "extension point: a key unique to a bundle appended via additional-basenames is resolved (consumer bundle mounted into the global MessageSource)")
   void shouldResolveAdditionalBasenameKey() {
     I18nProperties properties = new I18nProperties();
