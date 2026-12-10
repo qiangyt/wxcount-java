@@ -42,7 +42,7 @@ This Contributor License Agreement applies to contributions to `wxcount-java`. B
 
 维护者承诺将你的贡献以本仓现有许可证公开发布：本仓采用 [Mozilla Public License 2.0](LICENSE)（MPL 2.0）。
 
-再许可权使维护者可另行向第三方提供商业授权，但不影响已按上述开源条款发布版本的既有授权——已开源发布的版本，公众依该开源许可证享有的权利不因后续商业授权而撤销。
+再许可权使维护者可另行向第三方提供商业授权，但不影响已按上述许可证条款发布版本的既有授权——已按该许可证发布的版本，公众依该许可证享有的权利不因后续商业授权而撤销。
 
 ### 6. 原创性与权利保证
 
@@ -97,7 +97,7 @@ If you institute patent litigation or assert patent infringement against the Rep
 
 The Maintainer commits to releasing your Contributions publicly under the Repository's existing license: the [Mozilla Public License 2.0](LICENSE) (MPL 2.0).
 
-The sublicensing right allows the Maintainer to separately offer commercial licenses to third parties, but does not affect existing grants for versions already released under the above open-source terms — rights enjoyed by the public under that open-source license for already-released versions are not revoked by subsequent commercial licensing.
+The sublicensing right allows the Maintainer to separately offer commercial licenses to third parties, but does not affect existing grants for versions already released under the above license terms — rights enjoyed by the public under that license for already-released versions are not revoked by subsequent commercial licensing.
 
 ### 6. Originality and Rights Warranty
 
