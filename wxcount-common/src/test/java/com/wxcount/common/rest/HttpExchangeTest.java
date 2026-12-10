@@ -128,6 +128,47 @@ class HttpExchangeTest {
   }
 
   @Test
+  @DisplayName("getStream 200: returns unread body stream, consumer reads NDJSON lines")
+  void getStream_200_returnsUnreadStream() throws Exception {
+
+    String ndjson = "{\"eventId\":\"e1\"}\n{\"eventId\":\"e2\"}\n";
+    client.setResponse(200, ndjson.getBytes(StandardCharsets.UTF_8));
+    java.util.List<String> lines = new java.util.ArrayList<>();
+    try (java.io.InputStream in = exchange.getStream("http://x/y");
+        java.io.BufferedReader reader =
+            new java.io.BufferedReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8))) {
+      String line;
+      while ((line = reader.readLine()) != null) {
+        lines.add(line);
+      }
+    }
+    assertEquals(2, lines.size());
+    assertEquals("{\"eventId\":\"e1\"}", lines.get(0));
+    assertEquals("{\"eventId\":\"e2\"}", lines.get(1));
+  }
+
+  @Test
+  @DisplayName("getStream 200 null entity: returns empty stream")
+  void getStream_200_nullEntity_returnsEmptyStream() throws Exception {
+    client.setResponse(200, (byte[]) null);
+    assertEquals(0, exchange.getStream("http://x/y").readAllBytes().length);
+  }
+
+  @Test
+  @DisplayName("getStream 404: errorMapper maps to NotFoundException")
+  void getStream_404_mapsToNotFoundException() throws Exception {
+    client.setResponse(404, "{\"code\":\"IAM-1001\",\"messageKey\":\"iam.not_found\"}");
+    assertThrows(NotFoundException.class, () -> exchange.getStream("http://x/y"));
+  }
+
+  @Test
+  @DisplayName("getStream IO failure: converts to ClientException")
+  void getStream_ioFailure_throwsClientException() {
+    client.setError(new IOException("connection reset"));
+    assertThrows(ClientException.class, () -> exchange.getStream("http://x/y"));
+  }
+
+  @Test
   @DisplayName("getBytes 200: returns the full body (> 64 KiB, no truncation)")
   void getBytes_200_returnsFullBodyBeyondMaxBodyBytes() throws Exception {
 

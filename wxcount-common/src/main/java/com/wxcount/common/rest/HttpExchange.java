@@ -8,7 +8,9 @@ import com.wxcount.common.error.SystemErrorCode;
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.BaseException;
 import com.wxcount.common.exception.ClientException;
+import java.io.FilterInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import org.apache.hc.client5.http.classic.methods.HttpDelete;
@@ -18,6 +20,7 @@ import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.classic.methods.HttpPut;
 import org.apache.hc.client5.http.classic.methods.HttpUriRequestBase;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.EntityUtils;
@@ -84,6 +87,48 @@ public final class HttpExchange {
             }
             return entity == null ? new byte[0] : EntityUtils.toByteArray(entity);
           });
+    } catch (IOException e) {
+      throw new ClientException(
+          SystemErrorCode.CLIENT_IO_ERROR,
+          "HTTP call failed: " + req.getMethod() + " " + reqUri(req),
+          e);
+    }
+  }
+
+  public InputStream getStream(String url) {
+    HttpGet req = new HttpGet(resolveUrl(url));
+    applyHeaders(req);
+    try {
+      CloseableHttpResponse response = client.execute(req);
+
+      boolean handedOff = false;
+      try {
+        HttpEntity entity = response.getEntity();
+        if (response.getCode() >= 400) {
+          BaseException remoteError =
+              errorMapper.map(response.getCode(), readBody(entity), reqUri(req));
+          throw remoteError;
+        }
+        if (entity == null) {
+          return InputStream.nullInputStream();
+        }
+        InputStream content = entity.getContent();
+        handedOff = true;
+        return new FilterInputStream(content) {
+          @Override
+          public void close() throws IOException {
+            try {
+              super.close();
+            } finally {
+              response.close();
+            }
+          }
+        };
+      } finally {
+        if (!handedOff) {
+          response.close();
+        }
+      }
     } catch (IOException e) {
       throw new ClientException(
           SystemErrorCode.CLIENT_IO_ERROR,
