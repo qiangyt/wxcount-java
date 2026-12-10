@@ -33,16 +33,12 @@ public class JwtClaimTenantResolver implements TenantResolver {
     String code = jwt.getClaimAsString("tenant");
     if (code == null || code.isBlank()) {
 
-      code = jwt.getClaimAsString("tenant_code");
-    }
-    if (code == null || code.isBlank()) {
-
       return Optional.empty();
     }
     if (!TenantCodePattern.matchesCode(code)) {
       throw new BadRequestException(
           TenantErrorCode.INVALID_CODE_FORMAT,
-          "Invalid tenant code format (JWT claim tenant_code=" + code + ")");
+          "Invalid tenant code format (JWT claim tenant=" + code + ")");
     }
     return Optional.of(code);
   }

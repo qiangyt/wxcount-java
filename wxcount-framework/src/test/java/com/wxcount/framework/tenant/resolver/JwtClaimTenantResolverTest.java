@@ -4,6 +4,8 @@
  */
 package com.wxcount.framework.tenant.resolver;
 
+import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.framework.tenant.TenantErrorCode;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +16,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class JwtClaimTenantResolverTest {
@@ -37,18 +40,19 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("falls back to tenant_code claim (HS256 platform token, until 1.5)")
-  void fallsBackToTenantCodeClaim() {
+  @DisplayName(
+      "only tenant_code claim (legacy claim name) → empty (no fallback, claim name finalized as tenant)")
+  void tenantCodeOnlyClaimReturnsEmpty() {
     SecurityContextHolder.getContext()
         .setAuthentication(
             new UsernamePasswordAuthenticationToken(
                 jwtWithClaims("tenant_code", "minsheng"), null, List.of()));
-    assertEquals("minsheng", resolver.resolve(request).orElseThrow());
+    assertTrue(resolver.resolve(request).isEmpty());
   }
 
   @Test
-  @DisplayName("tenant preferred over tenant_code when both present")
-  void tenantPreferredOverTenantCode() {
+  @DisplayName("tenant claim wins when both tenant and tenant_code present")
+  void tenantWinsWhenBothPresent() {
     Jwt jwt =
         Jwt.withTokenValue("x")
             .header("alg", "EdDSA")
@@ -59,6 +63,28 @@ class JwtClaimTenantResolverTest {
     SecurityContextHolder.getContext()
         .setAuthentication(new UsernamePasswordAuthenticationToken(jwt, null, List.of()));
     assertEquals("guolian", resolver.resolve(request).orElseThrow());
+  }
+
+  @Test
+  @DisplayName("tenant claim 为空白字符串 → empty（按缺失处理）")
+  void blankTenantClaimReturnsEmpty() {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                jwtWithClaims("tenant", "   "), null, List.of()));
+    assertTrue(resolver.resolve(request).isEmpty());
+  }
+
+  @Test
+  @DisplayName("tenant claim 格式非法 → 抛 BadRequestException（INVALID_CODE_FORMAT）")
+  void invalidTenantCodeFormatThrows() {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                jwtWithClaims("tenant", "Guolian"), null, List.of()));
+    BadRequestException ex =
+        assertThrows(BadRequestException.class, () -> resolver.resolve(request));
+    assertEquals(TenantErrorCode.INVALID_CODE_FORMAT, ex.getErrorCode());
   }
 
   @Test
