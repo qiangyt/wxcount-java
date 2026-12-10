@@ -23,13 +23,13 @@ class TenantContextCodeApiTest {
   }
 
   @Test
-  @DisplayName("getCurrentTenantCode 未设置时抛 TenantContextNotSetException")
+  @DisplayName("getCurrentTenantCode throws TenantContextNotSetException when not set")
   void getCurrentTenantCode_throws_when_not_set() {
     assertThrows(TenantContextNotSetException.class, context::getCurrentTenantCode);
   }
 
   @Test
-  @DisplayName("setCurrentTenantCode 后 getCurrentTenantCode 返回相同值")
+  @DisplayName("getCurrentTenantCode returns the same value after setCurrentTenantCode")
   void set_then_get_returns_same_value() {
     context.setCurrentTenantCode("guolian");
 
@@ -39,19 +39,20 @@ class TenantContextCodeApiTest {
   }
 
   @Test
-  @DisplayName("setCurrentTenantCode(null) 抛 TenantContextNotSetException")
+  @DisplayName("setCurrentTenantCode(null) throws TenantContextNotSetException")
   void set_throws_when_null() {
     assertThrows(TenantContextNotSetException.class, () -> context.setCurrentTenantCode(null));
   }
 
   @Test
-  @DisplayName("setCurrentTenantCode(\"\") 抛 TenantContextNotSetException（不允许空字符串）")
+  @DisplayName(
+      "setCurrentTenantCode(\"\") throws TenantContextNotSetException (empty string not allowed)")
   void set_throws_when_blank() {
     assertThrows(TenantContextNotSetException.class, () -> context.setCurrentTenantCode(""));
   }
 
   @Test
-  @DisplayName("clear 后再 get 抛 TenantContextNotSetException")
+  @DisplayName("get after clear throws TenantContextNotSetException")
   void clear_then_get_throws() {
     context.setCurrentTenantCode("minsheng");
     context.clear();
@@ -60,7 +61,7 @@ class TenantContextCodeApiTest {
   }
 
   @Test
-  @DisplayName("set 多次覆盖：最后值生效")
+  @DisplayName("multiple set calls override: last value wins")
   void set_overrides_previous_value() {
     context.setCurrentTenantCode("guolian");
     context.setCurrentTenantCode("minsheng");

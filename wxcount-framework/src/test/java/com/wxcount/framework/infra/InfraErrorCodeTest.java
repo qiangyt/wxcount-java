@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class InfraErrorCodeTest {
 
   @Test
-  @DisplayName("iter3-1 新增错误码注册与语义")
+  @DisplayName("iter3-1 new error codes registration and semantics")
   void iter31ErrorCodesRegistered() {
     assertEquals(400, InfraErrorCode.UNSUPPORTED_CONVERT_FORMAT.httpStatus());
     assertEquals(400, InfraErrorCode.ZIP_UNSAFE_ENTRY.httpStatus());
@@ -24,7 +24,7 @@ class InfraErrorCodeTest {
   }
 
   @Test
-  @DisplayName("iter3-1 新增错误码 code 为 INFRA- 前缀 + 4 位 sequence")
+  @DisplayName("iter3-1 new error codes: code is INFRA- prefix + 4-digit sequence")
   void iter31ErrorCodes_codeFormat() {
     assertEquals("INFRA-4002", InfraErrorCode.UNSUPPORTED_CONVERT_FORMAT.code());
     assertEquals("INFRA-4003", InfraErrorCode.ZIP_UNSAFE_ENTRY.code());
@@ -35,7 +35,7 @@ class InfraErrorCodeTest {
   }
 
   @Test
-  @DisplayName("iter3-1 新增错误码 messageKey 与注册")
+  @DisplayName("iter3-1 new error codes: messageKey and registration")
   void iter31ErrorCodes_messageKeyAndRegistration() {
     assertEquals(
         "infra.convert.unsupported_format", InfraErrorCode.UNSUPPORTED_CONVERT_FORMAT.messageKey());

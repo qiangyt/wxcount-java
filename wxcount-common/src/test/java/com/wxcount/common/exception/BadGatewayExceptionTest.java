@@ -51,7 +51,7 @@ class BadGatewayExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new BadGatewayException(code);
     new BadGatewayException(code, "msg");
@@ -61,7 +61,7 @@ class BadGatewayExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     BadGatewayException ex = new BadGatewayException(code);
     assertEquals(502, ex.getHttpStatus());

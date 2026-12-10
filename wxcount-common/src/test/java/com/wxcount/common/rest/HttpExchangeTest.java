@@ -38,7 +38,7 @@ class HttpExchangeTest {
   }
 
   @Test
-  @DisplayName("get 200：反序列化 response body")
+  @DisplayName("get 200: deserializes the response body")
   void get_200_deserializesBody() throws Exception {
     client.setResponse(200, "{\"name\":\"foo\",\"age\":42}");
     SamplePojo result = exchange.get("http://x/y", SamplePojo.class);
@@ -47,21 +47,21 @@ class HttpExchangeTest {
   }
 
   @Test
-  @DisplayName("get 404：errorMapper 映射成 NotFoundException")
+  @DisplayName("get 404: errorMapper maps to NotFoundException")
   void get_404_mapsToNotFoundException() throws Exception {
     client.setResponse(404, "{\"code\":\"IAM-1001\",\"messageKey\":\"iam.not_found\"}");
     assertThrows(NotFoundException.class, () -> exchange.get("http://x/y", SamplePojo.class));
   }
 
   @Test
-  @DisplayName("execute IO 失败：转 ClientException")
+  @DisplayName("execute IO failure: converts to ClientException")
   void execute_ioFailure_throwsClientException() {
     client.setError(new IOException("connection reset"));
     assertThrows(ClientException.class, () -> exchange.get("http://x/y", SamplePojo.class));
   }
 
   @Test
-  @DisplayName("post：请求注入 headerProvider 的 header")
+  @DisplayName("post: the request injects the headerProvider headers")
   void post_injectsHeaders() throws Exception {
     JacksonHttpMessageSerializer serializer = new JacksonHttpMessageSerializer();
     MapHeaderProvider headerProvider = new MapHeaderProvider(java.util.Map.of());
@@ -75,7 +75,7 @@ class HttpExchangeTest {
   }
 
   @Test
-  @DisplayName("resolveUrl：绝对 URL 原样透传（忽略 baseUrl）")
+  @DisplayName("resolveUrl: absolute URL passes through as-is (baseUrl ignored)")
   void resolveUrl_absoluteUrl_passthrough() {
     exchange.setBaseUrl("http://localhost:18080");
     assertEquals("http://x/y", exchange.resolveUrl("http://x/y"));
@@ -83,28 +83,30 @@ class HttpExchangeTest {
   }
 
   @Test
-  @DisplayName("resolveUrl：相对路径拼到 baseUrl 之后（base 无尾斜杠 + path 头部斜杠）")
+  @DisplayName(
+      "resolveUrl: relative path is appended after baseUrl (base without trailing slash + path with leading slash)")
   void resolveUrl_relativePath_concatenates() {
     exchange.setBaseUrl("http://localhost:18080");
     assertEquals("http://localhost:18080/api/slots", exchange.resolveUrl("/api/slots"));
   }
 
   @Test
-  @DisplayName("resolveUrl：base 尾斜杠 + path 头斜杠 → 去重双斜杠")
+  @DisplayName("resolveUrl: base trailing slash + path leading slash -> dedup the double slash")
   void resolveUrl_baseTrailingSlash_dedupSlash() {
     exchange.setBaseUrl("http://localhost:18080/");
     assertEquals("http://localhost:18080/api/slots", exchange.resolveUrl("/api/slots"));
   }
 
   @Test
-  @DisplayName("resolveUrl：base 无尾斜杠 + path 无头斜杠 → 中间补斜杠")
+  @DisplayName(
+      "resolveUrl: base without trailing slash + path without leading slash -> insert a slash in between")
   void resolveUrl_pathNoLeadingSlash_insertSlash() {
     exchange.setBaseUrl("http://localhost:18080");
     assertEquals("http://localhost:18080/api/slots", exchange.resolveUrl("api/slots"));
   }
 
   @Test
-  @DisplayName("resolveUrl：相对路径 + 空 baseUrl → fail-fast 抛 BadRequestException")
+  @DisplayName("resolveUrl: relative path + blank baseUrl -> fail-fast throws BadRequestException")
   void resolveUrl_relativePathBlankBase_throws() {
     exchange.setBaseUrl(null);
     assertThrows(BadRequestException.class, () -> exchange.resolveUrl("/api/slots"));
@@ -113,7 +115,7 @@ class HttpExchangeTest {
   }
 
   @Test
-  @DisplayName("resolveUrl：空 url → fail-fast 抛 BadRequestException")
+  @DisplayName("resolveUrl: blank url -> fail-fast throws BadRequestException")
   void resolveUrl_blankUrl_throws() {
     assertThrows(BadRequestException.class, () -> exchange.resolveUrl(""));
     assertThrows(BadRequestException.class, () -> exchange.resolveUrl(null));

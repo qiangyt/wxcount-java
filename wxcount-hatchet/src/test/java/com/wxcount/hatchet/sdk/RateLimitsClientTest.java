@@ -24,11 +24,11 @@ class RateLimitsClientTest {
   }
 
   @Nested
-  @DisplayName("upsert - 创建或更新限流规则")
+  @DisplayName("upsert - create or update a rate limit rule")
   class UpsertTest {
 
     @Test
-    @DisplayName("应返回创建的限流规则")
+    @DisplayName("should return the created rate limit rule")
     void shouldReturnCreatedRateLimit() throws Exception {
 
       httpClient.setResponse(200, "{\"key\":\"workflow:wf-001\",\"limit\":10,\"duration\":60}");
@@ -43,7 +43,7 @@ class RateLimitsClientTest {
     }
 
     @Test
-    @DisplayName("更新已有 key 应成功")
+    @DisplayName("updating an existing key should succeed")
     void shouldUpdateExistingKey() throws Exception {
 
       httpClient.setResponse(200, "{\"key\":\"step:step-001\",\"limit\":5,\"duration\":30}");
@@ -60,7 +60,7 @@ class RateLimitsClientTest {
     }
 
     @Test
-    @DisplayName("HTTP 4xx 应抛 HatchetRpcException")
+    @DisplayName("HTTP 4xx should throw HatchetRpcException")
     void http4xx_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(400, "{\"error\":\"invalid limit value\"}");
@@ -73,11 +73,11 @@ class RateLimitsClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出所有限流规则")
+  @DisplayName("list - list all rate limit rules")
   class ListTest {
 
     @Test
-    @DisplayName("应返回限流规则列表")
+    @DisplayName("should return the rate limit rule list")
     void shouldReturnRateLimitList() throws Exception {
 
       httpClient.setResponse(
@@ -92,7 +92,7 @@ class RateLimitsClientTest {
     }
 
     @Test
-    @DisplayName("应按 workflow ID 过滤")
+    @DisplayName("should filter by workflow ID")
     void shouldFilterByWorkflowId() throws Exception {
 
       httpClient.setResponse(
@@ -106,7 +106,7 @@ class RateLimitsClientTest {
     }
 
     @Test
-    @DisplayName("空列表应返回空集合")
+    @DisplayName("empty list should return an empty collection")
     void emptyList_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(
@@ -119,11 +119,11 @@ class RateLimitsClientTest {
   }
 
   @Nested
-  @DisplayName("Upsert/List 流程 - 端到端测试")
+  @DisplayName("Upsert/List flow - end-to-end test")
   class UpsertListFlowTest {
 
     @Test
-    @DisplayName("完整流程：upsert → list → upsert(update) → list")
+    @DisplayName("full flow: upsert -> list -> upsert(update) -> list")
     void fullUpsertListFlow_shouldWorkCorrectly() throws Exception {
 
       httpClient.setResponse(200, "{\"key\":\"workflow:wf-e2e\",\"limit\":10,\"duration\":60}");

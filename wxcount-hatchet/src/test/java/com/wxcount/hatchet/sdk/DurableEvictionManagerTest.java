@@ -62,11 +62,12 @@ class DurableEvictionManagerTest {
   }
 
   @Nested
-  @DisplayName("tick()：单轮驱逐循环")
+  @DisplayName("tick(): single eviction loop")
   class TickGroup {
 
     @Test
-    @DisplayName("spec: waiting 超 TTL → tick() 发 SendEvictionRequest + cancelLocal + cache 移除")
+    @DisplayName(
+        "spec: waiting exceeds TTL -> tick() sends SendEvictionRequest + cancelLocal + cache removal")
     void tick_ttlExpired_evictsRun() {
       List<String> evictedKeys = new ArrayList<>();
       List<String> cancelledKeys = new ArrayList<>();
@@ -88,7 +89,7 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("tick() 无候选 → requestEvict/cancelLocal 不调用")
+    @DisplayName("tick() with no candidate -> requestEvict/cancelLocal not called")
     void tick_noCandidate_doesNothing() {
       AtomicInteger evictCount = new AtomicInteger();
       AtomicInteger cancelCount = new AtomicInteger();
@@ -107,7 +108,7 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("tick() cache 为空 → requestEvict/cancelLocal 不调用")
+    @DisplayName("tick() with empty cache -> requestEvict/cancelLocal not called")
     void tick_emptyCache_doesNothing() {
       AtomicInteger evictCount = new AtomicInteger();
       AtomicInteger cancelCount = new AtomicInteger();
@@ -122,7 +123,8 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("tick() 失败候选停止循环：成功前缀驱逐，失败 key 保留 + 重选 guard 命中即停（对齐 Go）")
+    @DisplayName(
+        "tick() stops loop on failed candidate: successful prefix evicted, failed key kept + re-selection guard stops immediately (aligned with Go)")
     void tick_failedCandidateStopsLoop_successfulPrefixEvicted() {
       List<String> evictedKeys = new ArrayList<>();
       List<String> cancelledKeys = new ArrayList<>();
@@ -161,7 +163,8 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("tick() 多候选 → 逐个驱逐直到无候选（evicted 防死循环）")
+    @DisplayName(
+        "tick() with multiple candidates -> evict one by one until none left (evicted set prevents infinite loop)")
     void tick_multipleCandidates_evictsAllOnce() {
       Set<String> evictedKeys = new LinkedHashSet<>();
       Set<String> cancelledKeys = new LinkedHashSet<>();
@@ -185,11 +188,11 @@ class DurableEvictionManagerTest {
   }
 
   @Nested
-  @DisplayName("handleServerEviction：服务端推送驱逐")
+  @DisplayName("handleServerEviction: server-pushed eviction")
   class HandleServerEvictionGroup {
 
     @Test
-    @DisplayName("spec: 服务端推送 → cancelLocal 调用 + cache 移除")
+    @DisplayName("spec: server push -> cancelLocal called + cache removal")
     void handleServerEviction_matchingInvocationCount_evictsRun() {
       List<String> cancelledKeys = new ArrayList<>();
       CancelLocalRun cancelLocal = key -> cancelledKeys.add(key);
@@ -209,7 +212,7 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("invocationCount 不匹配（stale）→ no-op")
+    @DisplayName("invocationCount mismatch (stale) -> no-op")
     void handleServerEviction_staleInvocationCount_doesNothing() {
       AtomicInteger cancelCount = new AtomicInteger();
       CancelLocalRun cancelLocal = key -> cancelCount.incrementAndGet();
@@ -226,7 +229,7 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("未知 durableTaskExternalId → no-op")
+    @DisplayName("unknown durableTaskExternalId -> no-op")
     void handleServerEviction_unknownDurableTaskExternalId_doesNothing() {
       AtomicInteger cancelCount = new AtomicInteger();
       CancelLocalRun cancelLocal = key -> cancelCount.incrementAndGet();
@@ -243,11 +246,11 @@ class DurableEvictionManagerTest {
   }
 
   @Nested
-  @DisplayName("生命周期：start/stop（幂等，对齐 Go）")
+  @DisplayName("lifecycle: start/stop (idempotent, aligned with Go)")
   class LifecycleGroup {
 
     @Test
-    @DisplayName("start() 幂等：多次调用无异常")
+    @DisplayName("start() idempotent: multiple calls without exception")
     void start_isIdempotent() {
       CancelLocalRun cancelLocal = key -> {};
       RequestEvict requestEvict = (key, record) -> {};
@@ -263,7 +266,8 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("stop() 幂等：多次调用无异常（含未 start 即 stop）")
+    @DisplayName(
+        "stop() idempotent: multiple calls without exception (including stop before start)")
     void stop_isIdempotent() {
       CancelLocalRun cancelLocal = key -> {};
       RequestEvict requestEvict = (key, record) -> {};
@@ -277,7 +281,7 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("start + stop 后 manager 已停止（再 start 可重启）")
+    @DisplayName("after start + stop the manager is stopped (start again can restart)")
     void startThenStop_managerStopped() {
       CancelLocalRun cancelLocal = key -> {};
       RequestEvict requestEvict = (key, record) -> {};
@@ -306,11 +310,12 @@ class DurableEvictionManagerTest {
   }
 
   @Nested
-  @DisplayName("evictAllWaiting：关闭时驱逐所有 waiting")
+  @DisplayName("evictAllWaiting: evict all waiting on shutdown")
   class EvictAllWaitingGroup {
 
     @Test
-    @DisplayName("evictAllWaiting：多个 waiting → best-effort 发请求 + 驱逐全部，返回驱逐数")
+    @DisplayName(
+        "evictAllWaiting: multiple waiting -> best-effort send requests + evict all, returns evicted count")
     void evictAllWaiting_evictsAllWaitingReturnsCount() {
       List<String> evictedKeys = new ArrayList<>();
       List<String> cancelledKeys = new ArrayList<>();
@@ -342,7 +347,7 @@ class DurableEvictionManagerTest {
 
     @Test
     @DisplayName(
-        "evictAllWaiting：给每个 waiting record 写 WORKER_SHUTDOWN 原因（对齐 Go rec.EvictionReason 设置）")
+        "evictAllWaiting: write WORKER_SHUTDOWN reason to each waiting record (aligned with Go rec.EvictionReason setting)")
     void evictAllWaiting_setsWorkerShutdownReasonOnEachRecord() {
       List<DurableRunRecord> seen = new ArrayList<>();
       CancelLocalRun cancelLocal = key -> {};
@@ -355,16 +360,22 @@ class DurableEvictionManagerTest {
 
       assertThat(seen).hasSize(1);
       String reason = seen.get(0).evictionReason();
-      assertThat(reason).describedAs("shutdown 路径必须给 record 写入原因").isNotEmpty();
       assertThat(reason)
-          .describedAs("原因必须是 WORKER_SHUTDOWN 文案（对齐 Go buildEvictionReason）")
+          .describedAs("shutdown path must write the reason to the record")
+          .isNotEmpty();
+      assertThat(reason)
+          .describedAs(
+              "reason must be the WORKER_SHUTDOWN text (aligned with Go buildEvictionReason)")
           .contains("Worker shutdown");
 
-      assertThat(reason).describedAs("原因应含 waitKind 描述").contains("sleep");
+      assertThat(reason)
+          .describedAs("reason should contain the waitKind description")
+          .contains("sleep");
     }
 
     @Test
-    @DisplayName("evictAllWaiting 先停调度循环（Go m.Stop()）：可重新 start 间接验证")
+    @DisplayName(
+        "evictAllWaiting stops the scheduling loop first (Go m.Stop()): verified indirectly by restart")
     void evictAllWaiting_stopsSchedulerFirst() {
       CancelLocalRun cancelLocal = key -> {};
       RequestEvict requestEvict = (key, record) -> {};
@@ -382,7 +393,7 @@ class DurableEvictionManagerTest {
     }
 
     @Test
-    @DisplayName("evictAllWaiting 无 waiting → 返回 0")
+    @DisplayName("evictAllWaiting with no waiting -> returns 0")
     void evictAllWaiting_noWaiting_returnsZero() {
       AtomicInteger cancelCount = new AtomicInteger();
       AtomicInteger evictCount = new AtomicInteger();
@@ -422,7 +433,7 @@ class DurableEvictionManagerTest {
 
     @Override
     public Clock withZone(java.time.ZoneId zone) {
-      throw new UnsupportedOperationException("MutableFixedClock 不支持 withZone");
+      throw new UnsupportedOperationException("MutableFixedClock does not support withZone");
     }
 
     @Override

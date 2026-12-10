@@ -29,7 +29,7 @@ public class EsClientResolver {
     validateLogical(logicalIndex);
     if (!TenantCodePattern.matchesCode(tenantCode)) {
       throw new BadRequestException(
-          TenantErrorCode.INVALID_CODE_FORMAT, "非法 tenantCode 格式：" + tenantCode);
+          TenantErrorCode.INVALID_CODE_FORMAT, "Invalid tenantCode format: " + tenantCode);
     }
     return "tenant_" + tenantCode + "_" + logicalIndex;
   }
@@ -37,7 +37,7 @@ public class EsClientResolver {
   private static void validateLogical(String logicalIndex) {
     if (!TenantCodePattern.matchesLogicalIndex(logicalIndex)) {
       throw new BadRequestException(
-          TenantErrorCode.INVALID_LOGICAL_INDEX, "非法 logicalIndex 格式：" + logicalIndex);
+          TenantErrorCode.INVALID_LOGICAL_INDEX, "Invalid logicalIndex format: " + logicalIndex);
     }
   }
 }

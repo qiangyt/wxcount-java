@@ -33,7 +33,7 @@ class AbstractEventBroadcasterTest {
 
   @Test
   @DisplayName(
-      "publish：路由租户 channel + 构造 BroadcastEvent（tenantCode + sourceInstanceId + payloadJson）")
+      "publish: route tenant channel + build BroadcastEvent (tenantCode + sourceInstanceId + payloadJson)")
   void publish_tenant_routing_and_event() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     when(router.tenantChannel("config.reload")).thenReturn("t:guolian:events:config.reload");
@@ -54,7 +54,7 @@ class AbstractEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("publishGlobal：路由全局 channel + tenantCode=null")
+  @DisplayName("publishGlobal: route global channel + tenantCode=null")
   void publish_global_routing() {
     when(router.globalChannel("config.global")).thenReturn("events:config.global");
     when(serializer.serializePayload("p")).thenReturn("{}");
@@ -69,7 +69,7 @@ class AbstractEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("publish：null payload → payloadJson=null")
+  @DisplayName("publish: null payload -> payloadJson=null")
   void publish_null_payload() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     when(router.tenantChannel("notify")).thenReturn("t:guolian:events:notify");
@@ -84,7 +84,7 @@ class AbstractEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("subscribe：路由租户 channel + 注册 RawMessageHandler")
+  @DisplayName("subscribe: route tenant channel + register RawMessageHandler")
   void subscribe_tenant_routing() {
     when(router.tenantChannel("topic")).thenReturn("t:guolian:events:topic");
 
@@ -95,7 +95,8 @@ class AbstractEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("source 过滤：excludeSelf=true + 本机消息 → listener 不回调 + 不设 TenantContext")
+  @DisplayName(
+      "source filter: excludeSelf=true + own message -> listener not called back + TenantContext not set")
   void source_filter_excludes_own() {
     when(serializer.deserialize("json"))
         .thenReturn(new BroadcastEvent("t", "{}", "guolian", "inst-1", 0L));
@@ -109,7 +110,7 @@ class AbstractEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("租户级广播：listener 前 setCurrentTenantCode + 后 clear")
+  @DisplayName("tenant-level broadcast: setCurrentTenantCode before listener + clear after")
   void tenant_level_restores_context() {
     when(serializer.deserialize("json"))
         .thenReturn(new BroadcastEvent("t", "{}", "guolian", "inst-other", 0L));
@@ -124,7 +125,7 @@ class AbstractEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("全局广播：tenantCode=null → 不设 TenantContext + listener 回调")
+  @DisplayName("global broadcast: tenantCode=null -> TenantContext not set + listener called back")
   void global_broadcast_no_tenant_context() {
     when(serializer.deserialize("json"))
         .thenReturn(new BroadcastEvent("t", "{}", null, "inst-other", 0L));

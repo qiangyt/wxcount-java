@@ -24,11 +24,11 @@ class SchedulesClientTest {
   }
 
   @Nested
-  @DisplayName("create - 创建 schedule 触发器")
+  @DisplayName("create - create schedule trigger")
   class CreateTest {
 
     @Test
-    @DisplayName("应返回创建的 schedule 对象")
+    @DisplayName("should return the created schedule object")
     void shouldReturnCreatedSchedule() throws Exception {
 
       httpClient.setResponse(
@@ -46,7 +46,7 @@ class SchedulesClientTest {
     }
 
     @Test
-    @DisplayName("HTTP 5xx 应抛 HatchetRpcException")
+    @DisplayName("HTTP 5xx should throw HatchetRpcException")
     void http5xx_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(500, "{\"error\":\"internal server error\"}");
@@ -59,11 +59,11 @@ class SchedulesClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出所有 schedule 触发器")
+  @DisplayName("list - list all schedule triggers")
   class ListTest {
 
     @Test
-    @DisplayName("应返回 schedule 列表")
+    @DisplayName("should return the schedule list")
     void shouldReturnScheduleList() throws Exception {
 
       httpClient.setResponse(
@@ -78,7 +78,7 @@ class SchedulesClientTest {
     }
 
     @Test
-    @DisplayName("应按 workflow ID 过滤")
+    @DisplayName("should filter by workflow ID")
     void shouldFilterByWorkflowId() throws Exception {
 
       httpClient.setResponse(
@@ -93,11 +93,11 @@ class SchedulesClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取单个 schedule 触发器")
+  @DisplayName("get - get a single schedule trigger")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 schedule 详情")
+    @DisplayName("should return the schedule details for the given ID")
     void shouldReturnScheduleDetails() throws Exception {
 
       httpClient.setResponse(
@@ -112,7 +112,7 @@ class SchedulesClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"schedule not found\"}");
@@ -124,11 +124,11 @@ class SchedulesClientTest {
   }
 
   @Nested
-  @DisplayName("delete - 删除 schedule 触发器")
+  @DisplayName("delete - delete schedule trigger")
   class DeleteTest {
 
     @Test
-    @DisplayName("应成功删除 schedule")
+    @DisplayName("should successfully delete the schedule")
     void shouldDeleteSchedule() throws Exception {
 
       httpClient.setResponse(200, "{\"success\":true}");
@@ -139,7 +139,7 @@ class SchedulesClientTest {
     }
 
     @Test
-    @DisplayName("删除后 list 不再包含该 schedule")
+    @DisplayName("list after delete should no longer contain that schedule")
     void afterDelete_listShouldNotContain() throws Exception {
 
       httpClient.setResponse(200, "{\"success\":true}");
@@ -153,11 +153,11 @@ class SchedulesClientTest {
   }
 
   @Nested
-  @DisplayName("CRUD 流程 - 端到端测试")
+  @DisplayName("CRUD flow - end-to-end test")
   class CrudFlowTest {
 
     @Test
-    @DisplayName("完整 CRUD 流程：create → list → get → delete")
+    @DisplayName("full CRUD flow: create -> list -> get -> delete")
     void fullCrudFlow_shouldWorkCorrectly() throws Exception {
 
       httpClient.setResponse(

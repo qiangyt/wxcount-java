@@ -23,11 +23,11 @@ class MetricsClientTest {
   }
 
   @Nested
-  @DisplayName("getWorkflowMetrics - 获取 workflow 指标")
+  @DisplayName("getWorkflowMetrics - get workflow metrics")
   class GetWorkflowMetricsTest {
 
     @Test
-    @DisplayName("应返回指定 workflow 的 metrics")
+    @DisplayName("should return the metrics for the given workflow")
     void shouldReturnWorkflowMetrics() throws Exception {
 
       httpClient.setResponse(
@@ -46,7 +46,7 @@ class MetricsClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 workflow ID 应抛异常")
+    @DisplayName("non-existent workflow ID should throw an exception")
     void nonExistentWorkflowId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"workflow not found\"}");
@@ -58,11 +58,11 @@ class MetricsClientTest {
   }
 
   @Nested
-  @DisplayName("getQueueMetrics - 获取 queue 指标")
+  @DisplayName("getQueueMetrics - get queue metrics")
   class GetQueueMetricsTest {
 
     @Test
-    @DisplayName("应返回指定 queue 的 metrics")
+    @DisplayName("should return the metrics for the given queue")
     void shouldReturnQueueMetrics() throws Exception {
 
       httpClient.setResponse(
@@ -80,7 +80,7 @@ class MetricsClientTest {
     }
 
     @Test
-    @DisplayName("空 queue 应返回零值 metrics")
+    @DisplayName("empty queue should return zero-valued metrics")
     void emptyQueue_shouldReturnZeroMetrics() throws Exception {
 
       httpClient.setResponse(
@@ -95,7 +95,7 @@ class MetricsClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 queue name 应抛异常")
+    @DisplayName("non-existent queue name should throw an exception")
     void nonExistentQueueName_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"queue not found\"}");

@@ -65,7 +65,7 @@ class HatchetWorkerBootstrapShouldNotRetryTest {
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
   void stepAction_whenStepThrowsPermanent_shouldReportShouldNotRetryTrue() throws Exception {
     ThrowingStepWorkflow bean = new ThrowingStepWorkflow();
-    bean.setFailure(new EasyDocPermanentException("easydoc 401 api-key 失效"));
+    bean.setFailure(new EasyDocPermanentException("easydoc 401 api-key invalid"));
 
     bootstrap.registerWorkflow(bean);
     bootstrap.register("test-worker", List.of(ThrowingStepWorkflow.ACTION_ID), List.of());
@@ -87,7 +87,7 @@ class HatchetWorkerBootstrapShouldNotRetryTest {
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
   void stepAction_whenStepThrowsTransient_shouldReportShouldNotRetryFalse() throws Exception {
     ThrowingStepWorkflow bean = new ThrowingStepWorkflow();
-    bean.setFailure(new IllegalStateException("瞬时可重试"));
+    bean.setFailure(new IllegalStateException("transient, retryable"));
 
     bootstrap.registerWorkflow(bean);
     bootstrap.register("test-worker", List.of(ThrowingStepWorkflow.ACTION_ID), List.of());
@@ -110,7 +110,8 @@ class HatchetWorkerBootstrapShouldNotRetryTest {
   void durableAction_whenTaskThrowsWrappedPermanent_shouldReportShouldNotRetryTrue()
       throws Exception {
     ThrowingDurableWorkflow bean = new ThrowingDurableWorkflow();
-    bean.setFailure(new RuntimeException("外层包装", new EasyDocPermanentException("文件损坏")));
+    bean.setFailure(
+        new RuntimeException("outer wrapper", new EasyDocPermanentException("file corrupted")));
 
     bootstrap.registerWorkflow(bean);
     bootstrap.register(
@@ -133,7 +134,7 @@ class HatchetWorkerBootstrapShouldNotRetryTest {
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
   void durableAction_whenTaskThrowsTransient_shouldReportShouldNotRetryFalse() throws Exception {
     ThrowingDurableWorkflow bean = new ThrowingDurableWorkflow();
-    bean.setFailure(new RuntimeException("easydoc 429 限流"));
+    bean.setFailure(new RuntimeException("easydoc 429 rate limited"));
 
     bootstrap.registerWorkflow(bean);
     bootstrap.register(
@@ -161,7 +162,7 @@ class HatchetWorkerBootstrapShouldNotRetryTest {
   @Test
   void isPermanentFailure_wrappedOnce_returnsTrue() {
     RuntimeException wrapped =
-        new RuntimeException("layer-1", new EasyDocPermanentException("400 不支持格式"));
+        new RuntimeException("layer-1", new EasyDocPermanentException("400 unsupported format"));
     assertThat(HatchetWorkerBootstrap.isPermanentFailure(wrapped)).isTrue();
   }
 
@@ -169,19 +170,21 @@ class HatchetWorkerBootstrapShouldNotRetryTest {
   void isPermanentFailure_wrappedTwice_returnsTrue() {
     RuntimeException wrapped =
         new RuntimeException(
-            "layer-1", new IllegalStateException("layer-2", new EasyDocPermanentException("损坏")));
+            "layer-1",
+            new IllegalStateException("layer-2", new EasyDocPermanentException("corrupted")));
     assertThat(HatchetWorkerBootstrap.isPermanentFailure(wrapped)).isTrue();
   }
 
   @Test
   void isPermanentFailure_plainRuntimeException_returnsFalse() {
-    RuntimeException plain = new RuntimeException("瞬时", new IllegalArgumentException("参数"));
+    RuntimeException plain =
+        new RuntimeException("transient", new IllegalArgumentException("argument"));
     assertThat(HatchetWorkerBootstrap.isPermanentFailure(plain)).isFalse();
   }
 
   @Test
   void isPermanentFailure_noCause_returnsFalse() {
-    assertThat(HatchetWorkerBootstrap.isPermanentFailure(new RuntimeException("无 cause")))
+    assertThat(HatchetWorkerBootstrap.isPermanentFailure(new RuntimeException("no cause")))
         .isFalse();
   }
 

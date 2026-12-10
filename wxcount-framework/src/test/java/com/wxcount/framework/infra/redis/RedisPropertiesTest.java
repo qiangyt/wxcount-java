@@ -9,14 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class RedisPropertiesTest {
 
   @Test
-  @DisplayName("默认 asyncTimeout 为 5s")
+  @DisplayName("default asyncTimeout is 5s")
   void defaultAsyncTimeout() {
     var props = new RedisProperties();
     assertEquals(Duration.ofSeconds(5), props.getAsyncTimeout());
   }
 
   @Test
-  @DisplayName("自定义 asyncTimeout")
+  @DisplayName("custom asyncTimeout")
   void customAsyncTimeout() {
     var props = new RedisProperties();
     props.setAsyncTimeout(Duration.ofSeconds(10));

@@ -8,55 +8,55 @@ import org.junit.jupiter.params.provider.EnumSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("SystemErrorCode 横切种子码")
+@DisplayName("SystemErrorCode cross-cutting seed codes")
 class SystemErrorCodeTest {
 
   @Test
-  @DisplayName("values 数量为 11")
+  @DisplayName("values count is 11")
   void values_countIs11() {
     assertEquals(11, SystemErrorCode.values().length);
   }
 
-  @ParameterizedTest(name = "{0} code 以 SYS- 开头")
-  @DisplayName("code 以 SYS- 前缀开头")
+  @ParameterizedTest(name = "{0} code starts with SYS-")
+  @DisplayName("code starts with the SYS- prefix")
   @EnumSource(SystemErrorCode.class)
   void code_startsWithSysPrefix(SystemErrorCode ec) {
     assertTrue(ec.code().startsWith("SYS-"));
   }
 
-  @ParameterizedTest(name = "{0} httpStatus 在有效范围")
-  @DisplayName("httpStatus 均为有效值")
+  @ParameterizedTest(name = "{0} httpStatus is in the valid range")
+  @DisplayName("httpStatus values are all valid")
   @EnumSource(SystemErrorCode.class)
   void httpStatus_isValidRange(SystemErrorCode ec) {
     assertTrue(ec.httpStatus() >= 400 && ec.httpStatus() <= 599);
   }
 
   @ParameterizedTest(name = "{0} isValid == true")
-  @DisplayName("所有码格式合法")
+  @DisplayName("all code formats are valid")
   @EnumSource(SystemErrorCode.class)
   void isValid_allTrue(SystemErrorCode ec) {
     assertTrue(ec.isValid());
   }
 
   @ParameterizedTest(name = "{0}")
-  @DisplayName("每个枚举值都能正常调用 messageKey()")
+  @DisplayName("messageKey() can be called on every enum value")
   @EnumSource(SystemErrorCode.class)
   void messageKey_returnsNonNull(SystemErrorCode ec) {
     assertTrue(ec.messageKey() != null && !ec.messageKey().isEmpty());
   }
 
   @ParameterizedTest(name = "{0}")
-  @DisplayName("每个枚举值都能正常调用 modulePrefix()")
+  @DisplayName("modulePrefix() can be called on every enum value")
   @EnumSource(SystemErrorCode.class)
   void modulePrefix_returnsSys(SystemErrorCode ec) {
     assertEquals("SYS", ec.modulePrefix());
   }
 
   @Test
-  @DisplayName("所有 SYS 码注册到 ErrorCodeRegistry")
+  @DisplayName("all SYS codes are registered in ErrorCodeRegistry")
   void allSysCodes_registeredInRegistry() {
     for (SystemErrorCode ec : SystemErrorCode.values()) {
-      assertTrue(ErrorCodeRegistry.isRegistered(ec.code()), () -> ec.code() + " 未注册");
+      assertTrue(ErrorCodeRegistry.isRegistered(ec.code()), () -> ec.code() + " is not registered");
     }
   }
 }

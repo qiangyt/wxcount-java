@@ -10,7 +10,7 @@ import org.springframework.boot.health.contributor.Status;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("AbstractHealthProbeIndicator 多探活基类")
+@DisplayName("AbstractHealthProbeIndicator multi-probe base class")
 class AbstractHealthProbeIndicatorTest {
 
   static class StubIndicator extends AbstractHealthProbeIndicator {
@@ -36,7 +36,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("全部探活成功返回 UP，details 含每个探活名→OK")
+  @DisplayName("all probes succeed -> UP, details contain each probe name -> OK")
   void allProbesSucceed_returnsUp() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     indicator.add("a", () -> null);
@@ -51,7 +51,8 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("任一探活抛异常返回 DOWN，异常子项含 message，其他子项仍 OK")
+  @DisplayName(
+      "any probe throws -> DOWN, the failing sub-item contains message, other sub-items still OK")
   void oneProbeThrows_returnsDownWithErrorDetail() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     indicator.add("a", () -> null);
@@ -69,7 +70,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("探活超时返回 DOWN，对应子项含 timeout")
+  @DisplayName("probe timeout -> DOWN, the corresponding sub-item contains timeout")
   void probeTimeout_returnsDownWithTimeoutDetail() {
     StubIndicator indicator = new StubIndicator(Duration.ofMillis(50));
     indicator.add(
@@ -86,7 +87,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("preCheck 返回非 null 时直接短路，不执行任何探活")
+  @DisplayName("preCheck returns non-null -> short-circuits directly, no probe executed")
   void preCheckShortCircuits_returnsEarlyExit() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     indicator.add(
@@ -103,7 +104,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("多探活注册顺序 = details 中出现顺序")
+  @DisplayName("multi-probe registration order = order of appearance in details")
   void registrationOrderPreservedInDetails() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     indicator.add("first", () -> null);
@@ -116,7 +117,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("健康检查实现 HealthIndicator 接口")
+  @DisplayName("health check implements HealthIndicator interface")
   void implementsHealthIndicator() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
 
@@ -124,7 +125,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("探活 message 为 null 时子项回落到异常类名")
+  @DisplayName("probe message null -> sub-item falls back to exception class name")
   void nullMessage_fallsBackToClassName() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     indicator.add(
@@ -140,7 +141,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("withErrorKey 把 DOWN 的探活名 key 搬到 error，UP 原样返回")
+  @DisplayName("withErrorKey moves the DOWN probe-name key to error, UP returned as-is")
   void withErrorKey_remapsDownDetail() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     indicator.add(
@@ -158,7 +159,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("withErrorKey 对 UP 状态原样返回（无 error key）")
+  @DisplayName("withErrorKey returns UP status as-is (no error key)")
   void withErrorKey_upReturnedAsIs() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
     Health up = Health.up().withDetail("probe", AbstractHealthProbeIndicator.OK).build();
@@ -170,7 +171,7 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("零探活时返回 UP 且 details 为空")
+  @DisplayName("zero probes -> UP and details empty")
   void noProbes_returnsUpWithEmptyDetails() {
     StubIndicator indicator = new StubIndicator(Duration.ofSeconds(1));
 
@@ -181,13 +182,14 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("基类提供 OK 常量")
+  @DisplayName("base class provides OK constant")
   void okConstantExists() {
     assertThat(AbstractHealthProbeIndicator.OK).isEqualTo("OK");
   }
 
   @Test
-  @DisplayName("多探活并发等待：总耗时 ≈ 最慢单探活（max）而非串行累加（sum）")
+  @DisplayName(
+      "multi-probe concurrent wait: total time ~ slowest single probe (max) not serial accumulation (sum)")
   void parallelProbes_totalTimeIsMaxNotSum() {
 
     StubIndicator indicator = new StubIndicator(Duration.ofMillis(600));
@@ -213,7 +215,8 @@ class AbstractHealthProbeIndicatorTest {
   }
 
   @Test
-  @DisplayName("多探活并发等待超时：窗口结束统一收尾，未完成探活标 timeout，总耗时 ≈ timeout 而非 N×timeout")
+  @DisplayName(
+      "multi-probe concurrent wait timeout: unified teardown at window end, unfinished probes marked timeout, total time ~ timeout not N*timeout")
   void parallelProbesTimeout_totalTimeIsTimeoutNotNTimes() {
 
     StubIndicator indicator = new StubIndicator(Duration.ofMillis(300));

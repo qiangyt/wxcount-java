@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-@DisplayName("EasyDocParser D9 后处理")
+@DisplayName("EasyDocParser D9 post-processing")
 class EasyDocParserD9Test {
 
   private static JsonNode sampleResults;
@@ -30,7 +30,7 @@ class EasyDocParserD9Test {
     if (sampleResults == null) {
       try (InputStream in =
           EasyDocParserD9Test.class.getResourceAsStream("/parse/easydoc-sample-output.json")) {
-        assertNotNull(in, "测试 fixture 应在 classpath");
+        assertNotNull(in, "test fixture should be on the classpath");
         sampleResults =
             JacksonHelper.readTree(new String(in.readAllBytes(), StandardCharsets.UTF_8))
                 .path("data")
@@ -45,21 +45,26 @@ class EasyDocParserD9Test {
   }
 
   @Test
-  @DisplayName("真实样本：根 Title node（id=1）pathContext 由空串注入为 \"env_cookbook\"，path 开头插根条目")
+  @DisplayName(
+      "real sample: root Title node (id=1) pathContext injected from empty string to \"env_cookbook\", root entry inserted at path head")
   void realSample_rootPathContextInjected() throws Exception {
     ParseIR ir =
         parser.parse(new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf");
 
     Node root = nodeById(ir, 1);
 
-    assertEquals("env_cookbook", root.pathInfo().pathContext(), "根 node pathContext 应注入文档名");
+    assertEquals(
+        "env_cookbook",
+        root.pathInfo().pathContext(),
+        "root node pathContext should be injected with the document name");
 
     assertEquals(1, root.pathInfo().path().size());
     assertEquals(new PathEntry(-1, "Title", "env_cookbook"), root.pathInfo().path().get(0));
   }
 
   @Test
-  @DisplayName("真实样本：嵌套 node（id=4）path 开头插根条目，pathContext 前缀加文档名")
+  @DisplayName(
+      "real sample: nested node (id=4) gets root entry inserted at path head, pathContext prefixed with document name")
   void realSample_nestedNodePathPrefixed() throws Exception {
     ParseIR ir =
         parser.parse(new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf");
@@ -67,32 +72,41 @@ class EasyDocParserD9Test {
     Node nested = nodeById(ir, 4);
 
     List<PathEntry> path = nested.pathInfo().path();
-    assertEquals(2, path.size(), "注入后 path 应含根条目 + 原父链");
-    assertEquals(new PathEntry(-1, "Title", "env_cookbook"), path.get(0), "path[0] 应为文档根");
-    assertEquals(new PathEntry(2, "Title", "部署拓扑"), path.get(1), "path[1] 应为原父 Title");
+    assertEquals(
+        2, path.size(), "after injection path should contain root entry + original parent chain");
+    assertEquals(
+        new PathEntry(-1, "Title", "env_cookbook"),
+        path.get(0),
+        "path[0] should be the document root");
+    assertEquals(
+        new PathEntry(2, "Title", "部署拓扑"),
+        path.get(1),
+        "path[1] should be the original parent Title");
 
     assertEquals("env_cookbook//部署拓扑", nested.pathInfo().pathContext());
   }
 
   @Test
-  @DisplayName("真实样本：所有保留 node 的 path[0] 都是文档根条目")
+  @DisplayName("real sample: path[0] of every retained node is the document root entry")
   void realSample_allNodesHaveRootEntry() throws Exception {
     ParseIR ir =
         parser.parse(new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf");
 
-    assertEquals(101, ir.nodes().size(), "真实样本无 Header/Footer，不过滤");
+    assertEquals(101, ir.nodes().size(), "real sample has no Header/Footer, nothing filtered");
     for (Node n : ir.nodes()) {
-      assertNotNull(n.pathInfo(), "id=" + n.id() + " pathInfo 不应为 null");
-      assertFalse(n.pathInfo().path().isEmpty(), "id=" + n.id() + " path 应含根条目");
+      assertNotNull(n.pathInfo(), "id=" + n.id() + " pathInfo should not be null");
+      assertFalse(
+          n.pathInfo().path().isEmpty(), "id=" + n.id() + " path should contain the root entry");
       assertEquals(
           new PathEntry(-1, "Title", "env_cookbook"),
           n.pathInfo().path().get(0),
-          "id=" + n.id() + " path[0] 应为文档根条目");
+          "id=" + n.id() + " path[0] should be the document root entry");
     }
   }
 
   @Test
-  @DisplayName("构造样本：Header/Footer node 被过滤，保留 node 正常注入根标题")
+  @DisplayName(
+      "constructed sample: Header/Footer nodes filtered out, retained node gets root title injected normally")
   void constructed_headerFooterFiltered() throws Exception {
     String json =
         "{\"file_name\":\"doc.pdf\",\"markdown\":\"# d\",\"nodes\":["
@@ -111,7 +125,7 @@ class EasyDocParserD9Test {
 
     ParseIR ir = p.parse(new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf");
 
-    assertEquals(1, ir.nodes().size(), "Header/Footer 应被过滤");
+    assertEquals(1, ir.nodes().size(), "Header/Footer should be filtered");
     Node kept = ir.nodes().get(0);
     assertEquals(BlockType.TITLE, kept.blockType());
     assertEquals(2, kept.id());
@@ -126,7 +140,7 @@ class EasyDocParserD9Test {
         return n;
       }
     }
-    throw new IllegalStateException("ParseIR 中找不到 id=" + id + " 的 node");
+    throw new IllegalStateException("node with id=" + id + " not found in ParseIR");
   }
 
   static final class SuccessFakeClient extends EasyDocParserTest.FakeEasyDocClient {

@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("BaseException 抽象根")
+@DisplayName("BaseException abstract root")
 class BaseExceptionTest {
 
   private ErrorCode testCode;
@@ -83,57 +83,57 @@ class BaseExceptionTest {
   }
 
   @Test
-  @DisplayName("getErrorCode 返回注入的 ErrorCode 实例")
+  @DisplayName("getErrorCode returns the injected ErrorCode instance")
   void getErrorCode_returnsInjectedCode() {
     StubException ex = new StubException(testCode);
     assertSame(testCode, ex.getErrorCode());
   }
 
   @Test
-  @DisplayName("getCode 委托给 errorCode.code()")
+  @DisplayName("getCode delegates to errorCode.code()")
   void getCode_delegatesToErrorCode() {
     StubException ex = new StubException(testCode);
     assertEquals("TST-0001", ex.getCode());
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托给 errorCode.httpStatus()")
+  @DisplayName("getHttpStatus delegates to errorCode.httpStatus()")
   void getHttpStatus_delegatesToErrorCode() {
     StubException ex = new StubException(testCode);
     assertEquals(400, ex.getHttpStatus());
   }
 
   @Test
-  @DisplayName("getMessage 使用 overrideMessage")
+  @DisplayName("getMessage uses overrideMessage")
   void getMessage_usesOverrideMessage() {
-    StubException ex = new StubException(testCode, "自定义消息");
-    assertEquals("自定义消息", ex.getMessage());
+    StubException ex = new StubException(testCode, "custom message");
+    assertEquals("custom message", ex.getMessage());
   }
 
   @Test
-  @DisplayName("getMessage 回落到 errorCode.messageKey()")
+  @DisplayName("getMessage falls back to errorCode.messageKey()")
   void getMessage_fallsBackToErrorCodeMessageKey() {
     StubException ex = new StubException(testCode);
     assertEquals("test.error", ex.getMessage());
   }
 
   @Test
-  @DisplayName("构造器 null errorCode 抛 AssertionError")
+  @DisplayName("constructor with null errorCode throws AssertionError")
   void constructor_nullErrorCode_throws() {
     AssertionError ex = assertThrows(AssertionError.class, () -> new StubException(null));
     assertTrue(ex.getMessage().contains("errorCode"));
   }
 
   @Test
-  @DisplayName("构造器 with cause 传播 cause")
+  @DisplayName("constructor with cause propagates the cause")
   void constructor_withCause_causeIsPropagated() {
-    Throwable cause = new RuntimeException("底层原因");
+    Throwable cause = new RuntimeException("root cause");
     StubException ex = new StubException(testCode, cause);
     assertSame(cause, ex.getCause());
   }
 
   @Test
-  @DisplayName("构造器 with args 返回 args")
+  @DisplayName("constructor with args returns the args")
   void constructor_withArgs_argsIsStored() {
     Object[] args = new Object[] {"arg1", 42};
     StubException ex = new StubException(testCode, args);
@@ -141,7 +141,7 @@ class BaseExceptionTest {
   }
 
   @Test
-  @DisplayName("构造器 with args + overrideMessage 两者都存储")
+  @DisplayName("constructor with args + overrideMessage stores both")
   void constructor_withArgsAndOverrideMessage_bothStored() {
     Object[] args = new Object[] {"arg1"};
     StubException ex = new StubException(testCode, "override", args);
@@ -150,7 +150,7 @@ class BaseExceptionTest {
   }
 
   @Test
-  @DisplayName("构造器 with args + cause 两者都存储")
+  @DisplayName("constructor with args + cause stores both")
   void constructor_withArgsAndCause_bothStored() {
     Object[] args = new Object[] {"arg1"};
     Throwable cause = new RuntimeException("cause");
@@ -160,7 +160,7 @@ class BaseExceptionTest {
   }
 
   @Test
-  @DisplayName("构造器 with overrideMessage + args + cause 全参存储")
+  @DisplayName("constructor with overrideMessage + args + cause stores all")
   void constructor_withOverrideMessageAndArgsAndCause_allStored() {
     Object[] args = new Object[] {"arg1"};
     Throwable cause = new RuntimeException("cause");

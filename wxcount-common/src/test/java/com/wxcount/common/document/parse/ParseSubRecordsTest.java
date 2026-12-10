@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("parse 子记录字段映射（真实 EasyDoc 样本）")
+@DisplayName("parse sub-record field mapping (real EasyDoc sample)")
 class ParseSubRecordsTest {
 
   private static JsonNode nodes;
@@ -27,12 +27,12 @@ class ParseSubRecordsTest {
     String json;
     try (InputStream in =
         ParseSubRecordsTest.class.getResourceAsStream("/parse/easydoc-sample-output.json")) {
-      assertNotNull(in, "测试 fixture 应在 classpath: /parse/easydoc-sample-output.json");
+      assertNotNull(in, "test fixture should be on classpath: /parse/easydoc-sample-output.json");
       json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
     JsonNode root = JacksonHelper.readTree(json);
     nodes = root.path("data").path("results").path(0).path("nodes");
-    assertEquals(101, nodes.size(), "样本应有 101 个 node");
+    assertEquals(101, nodes.size(), "sample should have 101 nodes");
   }
 
   private static JsonNode nodeById(int id) {
@@ -41,12 +41,12 @@ class ParseSubRecordsTest {
         return n;
       }
     }
-    throw new IllegalStateException("样本中找不到 id=" + id + " 的 node");
+    throw new IllegalStateException("node with id=" + id + " not found in sample");
   }
 
   @Test
   @DisplayName(
-      "LayoutBlock: composing_blocks 字段映射（page_number/coordinates/system/layout_width/layout_height）")
+      "LayoutBlock: composing_blocks field mapping (page_number/coordinates/system/layout_width/layout_height)")
   void layoutBlock_mapping() {
 
     JsonNode cb = nodeById(1).path("composing_blocks").path(0);
@@ -65,7 +65,7 @@ class ParseSubRecordsTest {
   }
 
   @Test
-  @DisplayName("PathInfo: 根 node 空 path（path_context=\"\" + path=[]）")
+  @DisplayName("PathInfo: root node empty path (path_context=\"\" + path=[])")
   void pathInfo_rootEmpty() {
     JsonNode pi = nodeById(1).path("path_info");
     PathInfo pathInfo = JacksonHelper.DEFAULT.mapper.treeToValue(pi, PathInfo.class);
@@ -76,7 +76,7 @@ class ParseSubRecordsTest {
   }
 
   @Test
-  @DisplayName("PathInfo + PathEntry: 3 元数组反序列化（[nodeId, type, title]）")
+  @DisplayName("PathInfo + PathEntry: 3-element array deserialization ([nodeId, type, title])")
   void pathEntry_threeElementArray() {
 
     JsonNode pi = nodeById(3).path("path_info");
@@ -92,7 +92,8 @@ class ParseSubRecordsTest {
   }
 
   @Test
-  @DisplayName("PathInfo: 多级层级链（path_context 用 \"//\" 拼接，path 从根到父）")
+  @DisplayName(
+      "PathInfo: multi-level hierarchy chain (path_context joined with \"//\", path from root to parent)")
   void pathInfo_multiLevel() {
 
     JsonNode pi = nodeById(91).path("path_info");
@@ -107,23 +108,24 @@ class ParseSubRecordsTest {
   }
 
   @Test
-  @DisplayName("ImageRef: Figure node image 字段映射（format/url）")
+  @DisplayName("ImageRef: Figure node image field mapping (format/url)")
   void imageRef_mapping() {
 
     JsonNode img = nodeById(3).path("image").path(0);
     ImageRef ref = JacksonHelper.DEFAULT.mapper.treeToValue(img, ImageRef.class);
 
     assertEquals("png", ref.format());
-    assertTrue(ref.url().startsWith("https://oss.easylink-ai.com/"), "image url 应为 https 链接");
-    assertTrue(ref.url().endsWith(".png"), "image url 应以 .png 结尾");
+    assertTrue(
+        ref.url().startsWith("https://oss.easylink-ai.com/"), "image url should be an https link");
+    assertTrue(ref.url().endsWith(".png"), "image url should end with .png");
   }
 
   @Test
-  @DisplayName("PathEntry 序列化回 3 元数组（往返无损）")
+  @DisplayName("PathEntry serializes back to 3-element array (lossless round-trip)")
   void pathEntry_serializeBackToArray() {
     PathEntry entry = new PathEntry(2, "Title", "部署拓扑");
     JsonNode node = JacksonHelper.DEFAULT.mapper.valueToTree(entry);
-    assertTrue(node.isArray(), "PathEntry 应序列化为数组而非对象");
+    assertTrue(node.isArray(), "PathEntry should serialize as an array, not an object");
     assertEquals(3, node.size());
     assertEquals(2, node.path(0).asInt());
     assertEquals("Title", node.path(1).asText());
@@ -131,12 +133,13 @@ class ParseSubRecordsTest {
   }
 
   @Test
-  @DisplayName("非 Figure node 无 image/vlm_understanding 字段（样本中键缺失）")
+  @DisplayName("non-Figure node has no image/vlm_understanding fields (keys missing in sample)")
   void nonFigure_noImage() {
 
     JsonNode table = nodeById(75);
-    assertTrue(table.path("image").isMissingNode(), "Table node 样本里无 image 键");
+    assertTrue(table.path("image").isMissingNode(), "Table node sample has no image key");
     assertTrue(
-        table.path("vlm_understanding").isMissingNode(), "Table node 样本里无 vlm_understanding 键");
+        table.path("vlm_understanding").isMissingNode(),
+        "Table node sample has no vlm_understanding key");
   }
 }

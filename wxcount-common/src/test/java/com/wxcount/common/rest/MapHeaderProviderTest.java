@@ -12,21 +12,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MapHeaderProviderTest {
 
   @Test
-  @DisplayName("headers()：返回注入的 headers（含初始 headers）")
+  @DisplayName("headers(): returns the injected headers (including the initial headers)")
   void headers_returnsInjectedHeaders() {
     HeaderProvider provider = new MapHeaderProvider(Map.of("X-Tenant-Code", "t1"));
     assertEquals("t1", provider.headers().get("X-Tenant-Code"));
   }
 
   @Test
-  @DisplayName("withBearerToken：加 Authorization: Bearer <token>")
+  @DisplayName("withBearerToken: adds Authorization: Bearer <token>")
   void withBearerToken_addsAuthorizationHeader() {
     HeaderProvider provider = new MapHeaderProvider(Map.of()).withBearerToken("abc123");
     assertEquals("Bearer abc123", provider.headers().get("Authorization"));
   }
 
   @Test
-  @DisplayName("withBearerToken：null/blank token 忽略")
+  @DisplayName("withBearerToken: null/blank token is ignored")
   void withBearerToken_nullOrBlankIgnored() {
     HeaderProvider nullToken = new MapHeaderProvider(Map.of()).withBearerToken(null);
     HeaderProvider blankToken = new MapHeaderProvider(Map.of()).withBearerToken("  ");
@@ -35,7 +35,7 @@ class MapHeaderProviderTest {
   }
 
   @Test
-  @DisplayName("withHeader：加自定义 header（null value 忽略）")
+  @DisplayName("withHeader: adds a custom header (null value is ignored)")
   void withHeader_addsCustomHeader() {
     HeaderProvider provider =
         new MapHeaderProvider(Map.of())

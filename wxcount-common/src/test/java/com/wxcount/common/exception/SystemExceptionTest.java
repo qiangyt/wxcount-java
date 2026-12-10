@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("SystemException 系统错误")
+@DisplayName("SystemException system error")
 class SystemExceptionTest {
 
   private com.wxcount.common.error.ErrorCode code;
@@ -51,7 +51,7 @@ class SystemExceptionTest {
   }
 
   @Test
-  @DisplayName("7 个构造器签名可用")
+  @DisplayName("7 constructor signatures are available")
   void sevenConstructors_available() {
     new SystemException(code);
     new SystemException(code, "msg");
@@ -63,7 +63,7 @@ class SystemExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     SystemException ex = new SystemException(code);
     assertEquals(500, ex.getHttpStatus());

@@ -450,7 +450,10 @@ class V1DurableWaitChannelTest {
                       1,
                       List.of(WaitCondition.sleepFor(Duration.ofMinutes(1))));
 
-                  f.completeExceptionally(new AssertionError("waitFor 应阻塞等 ack，不应提前返回 idx=" + idx));
+                  f.completeExceptionally(
+                      new AssertionError(
+                          "waitFor should block waiting for ack, must not return early idx="
+                              + idx));
                 } catch (com.wxcount.hatchet.sdk.HatchetStateException | IllegalStateException e) {
 
                   f.complete(null);
@@ -469,14 +472,17 @@ class V1DurableWaitChannelTest {
       Thread.sleep(10);
     }
     assertThat(fakeServer.waitForRequests.size())
-        .as("100 个并发 waitFor 请求应全部入队，无丢失（证明 stream 未死、未死锁）")
+        .as(
+            "all 100 concurrent waitFor requests should be enqueued, none lost (proves the stream is alive and not deadlocked)")
         .isEqualTo(threads);
 
     waitChannel.stop();
 
     for (Thread vt : virtualThreads) {
       vt.join(5_000);
-      assertThat(vt.isAlive()).as("虚拟线程应在 stop 后 5 秒内退出（未死锁）").isFalse();
+      assertThat(vt.isAlive())
+          .as("virtual thread should exit within 5 seconds after stop (no deadlock)")
+          .isFalse();
     }
     for (CompletableFuture<Void> f : futures) {
       f.get(5, TimeUnit.SECONDS);

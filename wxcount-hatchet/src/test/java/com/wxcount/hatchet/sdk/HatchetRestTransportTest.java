@@ -31,7 +31,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("get 请求应注入 Bearer token")
+  @DisplayName("get request should inject Bearer token")
   void get_shouldInjectBearerToken() throws Exception {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -45,7 +45,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("post 请求应注入 Bearer token")
+  @DisplayName("post request should inject Bearer token")
   void post_shouldInjectBearerToken() throws Exception {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -58,7 +58,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("404 响应应抛 HatchetRpcException 含状态码和错误信息")
+  @DisplayName("404 response should throw HatchetRpcException with status code and error message")
   void get_404_shouldThrowHatchetRpcExceptionWithStatusAndMessage() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -71,7 +71,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("400 响应应抛 HatchetRpcException 含状态码和错误信息")
+  @DisplayName("400 response should throw HatchetRpcException with status code and error message")
   void get_400_shouldThrowHatchetRpcException() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -84,7 +84,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("401 响应应抛 HatchetRpcException 含状态码和错误信息")
+  @DisplayName("401 response should throw HatchetRpcException with status code and error message")
   void get_401_shouldThrowHatchetRpcException() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -97,7 +97,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("500 响应应抛 HatchetRpcException 含状态码和错误信息")
+  @DisplayName("500 response should throw HatchetRpcException with status code and error message")
   void get_500_shouldThrowHatchetRpcException() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -110,7 +110,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("502 响应应抛 HatchetRpcException 含状态码和错误信息")
+  @DisplayName("502 response should throw HatchetRpcException with status code and error message")
   void get_502_shouldThrowHatchetRpcException() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -123,7 +123,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("503 响应应抛 HatchetRpcException 含状态码和错误信息")
+  @DisplayName("503 response should throw HatchetRpcException with status code and error message")
   void get_503_shouldThrowHatchetRpcException() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -136,7 +136,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("IO 异常应抛 HatchetRpcException")
+  @DisplayName("IO error should throw HatchetRpcException")
   void get_ioError_shouldThrowHatchetRpcException() {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -147,7 +147,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("200 响应应返回反序列化对象")
+  @DisplayName("200 response should return the deserialized object")
   void get_200_shouldReturnDeserializedObject() throws Exception {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -161,7 +161,7 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("请求路径应拼接 baseUrl")
+  @DisplayName("request path should be joined with baseUrl")
   void requestPath_shouldCombineBaseUrl() throws Exception {
 
     HatchetRestTransport transport = new HatchetRestTransport(baseUrl, bearerToken, client);
@@ -174,31 +174,31 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("encodeQueryParam - 普通字符串不应改变")
+  @DisplayName("encodeQueryParam - plain string should not change")
   void encodeQueryParam_plainString_shouldNotChange() {
     assertThat(HatchetRestTransport.encodeQueryParam("hello")).isEqualTo("hello");
   }
 
   @Test
-  @DisplayName("encodeQueryParam - 空格应编码为 +")
+  @DisplayName("encodeQueryParam - space should be encoded as +")
   void encodeQueryParam_space_shouldEncodeToPlus() {
     assertThat(HatchetRestTransport.encodeQueryParam("hello world")).isEqualTo("hello+world");
   }
 
   @Test
-  @DisplayName("encodeQueryParam - 中文应编码为 %XX 形式")
+  @DisplayName("encodeQueryParam - Chinese should be encoded to %XX form")
   void encodeQueryParam_chinese_shouldEncodeToPercent() {
     assertThat(HatchetRestTransport.encodeQueryParam("你好")).isEqualTo("%E4%BD%A0%E5%A5%BD");
   }
 
   @Test
-  @DisplayName("encodeQueryParam - 特殊字符应正确编码")
+  @DisplayName("encodeQueryParam - special characters should be encoded correctly")
   void encodeQueryParam_specialChars_shouldEncodeCorrectly() {
     assertThat(HatchetRestTransport.encodeQueryParam("a&b=c")).isEqualTo("a%26b%3Dc");
   }
 
   @Test
-  @DisplayName("encodeQueryParam - null 应返回空字符串")
+  @DisplayName("encodeQueryParam - null should return empty string")
   void encodeQueryParam_null_shouldReturnEmptyString() {
     assertThat(HatchetRestTransport.encodeQueryParam(null)).isEmpty();
   }

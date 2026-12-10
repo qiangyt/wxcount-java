@@ -34,13 +34,13 @@ class UnicastSelectorTest {
   }
 
   @Nested
-  @DisplayName("SoleSelector 测试")
+  @DisplayName("SoleSelector tests")
   class SoleSelectorTest {
 
     private final UnicastSelector selector = new SoleSelector();
 
     @Test
-    @DisplayName("单订阅者返回该订阅者")
+    @DisplayName("A single subscriber returns that subscriber")
     void selectSingleSubscriber() {
       var subs = createSubscriptions(1, 0);
       var def = createDomainEventDef(UnicastStrategy.SOLE);
@@ -51,7 +51,8 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("多订阅者仍返回第一个（校验由 SubscriberRegistry 负责）")
+    @DisplayName(
+        "Multiple subscribers still return the first one (validation is SubscriberRegistry's responsibility)")
     void selectMultipleSubscribersReturnsFirst() {
       var subs = createSubscriptions(3, 0);
       var def = createDomainEventDef(UnicastStrategy.SOLE);
@@ -63,13 +64,13 @@ class UnicastSelectorTest {
   }
 
   @Nested
-  @DisplayName("RoundRobinSelector 测试")
+  @DisplayName("RoundRobinSelector tests")
   class RoundRobinSelectorTest {
 
     private final UnicastSelector selector = new RoundRobinSelector();
 
     @Test
-    @DisplayName("两订阅者交替选择")
+    @DisplayName("Two subscribers are selected alternately")
     void roundRobinTwoSubscribers() {
       var subs = createSubscriptions(2, 0);
       var def = createDomainEventDef(UnicastStrategy.ROUND_ROBIN);
@@ -83,7 +84,7 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("三订阅者轮询顺序确定性")
+    @DisplayName("Three subscribers rotate in a deterministic order")
     void roundRobinThreeSubscribersDeterministic() {
       var subs = createSubscriptions(3, 0);
       var def = createDomainEventDef(UnicastStrategy.ROUND_ROBIN);
@@ -97,7 +98,7 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("单订阅者始终返回该订阅者")
+    @DisplayName("A single subscriber is always returned")
     void roundRobinSingleSubscriber() {
       var subs = createSubscriptions(1, 0);
       var def = createDomainEventDef(UnicastStrategy.ROUND_ROBIN);
@@ -109,13 +110,13 @@ class UnicastSelectorTest {
   }
 
   @Nested
-  @DisplayName("PrioritySelector 测试")
+  @DisplayName("PrioritySelector tests")
   class PrioritySelectorTest {
 
     private final UnicastSelector selector = new PrioritySelector();
 
     @Test
-    @DisplayName("选最高优先级订阅者")
+    @DisplayName("Selects the highest-priority subscriber")
     void selectHighestPriority() {
       var subs = createSubscriptions(3, 0, 1);
       var def = createDomainEventDef(UnicastStrategy.PRIORITY);
@@ -127,7 +128,7 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("负优先级也能正确比较")
+    @DisplayName("Negative priorities are compared correctly")
     void selectWithNegativePriority() {
       var subs =
           List.of(
@@ -142,7 +143,7 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("单订阅者返回该订阅者")
+    @DisplayName("A single subscriber returns that subscriber")
     void selectSingleSubscriber() {
       var subs = createSubscriptions(1, 5);
       var def = createDomainEventDef(UnicastStrategy.PRIORITY);
@@ -154,11 +155,11 @@ class UnicastSelectorTest {
   }
 
   @Nested
-  @DisplayName("边界情况测试")
+  @DisplayName("Edge case tests")
   class EdgeCaseTest {
 
     @Test
-    @DisplayName("空列表抛异常")
+    @DisplayName("An empty list throws an exception")
     void emptyListThrows() {
       var selector = new SoleSelector();
       var def = createDomainEventDef(UnicastStrategy.SOLE);
@@ -167,7 +168,7 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("RoundRobin 空列表抛异常")
+    @DisplayName("RoundRobin with an empty list throws an exception")
     void roundRobinEmptyListThrows() {
       var selector = new RoundRobinSelector();
       var def = createDomainEventDef(UnicastStrategy.ROUND_ROBIN);
@@ -176,7 +177,7 @@ class UnicastSelectorTest {
     }
 
     @Test
-    @DisplayName("Priority 空列表抛异常")
+    @DisplayName("Priority with an empty list throws an exception")
     void priorityEmptyListThrows() {
       var selector = new PrioritySelector();
       var def = createDomainEventDef(UnicastStrategy.PRIORITY);

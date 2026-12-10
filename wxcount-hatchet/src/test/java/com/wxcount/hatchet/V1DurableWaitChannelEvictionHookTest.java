@@ -194,10 +194,10 @@ class V1DurableWaitChannelEvictionHookTest {
 
       DurableWaitEvent evictEvent = hook.awaitServerEvict(2, TimeUnit.SECONDS);
       assertThat(evictEvent.taskId())
-          .as("onServerEvict 应携带 server_evict 推送的 taskId")
+          .as("onServerEvict should carry the taskId pushed by server_evict")
           .isEqualTo(taskId);
       assertThat(evictEvent.invocationCount())
-          .as("onServerEvict 应携带 server_evict 推送的 invocationCount")
+          .as("onServerEvict should carry the invocationCount pushed by server_evict")
           .isEqualTo(invocationCount);
 
       DurableWaitEvent endEvent = hook.awaitEnd(2, TimeUnit.SECONDS);

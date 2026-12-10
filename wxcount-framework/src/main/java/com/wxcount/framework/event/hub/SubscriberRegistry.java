@@ -43,7 +43,7 @@ public class SubscriberRegistry implements SmartInitializingSingleton {
 
   public void scanAndRegister() {
     if (applicationContext == null) {
-      throw new SystemException(SystemErrorCode.ILLEGAL_STATE, "ApplicationContext 未设置");
+      throw new SystemException(SystemErrorCode.ILLEGAL_STATE, "ApplicationContext not set");
     }
 
     String[] beanNames = applicationContext.getBeanDefinitionNames();
@@ -103,7 +103,10 @@ public class SubscriberRegistry implements SmartInitializingSingleton {
     if (parameterTypes.length < 1 || parameterTypes.length > 2) {
       throw new SystemException(
           SystemErrorCode.ILLEGAL_STATE,
-          "@Subscribe handler 必须有 1 或 2 个参数: " + beanClass.getName() + "." + method.getName());
+          "@Subscribe handler must have 1 or 2 parameters: "
+              + beanClass.getName()
+              + "."
+              + method.getName());
     }
     return parameterTypes[0];
   }
@@ -158,7 +161,7 @@ public class SubscriberRegistry implements SmartInitializingSingleton {
 
     if (!noAnnotationEvents.isEmpty()) {
       log.info(
-          "EventHub: 以下事件类型无 @DomainEvent 注解，将按默认语义处理（MULTICAST / IN_PROCESS / SOLE）：{}",
+          "EventHub: the following event types have no @DomainEvent annotation, falling back to default semantics (MULTICAST / IN_PROCESS / SOLE): {}",
           noAnnotationEvents);
     }
   }
@@ -192,7 +195,10 @@ public class SubscriberRegistry implements SmartInitializingSingleton {
       if (subscribers.size() != 1) {
         throw new SystemException(
             SystemErrorCode.ILLEGAL_STATE,
-            "UNICAST SOLE 事件要求恰好一个订阅者，实际: " + subscribers.size() + "，事件类型: " + eventType.getName());
+            "UNICAST SOLE event requires exactly one subscriber, actual: "
+                + subscribers.size()
+                + ", event type: "
+                + eventType.getName());
       }
       return;
     }
@@ -203,7 +209,8 @@ public class SubscriberRegistry implements SmartInitializingSingleton {
         if (!uniquePriorities.add(subscriber.priority())) {
           throw new SystemException(
               SystemErrorCode.ILLEGAL_STATE,
-              "UNICAST PRIORITY 事件存在同优先级订阅者，事件类型: " + eventType.getName());
+              "UNICAST PRIORITY event has subscribers with duplicate priority, event type: "
+                  + eventType.getName());
         }
       }
     }

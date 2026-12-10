@@ -16,7 +16,7 @@ import org.springframework.context.event.EventListener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-@DisplayName("UNICAST 不经 multicaster 派发测试")
+@DisplayName("UNICAST dispatch bypassing the multicaster tests")
 class UnicastDispatchTest {
 
   @DomainEvent(
@@ -41,11 +41,11 @@ class UnicastDispatchTest {
   record TestPriorityEvent(String data) {}
 
   @Nested
-  @DisplayName("UNICAST 不经 Spring multicaster")
+  @DisplayName("UNICAST bypasses the Spring multicaster")
   class UnicastNotViaSpringMulticasterTests {
 
     @Test
-    @DisplayName("UNICAST 事件不应经 Spring publisher 发布")
+    @DisplayName("UNICAST events should not be published via the Spring publisher")
     void unicastEventShouldNotPublishViaSpringPublisher() throws Exception {
 
       var callCount = new AtomicInteger(0);
@@ -99,7 +99,8 @@ class UnicastDispatchTest {
     }
 
     @Test
-    @DisplayName("MULTICAST 事件应经 Spring publisher 发布（对比验证）")
+    @DisplayName(
+        "MULTICAST events should be published via the Spring publisher (comparison verification)")
     void multicastEventShouldPublishViaSpringPublisher() throws Exception {
 
       var callCount = new AtomicInteger(0);
@@ -144,11 +145,11 @@ class UnicastDispatchTest {
   }
 
   @Nested
-  @DisplayName("@EventListener 不应收到 UNICAST 事件")
+  @DisplayName("@EventListener should not receive UNICAST events")
   class EventListenerShouldNotReceiveUnicastTests {
 
     @Test
-    @DisplayName("@EventListener 不应收到 UNICAST 事件")
+    @DisplayName("@EventListener should not receive UNICAST events")
     void eventListenerShouldNotReceiveUnicastEvent() {
 
       var contextRunner =
@@ -182,7 +183,7 @@ class UnicastDispatchTest {
     }
 
     @Test
-    @DisplayName("@EventListener 应收到 MULTICAST 事件（对比验证）")
+    @DisplayName("@EventListener should receive MULTICAST events (comparison verification)")
     void eventListenerShouldReceiveMulticastEvent() {
 
       var contextRunner =
@@ -217,11 +218,11 @@ class UnicastDispatchTest {
   }
 
   @Nested
-  @DisplayName("UnicastSelector 选择一个订阅者调用")
+  @DisplayName("UnicastSelector selects one subscriber to invoke")
   class UnicastSelectorSelectsOneSubscriberTests {
 
     @Test
-    @DisplayName("SOLE 策略应选择唯一订阅者")
+    @DisplayName("The SOLE strategy should select the sole subscriber")
     void soleStrategyShouldSelectSingleSubscriber() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -263,7 +264,7 @@ class UnicastDispatchTest {
     }
 
     @Test
-    @DisplayName("ROUND_ROBIN 策略应轮流选择订阅者")
+    @DisplayName("The ROUND_ROBIN strategy should rotate among subscribers")
     void roundRobinStrategyShouldRotateSubscribers() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -326,7 +327,7 @@ class UnicastDispatchTest {
     }
 
     @Test
-    @DisplayName("PRIORITY 策略应选择最高优先级订阅者")
+    @DisplayName("The PRIORITY strategy should select the highest-priority subscriber")
     void priorityStrategyShouldSelectHighestPrioritySubscriber() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);

@@ -53,7 +53,8 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("embedAll：超 batch token 上限自动分批，结果按原序合并")
+  @DisplayName(
+      "embedAll: batches automatically when exceeding the batch token limit, results merged in original order")
   void embedAllBatchesAndPreservesOrder() {
 
     EmbeddingModel model = mock(EmbeddingModel.class);
@@ -81,7 +82,7 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("embedAll：空列表返回空，不调用底层")
+  @DisplayName("embedAll: empty list returns empty without calling the underlying model")
   void embedAllEmpty() {
     EmbeddingModel model = mock(EmbeddingModel.class);
     SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 100, 8000, 4);
@@ -93,7 +94,8 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("单 chunk 超 maxTokensPerBatch → INFRA-4005 fail-fast（不截断、不调底层）")
+  @DisplayName(
+      "single chunk exceeding maxTokensPerBatch → INFRA-4005 fail-fast (no truncation, no underlying call)")
   void oversizedChunkFails() {
     EmbeddingModel model = mock(EmbeddingModel.class);
     SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 9999, 8000, 4);
@@ -106,7 +108,8 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("每批执行前过 RateGate，permits 含该批估算 token 数")
+  @DisplayName(
+      "RateGate is acquired before each batch, permits include the batch's estimated token count")
   void rateGateAcquiredPerBatch() {
 
     EmbeddingModel model = mock(EmbeddingModel.class);
@@ -127,7 +130,8 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("底层调用持久失败 → BadGatewayException(INFRA-5004) 包装，cause 保留")
+  @DisplayName(
+      "persistent underlying failure → wrapped as BadGatewayException(INFRA-5004), cause preserved")
   void persistentFailureWrapped() {
     EmbeddingModel model = mock(EmbeddingModel.class);
     RuntimeException upstream = new RuntimeException("upstream down");
@@ -142,7 +146,7 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("embed 单条直通底层 EmbeddingModel")
+  @DisplayName("embed single passes through to the underlying EmbeddingModel")
   void embedSingle() {
     EmbeddingModel model = mock(EmbeddingModel.class);
     float[] expected = new float[] {0.1f, 0.2f, 0.3f};
@@ -156,7 +160,8 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("虚拟线程被中断（InterruptedException 经 Future 传播）→ awaitAll 恢复调用线程中断标志")
+  @DisplayName(
+      "virtual thread interrupted (InterruptedException propagated via Future) → awaitAll restores the calling thread's interrupt flag")
   void interruptFlagRestoredWhenBatchInterrupted() {
 
     EmbeddingModel model = mock(EmbeddingModel.class);
@@ -171,7 +176,9 @@ class SpringAiEmbeddingClientTest {
     try {
       assertThrows(BadGatewayException.class, () -> client.embedAll(List.of("x")));
 
-      assertTrue(Thread.currentThread().isInterrupted(), "调用线程中断标志应被恢复");
+      assertTrue(
+          Thread.currentThread().isInterrupted(),
+          "calling thread interrupt flag should be restored");
     } finally {
 
       Thread.interrupted();
@@ -193,7 +200,8 @@ class SpringAiEmbeddingClientTest {
   }
 
   @Test
-  @DisplayName("并发：批次数 > maxConcurrentBatches 时，同时在飞底层调用数 ≤ maxConcurrentBatches")
+  @DisplayName(
+      "concurrency: when batch count > maxConcurrentBatches, in-flight underlying calls stay ≤ maxConcurrentBatches")
   void concurrentBatchesBounded() throws Exception {
 
     EmbeddingModel model = mock(EmbeddingModel.class);

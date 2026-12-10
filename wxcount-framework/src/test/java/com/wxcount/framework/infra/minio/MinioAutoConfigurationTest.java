@@ -23,11 +23,11 @@ class MinioAutoConfigurationTest {
           .withBean(MinioClient.class, () -> mock(MinioClient.class));
 
   @Nested
-  @DisplayName("MinioClient Bean 创建")
+  @DisplayName("MinioClient Bean creation")
   class BeanCreation {
 
     @Test
-    @DisplayName("MinIO 配置存在时且提供了 mock MinioClient 时 context 正常启动")
+    @DisplayName("context starts normally when MinIO configured and a mock MinioClient is provided")
     void contextStartsWithMockClient() {
       baseRunner.run(
           ctx -> {
@@ -37,7 +37,7 @@ class MinioAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("MinIO 未配置时不创建 MinioClient Bean")
+    @DisplayName("does not create MinioClient Bean when MinIO not configured")
     void noBean_whenMinioNotConfigured() {
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(MinioAutoConfiguration.class))
@@ -49,11 +49,11 @@ class MinioAutoConfigurationTest {
   }
 
   @Nested
-  @DisplayName("配置属性绑定")
+  @DisplayName("config property binding")
   class PropertiesBinding {
 
     @Test
-    @DisplayName("配置属性正确绑定")
+    @DisplayName("config properties bound correctly")
     void propertiesBound() {
       baseRunner.run(
           ctx -> {
@@ -66,7 +66,7 @@ class MinioAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("默认 bucket 为 tk")
+    @DisplayName("default bucket is tk")
     void defaultBucket() {
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(MinioAutoConfiguration.class))
@@ -86,11 +86,11 @@ class MinioAutoConfigurationTest {
   }
 
   @Nested
-  @DisplayName("@ConditionalOnMissingBean 覆盖")
+  @DisplayName("@ConditionalOnMissingBean override")
   class ConditionalOverride {
 
     @Test
-    @DisplayName("自定义 MinioClient Bean 覆盖默认配置")
+    @DisplayName("custom MinioClient Bean overrides default config")
     void customBeanOverridesDefault() {
       var customClient = mock(MinioClient.class);
       new ApplicationContextRunner()

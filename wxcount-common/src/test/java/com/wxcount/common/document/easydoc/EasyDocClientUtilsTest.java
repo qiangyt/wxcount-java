@@ -16,28 +16,29 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("EasyDocClient 静态工具方法")
+@DisplayName("EasyDocClient static utility methods")
 class EasyDocClientUtilsTest {
 
   @Nested
-  @DisplayName("classifyHttpError：HTTP 状态→瞬时/永久分类（D10）")
+  @DisplayName("classifyHttpError: HTTP status -> transient/permanent classification (D10)")
   class ClassifyHttpError {
 
     @Test
-    @DisplayName("401 → 永久（api-key 失效，重试无意义）")
+    @DisplayName("401 -> permanent (api-key expired, retry is pointless)")
     void classify_401_permanent() {
       EasyDocException e = EasyDocClient.classifyHttpError("submit", 401, "unauthorized");
 
       assertInstanceOf(EasyDocPermanentException.class, e);
-      assertTrue(e.isPermanent(), "401 应分类为永久");
+      assertTrue(e.isPermanent(), "401 should be classified as permanent");
       assertTrue(
           e.getMessage().contains("EasyDoc submit HTTP 401"),
-          "msg 应含 op + status: " + e.getMessage());
-      assertTrue(e.getMessage().contains("unauthorized"), "msg 应含 body: " + e.getMessage());
+          "msg should contain op + status: " + e.getMessage());
+      assertTrue(
+          e.getMessage().contains("unauthorized"), "msg should contain body: " + e.getMessage());
     }
 
     @Test
-    @DisplayName("400 → 永久（参数错/不支持格式）")
+    @DisplayName("400 -> permanent (bad params/unsupported format)")
     void classify_400_permanent() {
       EasyDocException e = EasyDocClient.classifyHttpError("poll", 400, "bad mode=foo");
 
@@ -47,37 +48,45 @@ class EasyDocClientUtilsTest {
     }
 
     @Test
-    @DisplayName("429 → 瞬时（限流，可重试）")
+    @DisplayName("429 -> transient (rate limited, retryable)")
     void classify_429_transient() {
       EasyDocException e = EasyDocClient.classifyHttpError("submit", 429, "rate limited");
 
-      assertFalse(e instanceof EasyDocPermanentException, "429 不应是永久异常子类");
+      assertFalse(
+          e instanceof EasyDocPermanentException,
+          "429 should not be a permanent exception subclass");
       assertFalse(e.isPermanent());
       assertTrue(e.getMessage().contains("EasyDoc submit HTTP 429"));
     }
 
     @Test
-    @DisplayName("5xx（500/502/503/504）→ 瞬时（服务端故障，可重试）")
+    @DisplayName("5xx (500/502/503/504) -> transient (server-side failure, retryable)")
     void classify_5xx_transient() {
       for (int status : new int[] {500, 502, 503, 504}) {
         EasyDocException e = EasyDocClient.classifyHttpError("submit", status, "upstream");
-        assertFalse(e instanceof EasyDocPermanentException, status + " 不应是永久异常子类");
-        assertFalse(e.isPermanent(), status + " 应分类为瞬时");
+        assertFalse(
+            e instanceof EasyDocPermanentException,
+            status + " should not be a permanent exception subclass");
+        assertFalse(e.isPermanent(), status + " should be classified as transient");
       }
     }
 
     @Test
-    @DisplayName("其他 4xx（403/404/408）→ 瞬时（保守重试，不属于 401/400 永久档）")
+    @DisplayName(
+        "other 4xx (403/404/408) -> transient (conservative retry, not in the 401/400 permanent bucket)")
     void classify_other4xx_transient() {
       for (int status : new int[] {403, 404, 408}) {
         EasyDocException e = EasyDocClient.classifyHttpError("submit", status, "client err");
-        assertFalse(e instanceof EasyDocPermanentException, status + " 不应被盲目升级为永久");
-        assertFalse(e.isPermanent(), status + " 应走瞬时档（保守重试）");
+        assertFalse(
+            e instanceof EasyDocPermanentException,
+            status + " should not be blindly upgraded to permanent");
+        assertFalse(
+            e.isPermanent(), status + " should fall in the transient bucket (conservative retry)");
       }
     }
 
     @Test
-    @DisplayName("body=null/空串时 msg 不崩（仅含 op + status，不 NPE/IOOBE）")
+    @DisplayName("body=null/empty: msg does not blow up (contains only op + status, no NPE/IOOBE)")
     void classify_emptyOrNullBody() {
       EasyDocException empty = EasyDocClient.classifyHttpError("submit", 500, "");
       assertTrue(empty.getMessage().contains("EasyDoc submit HTTP 500"));
@@ -88,17 +97,18 @@ class EasyDocClientUtilsTest {
   }
 
   @Nested
-  @DisplayName("readBody：读成功响应体（不允许截断——真实 EasyDoc results 可达 ~161 KiB）")
+  @DisplayName(
+      "readBody: read success response body (no truncation allowed -- real EasyDoc results can reach ~161 KiB)")
   class ReadBody {
 
     @Test
-    @DisplayName("entity==null → 返回空串（不 NPE）")
+    @DisplayName("entity==null -> returns empty string (no NPE)")
     void readBody_nullEntity() throws IOException {
       assertEquals("", EasyDocClient.readBody(null));
     }
 
     @Test
-    @DisplayName("普通短 body → 原样返回")
+    @DisplayName("plain short body -> returned as-is")
     void readBody_short() throws IOException {
       StringEntity entity = new StringEntity("ok", StandardCharsets.UTF_8);
 
@@ -106,44 +116,49 @@ class EasyDocClientUtilsTest {
     }
 
     @Test
-    @DisplayName("165 KiB 大 body → 全量读出（防 C1 回归：旧实现截到 8 KiB 把 JSON 砍坏）")
+    @DisplayName(
+        "165 KiB large body -> fully read out (guard against C1 regression: old impl truncated at 8 KiB and broke the JSON)")
     void readBody_large() throws IOException {
       String sample = readResource("/parse/easydoc-sample-output.json");
-      assertTrue(sample.length() > 8 * 1024, "样本应 > 8 KiB 才暴露截断缺陷，实际=" + sample.length());
+      assertTrue(
+          sample.length() > 8 * 1024,
+          "sample must be > 8 KiB to expose the truncation defect, actual=" + sample.length());
 
       ByteArrayEntity entity =
           new ByteArrayEntity(
               sample.getBytes(StandardCharsets.UTF_8), ContentType.APPLICATION_OCTET_STREAM);
 
       String out = EasyDocClient.readBody(entity);
-      assertEquals(sample.length(), out.length(), "全量读出，字节长度一致");
-      assertEquals(sample, out, "全量字节相等（防截断乱码）");
+      assertEquals(sample.length(), out.length(), "fully read out, byte length matches");
+      assertEquals(sample, out, "full bytes equal (guard against truncation garbling)");
     }
 
     @Test
-    @DisplayName("读已读完的 StringEntity → 不抛异常（具体返回值由 httpclient5 流语义决定）")
+    @DisplayName(
+        "reading an already-consumed StringEntity -> does not throw (concrete return value depends on httpclient5 stream semantics)")
     void readBody_consumedDoesNotThrow() throws IOException {
       StringEntity entity = new StringEntity("once", StandardCharsets.UTF_8);
 
       String first = EasyDocClient.readBody(entity);
-      assertEquals("once", first, "首次读取正常");
+      assertEquals("once", first, "first read is normal");
 
       assertDoesNotThrow(() -> EasyDocClient.readBody(entity));
     }
   }
 
   @Nested
-  @DisplayName("readErrorBody：读错误响应体（截断 8 KiB 防大错误体爆日志）")
+  @DisplayName(
+      "readErrorBody: read error response body (truncate at 8 KiB to keep large error bodies from bloating logs)")
   class ReadErrorBody {
 
     @Test
-    @DisplayName("entity==null → 返回空串（不 NPE）")
+    @DisplayName("entity==null -> returns empty string (no NPE)")
     void readErrorBody_nullEntity() throws IOException {
       assertEquals("", EasyDocClient.readErrorBody(null));
     }
 
     @Test
-    @DisplayName("小 body（< 8 KiB）→ 原样读出")
+    @DisplayName("small body (< 8 KiB) -> read out as-is")
     void readErrorBody_small() throws IOException {
       StringEntity entity = new StringEntity("{\"error\":\"x\"}", StandardCharsets.UTF_8);
 
@@ -151,7 +166,7 @@ class EasyDocClientUtilsTest {
     }
 
     @Test
-    @DisplayName("大 body（> 8 KiB）→ 截断到 8 KiB（8192 字节）")
+    @DisplayName("large body (> 8 KiB) -> truncated to 8 KiB (8192 bytes)")
     void readErrorBody_truncatedAt8KB() throws IOException {
       int total = 10 * 1024;
       StringBuilder sb = new StringBuilder(total);
@@ -163,39 +178,40 @@ class EasyDocClientUtilsTest {
               sb.toString().getBytes(StandardCharsets.UTF_8), ContentType.APPLICATION_OCTET_STREAM);
 
       String out = EasyDocClient.readErrorBody(entity);
-      assertEquals(8 * 1024, out.length(), "应恰好截断到 8 KiB");
+      assertEquals(8 * 1024, out.length(), "should be truncated to exactly 8 KiB");
     }
 
     @Test
-    @DisplayName("恰好 8 KiB → 不截断（边界值）")
+    @DisplayName("exactly 8 KiB -> not truncated (boundary value)")
     void readErrorBody_exactBoundary() throws IOException {
       byte[] bytes = new byte[8 * 1024];
       java.util.Arrays.fill(bytes, (byte) 'b');
       ByteArrayEntity entity = new ByteArrayEntity(bytes, ContentType.APPLICATION_OCTET_STREAM);
 
       String out = EasyDocClient.readErrorBody(entity);
-      assertEquals(8 * 1024, out.length(), "边界值：恰好 8 KiB 时不截断");
+      assertEquals(8 * 1024, out.length(), "boundary value: not truncated at exactly 8 KiB");
     }
   }
 
   @Nested
-  @DisplayName("truncate：错误信息截断到 200 字符（防大 body 撑爆日志）")
+  @DisplayName(
+      "truncate: truncate error message to 200 chars (keep large bodies from bloating logs)")
   class Truncate {
 
     @Test
-    @DisplayName("null → 空串（不 NPE）")
+    @DisplayName("null -> empty string (no NPE)")
     void truncate_null() {
       assertEquals("", EasyDocClient.truncate(null));
     }
 
     @Test
-    @DisplayName("空串 → 空串")
+    @DisplayName("empty string -> empty string")
     void truncate_empty() {
       assertEquals("", EasyDocClient.truncate(""));
     }
 
     @Test
-    @DisplayName("长度 < 200 → 原样返回")
+    @DisplayName("length < 200 -> returned as-is")
     void truncate_underLimit() {
       String body = "x".repeat(199);
 
@@ -203,7 +219,7 @@ class EasyDocClientUtilsTest {
     }
 
     @Test
-    @DisplayName("恰好 200 字符 → 原样返回（边界值，不截断）")
+    @DisplayName("exactly 200 chars -> returned as-is (boundary value, not truncated)")
     void truncate_exactBoundary() {
       String body = "y".repeat(200);
 
@@ -211,21 +227,22 @@ class EasyDocClientUtilsTest {
     }
 
     @Test
-    @DisplayName("长度 > 200 → 截到 200 字符 + \"...[truncated]\" 后缀")
+    @DisplayName("length > 200 -> truncated to 200 chars + \"...[truncated]\" suffix")
     void truncate_overLimit() {
       String body = "z".repeat(250);
       String out = EasyDocClient.truncate(body);
 
-      assertEquals(200 + "...[truncated]".length(), out.length(), "截断后 = 200 + 13 后缀");
-      assertTrue(out.startsWith("z".repeat(200)), "前 200 字符 = 原始前 200 字符");
-      assertTrue(out.endsWith("...[truncated]"), "应带 ...[truncated] 后缀");
+      assertEquals(
+          200 + "...[truncated]".length(), out.length(), "after truncation = 200 + 13-char suffix");
+      assertTrue(out.startsWith("z".repeat(200)), "first 200 chars = original first 200 chars");
+      assertTrue(out.endsWith("...[truncated]"), "should carry ...[truncated] suffix");
     }
   }
 
   private static String readResource(String path) throws IOException {
     try (InputStream in = EasyDocClientUtilsTest.class.getResourceAsStream(path)) {
       if (in == null) {
-        throw new IllegalStateException("测试资源不存在: " + path);
+        throw new IllegalStateException("test resource not found: " + path);
       }
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }

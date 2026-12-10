@@ -82,7 +82,9 @@ class HatchetWorkerBootstrapEvictionManagerTest {
         bootstrap.listen(action -> {});
 
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
-        assertThat(manager).as("manager 应被创建（engine v0.80.0 支持 durable eviction）").isNotNull();
+        assertThat(manager)
+            .as("manager should be created (engine v0.80.0 supports durable eviction)")
+            .isNotNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
       }
@@ -96,7 +98,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
 
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
         assertThat(manager)
-            .as("manager 不应被创建（engine v0.79.0 不支持 durable eviction，fail-open）")
+            .as(
+                "manager should not be created (engine v0.79.0 does not support durable eviction, fail-open)")
             .isNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -111,7 +114,10 @@ class HatchetWorkerBootstrapEvictionManagerTest {
         bootstrap.listen(action -> {});
 
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
-        assertThat(manager).as("未注入 probe 时不应创建 manager（fail-open，向后兼容）").isNull();
+        assertThat(manager)
+            .as(
+                "manager should not be created when no probe is injected (fail-open, backward compatible)")
+            .isNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
       }
@@ -126,13 +132,15 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       HatchetWorkerBootstrap bootstrap = newBootstrapWithProbe("v0.80.0");
       bootstrap.listen(action -> {});
       DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
-      assertThat(manager).as("manager 应被创建").isNotNull();
-      assertThat(manager.isRunning()).as("listen 后 manager 应处于 running 态（start 已调）").isTrue();
+      assertThat(manager).as("manager should be created").isNotNull();
+      assertThat(manager.isRunning())
+          .as("manager should be in running state after listen (start already called)")
+          .isTrue();
 
       bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
 
       assertThat(manager.isRunning())
-          .as("shutdownGracefully 后 manager.isRunning() 必为 false（worker 已对其 stop）")
+          .as("manager.isRunning() must be false after shutdownGracefully (worker has stopped it)")
           .isFalse();
     }
 
@@ -143,13 +151,16 @@ class HatchetWorkerBootstrapEvictionManagerTest {
         bootstrap.listen(action -> {});
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
         assertThat(manager).isNotNull();
-        assertThat(manager.isRunning()).as("listen 后 manager 应处于 running 态").isTrue();
+        assertThat(manager.isRunning())
+            .as("manager should be in running state after listen")
+            .isTrue();
 
         CompletableFuture<Void> drainFuture = bootstrap.stopListen();
         drainFuture.get(5, TimeUnit.SECONDS);
 
         assertThat(manager.isRunning())
-            .as("stopListen 后 manager.isRunning() 必为 false（manager 作为 listen 伴生资源已 stop）")
+            .as(
+                "manager.isRunning() must be false after stopListen (manager stopped as a companion resource of listen)")
             .isFalse();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -172,10 +183,12 @@ class HatchetWorkerBootstrapEvictionManagerTest {
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
         assertThat(manager)
             .as(
-                "未注入 probe + GetVersion 返回 v0.80.0 → 自探测应构造 probe 并创建 manager "
-                    + "（修复前此路径 manager=null，整批 eviction 死代码）")
+                "no injected probe + GetVersion returns v0.80.0 -> self-probe should construct a probe and create the manager "
+                    + "(before the fix this path had manager=null, the whole eviction batch was dead code)")
             .isNotNull();
-        assertThat(manager.isRunning()).as("自探测成功后 manager 应已 start").isTrue();
+        assertThat(manager.isRunning())
+            .as("manager should have started after successful self-probe")
+            .isTrue();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
       }
@@ -193,7 +206,7 @@ class HatchetWorkerBootstrapEvictionManagerTest {
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
         assertThat(manager)
             .as(
-                "自探测到 v0.79.0（< v0.80.0 阈值）→ supportsDurableEviction()=false → fail-open 不创建 manager")
+                "self-probed v0.79.0 (< v0.80.0 threshold) -> supportsDurableEviction()=false -> fail-open, no manager created")
             .isNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -211,7 +224,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
 
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
         assertThat(manager)
-            .as("GetVersion UNIMPLEMENTED → 自探测失败 → fail-open（manager=null，不报错）")
+            .as(
+                "GetVersion UNIMPLEMENTED -> self-probe failed -> fail-open (manager=null, no error)")
             .isNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -228,7 +242,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
 
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
         assertThat(manager)
-            .as("GetVersion 返回非 semver → EngineVersionProbe 构造失败 → fail-open（manager=null）")
+            .as(
+                "GetVersion returns non-semver -> EngineVersionProbe construction failed -> fail-open (manager=null)")
             .isNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -247,7 +262,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
         DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
 
         assertThat(manager)
-            .as("已注入 probe 应跳过 GetVersion 自探测，直接用注入的 probe gate（manager 应被创建）")
+            .as(
+                "injected probe should skip GetVersion self-probe and gate directly with the injected probe (manager should be created)")
             .isNotNull();
       } finally {
         bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -281,7 +297,9 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       bootstrap.listenWithDispatcher();
       fakeDispatcher.awaitListened();
       DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
-      assertThat(manager).as("engine v0.80.0 支持 durable eviction，manager 必须被创建").isNotNull();
+      assertThat(manager)
+          .as("engine v0.80.0 supports durable eviction, manager must be created")
+          .isNotNull();
 
       String taskRunExternalId = "task-run-wrap-1";
       int invocationCount = 1;
@@ -290,19 +308,21 @@ class HatchetWorkerBootstrapEvictionManagerTest {
           RecordingDurableTask.ACTION_ID, taskRunExternalId, invocationCount, "{}");
 
       assertThat(handlerEntered.await(5, TimeUnit.SECONDS))
-          .as("durable task handler 应被 invoke（actionId 命中 durable dispatcher）")
+          .as("durable task handler should be invoked (actionId hit the durable dispatcher)")
           .isTrue();
 
       Optional<DurableRunRecord> duringDispatch = manager.cache().get(expectedKey);
       assertThat(duringDispatch)
-          .as("dispatch 进行中 manager.cache().get(key) 必非空（registerRun 已在 handler 前调用）")
+          .as(
+              "manager.cache().get(key) must be non-empty during dispatch (registerRun already called before the handler)")
           .isPresent();
       assertThat(duringDispatch.get().invocationCount())
-          .as("cache record 的 invocationCount 应匹配 engine 下发值")
+          .as("cache record invocationCount should match the value dispatched by the engine")
           .isEqualTo(invocationCount);
 
       assertThat(duringDispatch.get().evictionPolicy().ttl())
-          .as("cache record 的 evictionPolicy.ttl 应为 per-workflow TTL（42s），非默认 900s")
+          .as(
+              "cache record evictionPolicy.ttl should be the per-workflow TTL (42s), not the default 900s")
           .isEqualTo(Duration.ofSeconds(RecordingDurableTask.EXPECTED_EVICTION_TTL_SECONDS))
           .isNotEqualTo(Duration.ofMinutes(15));
 
@@ -313,7 +333,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
           .untilAsserted(
               () ->
                   assertThat(manager.cache().get(expectedKey))
-                      .as("dispatch 完成后 manager.cache().get(key) 必为空（unregisterRun 已在 finally 调）")
+                      .as(
+                          "manager.cache().get(key) must be empty after dispatch completes (unregisterRun already called in finally)")
                       .isEmpty());
 
       bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -349,7 +370,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
           .untilAsserted(
               () ->
                   assertThat(manager.cache().get(expectedKey))
-                      .as("handler 抛异常后 manager.cache().get(key) 必为空（unregisterRun 在 finally 调）")
+                      .as(
+                          "manager.cache().get(key) must be empty after the handler throws (unregisterRun called in finally)")
                       .isEmpty());
 
       bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
@@ -382,7 +404,7 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       bootstrap.listenWithDispatcher();
       fakeDispatcher.awaitListened();
       DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
-      assertThat(manager).as("manager 必须被创建（注入 v0.80.0 probe）").isNotNull();
+      assertThat(manager).as("manager must be created (v0.80.0 probe injected)").isNotNull();
 
       String taskRunExternalId = "task-run-serverevict-1";
       int invocationCount = 1;
@@ -391,16 +413,17 @@ class HatchetWorkerBootstrapEvictionManagerTest {
           RecordingDurableTask.ACTION_ID, taskRunExternalId, invocationCount, "{}");
 
       assertThat(handlerEnteredWait.await(5, TimeUnit.SECONDS))
-          .as("durable handler 应进入 sleepFor（waitFor 已发出）")
+          .as("durable handler should have entered sleepFor (waitFor already sent)")
           .isTrue();
 
       assertThat(fakeV1Dispatcher.awaitWaitFor(taskRunExternalId, invocationCount, 3000L))
-          .as("wait_for 请求应已到达 fake v1 server")
+          .as("wait_for request should have reached the fake v1 server")
           .isNotNull();
 
       Optional<DurableRunRecord> waitingRecord = manager.cache().get(expectedKey);
       assertThat(waitingRecord)
-          .as("handler 在 sleepFor 中时 cache record 应非空（registerRun + markWaiting 已生效）")
+          .as(
+              "cache record should be non-empty while the handler is in sleepFor (registerRun + markWaiting already in effect)")
           .isPresent();
 
       fakeV1Dispatcher.pushServerEvict(
@@ -412,9 +435,9 @@ class HatchetWorkerBootstrapEvictionManagerTest {
               () ->
                   assertThat(manager.cache().get(expectedKey))
                       .as(
-                          "server_evict 到达后 manager.handleServerEviction 应已调 "
-                              + "（cancelLocal + unregisterRun）——cache record 必为空。"
-                              + "修复前 channel 只 failPending，manager.cache 残留。")
+                          "after server_evict arrives, manager.handleServerEviction should have been called "
+                              + "(cancelLocal + unregisterRun) - cache record must be empty. "
+                              + "Before the fix the channel only called failPending and manager.cache kept the residue.")
                       .isEmpty());
 
       releaseHandler.countDown();
@@ -423,7 +446,8 @@ class HatchetWorkerBootstrapEvictionManagerTest {
           .untilAsserted(
               () ->
                   assertThat(handlerError.get())
-                      .as("server_evict 应让 waitFor 抛 HatchetStateException 退出（failPending 已解除业务等待）")
+                      .as(
+                          "server_evict should make waitFor throw HatchetStateException and exit (failPending already released the business wait)")
                       .isNotNull()
                       .isInstanceOf(com.wxcount.hatchet.sdk.HatchetStateException.class));
 
@@ -450,7 +474,7 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       bootstrap.listenWithDispatcher();
       fakeDispatcher.awaitListened();
       DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
-      assertThat(manager).as("manager 必须被创建").isNotNull();
+      assertThat(manager).as("manager must be created").isNotNull();
 
       String taskRunExternalId = "task-run-shutdownevict-1";
       int invocationCount = 1;
@@ -462,20 +486,20 @@ class HatchetWorkerBootstrapEvictionManagerTest {
       assertThat(fakeV1Dispatcher.awaitWaitFor(taskRunExternalId, invocationCount, 3000L))
           .isNotNull();
       assertThat(manager.cache().get(expectedKey))
-          .as("shutdown 前 cache record 应非空（run 处于 waiting 态）")
+          .as("cache record should be non-empty before shutdown (run is in waiting state)")
           .isPresent();
 
       bootstrap.shutdownGracefully(Duration.ofSeconds(3)).get(8, TimeUnit.SECONDS);
 
       assertThat(manager.cache().get(expectedKey))
           .as(
-              "shutdownGracefully 应触发 manager.evictAllWaiting，"
-                  + "仍在 waiting 的 run 必被驱逐清理（cache record 为空）。"
-                  + "修复前 shutdown 只 stop manager，cache record 残留。")
+              "shutdownGracefully should trigger manager.evictAllWaiting, "
+                  + "runs still in waiting must be evicted and cleaned up (cache record empty). "
+                  + "Before the fix shutdown only stopped the manager and cache records lingered.")
           .isEmpty();
 
       assertThat(manager.isRunning())
-          .as("evictAllWaiting 内部已 stop manager（对齐 Go m.Stop()）")
+          .as("evictAllWaiting already stopped the manager internally (aligned with Go m.Stop())")
           .isFalse();
     }
   }

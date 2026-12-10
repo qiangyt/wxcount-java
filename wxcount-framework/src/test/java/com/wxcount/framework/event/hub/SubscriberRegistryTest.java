@@ -10,7 +10,7 @@ import org.springframework.beans.factory.SmartInitializingSingleton;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("SubscriberRegistry 测试")
+@DisplayName("SubscriberRegistry tests")
 class SubscriberRegistryTest {
 
   @DomainEvent(key = "sole.event", unicast = UnicastStrategy.SOLE)
@@ -74,32 +74,32 @@ class SubscriberRegistryTest {
   }
 
   @Nested
-  @DisplayName("SmartInitializingSingleton 接口实现")
+  @DisplayName("SmartInitializingSingleton interface implementation")
   class SmartInitializingSingletonTests {
 
     @Test
-    @DisplayName("应实现 SmartInitializingSingleton 接口")
+    @DisplayName("Should implement the SmartInitializingSingleton interface")
     void shouldImplementInterface() {
       assertTrue(
           SmartInitializingSingleton.class.isAssignableFrom(SubscriberRegistry.class),
-          "SubscriberRegistry 应实现 SmartInitializingSingleton 接口");
+          "SubscriberRegistry should implement the SmartInitializingSingleton interface");
     }
 
     @Test
-    @DisplayName("afterSingletonsInstantiated 方法应存在")
+    @DisplayName("The afterSingletonsInstantiated method should exist")
     void afterSingletonsInstantiatedShouldExist() throws NoSuchMethodException {
       var method = SubscriberRegistry.class.getDeclaredMethod("afterSingletonsInstantiated");
-      assertNotNull(method, "afterSingletonsInstantiated 方法应存在");
-      assertEquals(void.class, method.getReturnType(), "返回类型应为 void");
+      assertNotNull(method, "The afterSingletonsInstantiated method should exist");
+      assertEquals(void.class, method.getReturnType(), "The return type should be void");
     }
   }
 
   @Nested
-  @DisplayName("@Subscribe 方法扫描注册")
+  @DisplayName("@Subscribe method scanning and registration")
   class SubscribeScanningTests {
 
     @Test
-    @DisplayName("应能扫描 @Subscribe 注解方法并注册")
+    @DisplayName("Should scan @Subscribe-annotated methods and register them")
     void shouldScanAndRegisterSubscribers() {
 
       var registry = new SubscriberRegistry();
@@ -114,14 +114,14 @@ class SubscriberRegistryTest {
       registry.register(subscriber2);
 
       List<SubscriberRegistration> soleSubs = registry.subscribersOf(SoleEvent.class);
-      assertEquals(1, soleSubs.size(), "SoleEvent 应有 1 个订阅者");
+      assertEquals(1, soleSubs.size(), "SoleEvent should have 1 subscriber");
 
       List<SubscriberRegistration> multicastSubs = registry.subscribersOf(MulticastEvent.class);
-      assertEquals(1, multicastSubs.size(), "MulticastEvent 应有 1 个订阅者");
+      assertEquals(1, multicastSubs.size(), "MulticastEvent should have 1 subscriber");
     }
 
     @Test
-    @DisplayName("同一事件多个订阅者应全部注册")
+    @DisplayName("Multiple subscribers of the same event should all be registered")
     void shouldRegisterMultipleSubscribersForSameEvent() {
       var registry = new SubscriberRegistry();
 
@@ -136,25 +136,25 @@ class SubscriberRegistryTest {
       registry.register(sub2);
 
       List<SubscriberRegistration> subs = registry.subscribersOf(MulticastEvent.class);
-      assertEquals(2, subs.size(), "MulticastEvent 应有 2 个订阅者");
+      assertEquals(2, subs.size(), "MulticastEvent should have 2 subscribers");
     }
 
     @Test
-    @DisplayName("未注册的事件应返回空列表")
+    @DisplayName("Unregistered events should return an empty list")
     void shouldReturnEmptyListForUnregisteredEvent() {
       var registry = new SubscriberRegistry();
 
       List<SubscriberRegistration> subs = registry.subscribersOf(NoAnnotationEvent.class);
-      assertTrue(subs.isEmpty(), "未注册的事件应返回空列表");
+      assertTrue(subs.isEmpty(), "Unregistered events should return an empty list");
     }
   }
 
   @Nested
-  @DisplayName("SOLE 策略校验")
+  @DisplayName("SOLE strategy validation")
   class SoleStrategyValidationTests {
 
     @Test
-    @DisplayName("SOLE 单订阅者应通过校验")
+    @DisplayName("SOLE with a single subscriber should pass validation")
     void shouldPassWithSingleSubscriber() {
       var registry = new SubscriberRegistry();
 
@@ -172,11 +172,13 @@ class SubscriberRegistryTest {
           createSubscriberRegistration(SoleSubscriber.class, "onSoleEvent", SoleEvent.class);
       registry.register(subscriber);
 
-      assertDoesNotThrow(registry::afterSingletonsInstantiated, "SOLE 单订阅者应通过校验");
+      assertDoesNotThrow(
+          registry::afterSingletonsInstantiated,
+          "SOLE with a single subscriber should pass validation");
     }
 
     @Test
-    @DisplayName("SOLE 多订阅者应 fail-fast")
+    @DisplayName("SOLE with multiple subscribers should fail fast")
     void shouldFailFastWithMultipleSubscribers() {
       var registry = new SubscriberRegistry();
 
@@ -202,19 +204,24 @@ class SubscriberRegistryTest {
           assertThrows(
               SystemException.class,
               registry::afterSingletonsInstantiated,
-              "SOLE 多订阅者应抛 SystemException");
+              "SOLE with multiple subscribers should throw SystemException");
 
-      assertTrue(ex.getMessage().contains("恰好一个订阅者"), "错误消息应说明要求恰好一个订阅者: " + ex.getMessage());
-      assertTrue(ex.getMessage().contains("2"), "错误消息应包含实际订阅者数量: " + ex.getMessage());
+      assertTrue(
+          ex.getMessage().contains("exactly one subscriber"),
+          "The error message should state that exactly one subscriber is required: "
+              + ex.getMessage());
+      assertTrue(
+          ex.getMessage().contains("2"),
+          "The error message should include the actual subscriber count: " + ex.getMessage());
     }
   }
 
   @Nested
-  @DisplayName("PRIORITY 策略校验")
+  @DisplayName("PRIORITY strategy validation")
   class PriorityStrategyValidationTests {
 
     @Test
-    @DisplayName("PRIORITY 不同优先级应通过校验")
+    @DisplayName("PRIORITY with different priorities should pass validation")
     void shouldPassWithDifferentPriorities() {
       var registry = new SubscriberRegistry();
 
@@ -238,11 +245,13 @@ class SubscriberRegistryTest {
       registry.register(highSub);
       registry.register(lowSub);
 
-      assertDoesNotThrow(registry::afterSingletonsInstantiated, "PRIORITY 不同优先级应通过校验");
+      assertDoesNotThrow(
+          registry::afterSingletonsInstantiated,
+          "PRIORITY with different priorities should pass validation");
     }
 
     @Test
-    @DisplayName("PRIORITY 同优先级应 fail-fast")
+    @DisplayName("PRIORITY with duplicate priorities should fail fast")
     void shouldFailFastWithSamePriority() {
       var registry = new SubscriberRegistry();
 
@@ -270,13 +279,16 @@ class SubscriberRegistryTest {
           assertThrows(
               SystemException.class,
               registry::afterSingletonsInstantiated,
-              "PRIORITY 同优先级应抛 SystemException");
+              "PRIORITY with duplicate priorities should throw SystemException");
 
-      assertTrue(ex.getMessage().contains("同优先级"), "错误消息应说明存在同优先级订阅者: " + ex.getMessage());
+      assertTrue(
+          ex.getMessage().contains("duplicate priority"),
+          "The error message should state that there are subscribers with duplicate priority: "
+              + ex.getMessage());
     }
 
     @Test
-    @DisplayName("PRIORITY 单个订阅者应通过校验")
+    @DisplayName("PRIORITY with a single subscriber should pass validation")
     void shouldPassWithSingleSubscriber() {
       var registry = new SubscriberRegistry();
 
@@ -296,16 +308,18 @@ class SubscriberRegistryTest {
 
       registry.register(sub);
 
-      assertDoesNotThrow(registry::afterSingletonsInstantiated, "PRIORITY 单个订阅者应通过校验");
+      assertDoesNotThrow(
+          registry::afterSingletonsInstantiated,
+          "PRIORITY with a single subscriber should pass validation");
     }
   }
 
   @Nested
-  @DisplayName("MULTICAST 策略豁免")
+  @DisplayName("MULTICAST strategy exemption")
   class MulticastStrategyExemptionTests {
 
     @Test
-    @DisplayName("MULTICAST 策略不应进行 UNICAST 校验")
+    @DisplayName("MULTICAST strategy should not undergo UNICAST validation")
     void shouldNotValidateMulticastEvents() {
       var registry = new SubscriberRegistry();
 
@@ -329,12 +343,14 @@ class SubscriberRegistryTest {
       registry.register(sub1);
       registry.register(sub2);
 
-      assertDoesNotThrow(registry::afterSingletonsInstantiated, "MULTICAST 策略不应进行 UNICAST 校验");
+      assertDoesNotThrow(
+          registry::afterSingletonsInstantiated,
+          "MULTICAST strategy should not undergo UNICAST validation");
     }
   }
 
   @Nested
-  @DisplayName("无 @DomainEvent 事件处理")
+  @DisplayName("Handling of events without @DomainEvent")
   class NoAnnotationEventTests {
 
     static class NoAnnotationSubscriber {
@@ -343,7 +359,7 @@ class SubscriberRegistryTest {
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件不应触发校验")
+    @DisplayName("Events without @DomainEvent should not trigger validation")
     void shouldSkipValidationForNoAnnotationEvents() {
       var registry = new SubscriberRegistry();
 
@@ -354,7 +370,9 @@ class SubscriberRegistryTest {
               NoAnnotationSubscriber.class, "onNoAnnotationEvent", NoAnnotationEvent.class);
       registry.register(sub);
 
-      assertDoesNotThrow(registry::afterSingletonsInstantiated, "无 @DomainEvent 事件不应触发校验");
+      assertDoesNotThrow(
+          registry::afterSingletonsInstantiated,
+          "Events without @DomainEvent should not trigger validation");
     }
   }
 
@@ -373,7 +391,7 @@ class SubscriberRegistryTest {
 
       return new SubscriberRegistration(beanClass, method, eventType, execMode, prio);
     } catch (NoSuchMethodException e) {
-      throw new RuntimeException("无法找到方法: " + beanClass.getName() + "." + methodName, e);
+      throw new RuntimeException("Method not found: " + beanClass.getName() + "." + methodName, e);
     }
   }
 }

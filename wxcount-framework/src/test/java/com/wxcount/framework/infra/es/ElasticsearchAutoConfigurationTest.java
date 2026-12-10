@@ -23,11 +23,11 @@ class ElasticsearchAutoConfigurationTest {
           .withPropertyValues("wxcount.infra.es.thread-pool-size=4");
 
   @Nested
-  @DisplayName("ElasticsearchClient Bean 创建")
+  @DisplayName("ElasticsearchClient Bean creation")
   class BeanCreation {
 
     @Test
-    @DisplayName("Rest5Client 存在时自动创建 ElasticsearchClient Bean")
+    @DisplayName("creates ElasticsearchClient Bean when Rest5Client present")
     void createsElasticsearchClientBean() {
       baseRunner.run(
           ctx -> {
@@ -37,7 +37,7 @@ class ElasticsearchAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("Rest5Client 不存在时不创建 ElasticsearchClient Bean")
+    @DisplayName("does not create ElasticsearchClient Bean when Rest5Client missing")
     void noBeans_whenRest5ClientMissing() {
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(ElasticsearchAutoConfiguration.class))
@@ -49,11 +49,11 @@ class ElasticsearchAutoConfigurationTest {
   }
 
   @Nested
-  @DisplayName("BoundedExecutor 线程池配置")
+  @DisplayName("BoundedExecutor thread pool config")
   class ThreadPoolConfig {
 
     @Test
-    @DisplayName("esClientExecutor Bean 创建且为 ExecutorService")
+    @DisplayName("esClientExecutor Bean created and is an ExecutorService")
     void createsExecutorServiceBean() {
       baseRunner.run(
           ctx -> {
@@ -64,7 +64,7 @@ class ElasticsearchAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("线程池大小可通过 wxcount.infra.es.thread-pool-size 配置")
+    @DisplayName("thread pool size configurable via wxcount.infra.es.thread-pool-size")
     void threadPoolSizeFromConfig() {
       baseRunner.run(
           ctx -> {
@@ -74,7 +74,7 @@ class ElasticsearchAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("Rest5Client 不存在时不创建 esClientExecutor 与关闭钩子")
+    @DisplayName("does not create esClientExecutor and shutdown hook when Rest5Client missing")
     void noExecutor_whenRest5ClientMissing() {
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(ElasticsearchAutoConfiguration.class))
@@ -87,11 +87,11 @@ class ElasticsearchAutoConfigurationTest {
   }
 
   @Nested
-  @DisplayName("@ConditionalOnMissingBean 覆盖")
+  @DisplayName("@ConditionalOnMissingBean override")
   class ConditionalOverride {
 
     @Test
-    @DisplayName("自定义 ElasticsearchClient Bean 覆盖默认配置")
+    @DisplayName("custom ElasticsearchClient Bean overrides default config")
     void customClientOverridesDefault() {
       var customClient = mock(ElasticsearchClient.class);
       new ApplicationContextRunner()
@@ -106,7 +106,7 @@ class ElasticsearchAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("自定义 esClientExecutor Bean 覆盖默认配置")
+    @DisplayName("custom esClientExecutor Bean overrides default config")
     void customExecutorOverridesDefault() {
       var customExecutor = mock(ExecutorService.class);
       new ApplicationContextRunner()

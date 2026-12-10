@@ -145,7 +145,7 @@ public class TenantDataSourceLookup implements DisposableBean {
     codeToSchema.put(code, schema);
     if (oldDs != null) {
       log.info(
-          "TenantDataSource {} schema changed ({} → {})，closing old pool",
+          "TenantDataSource {} schema changed ({} → {}), closing old pool",
           code,
           codeToSchema.get(code),
           schema);
@@ -160,7 +160,7 @@ public class TenantDataSourceLookup implements DisposableBean {
     DataSource ds = codeToDataSource.remove(code);
     codeToSchema.remove(code);
     if (ds != null) {
-      log.info("TenantDataSource {} unregistered，closing pool", code);
+      log.info("TenantDataSource {} unregistered, closing pool", code);
       asyncClose(ds);
     }
   }
@@ -205,7 +205,9 @@ public class TenantDataSourceLookup implements DisposableBean {
     if (ds == null) {
       throw new InternalErrorException(
           TenantErrorCode.DATASOURCE_NOT_READY,
-          "未找到 tenant DataSource：tenantCode=" + tenantCode + "，请调用 loadAll() 或 registerTenant()");
+          "Tenant DataSource not found: tenantCode="
+              + tenantCode
+              + ", call loadAll() or registerTenant() first");
     }
     return ds;
   }
@@ -214,7 +216,8 @@ public class TenantDataSourceLookup implements DisposableBean {
     String schema = codeToSchema.get(tenantCode);
     if (schema == null) {
       throw new InternalErrorException(
-          TenantErrorCode.DATASOURCE_NOT_READY, "未找到 tenant db_schema：tenantCode=" + tenantCode);
+          TenantErrorCode.DATASOURCE_NOT_READY,
+          "Tenant db_schema not found: tenantCode=" + tenantCode);
     }
     return schema;
   }
@@ -270,7 +273,7 @@ public class TenantDataSourceLookup implements DisposableBean {
     } catch (SQLException e) {
       throw new InternalErrorException(
           TenantErrorCode.DATASOURCE_NOT_READY,
-          "非法 plt_tenant 行（code=" + code + ", db_schema=" + schema + "）",
+          "Invalid plt_tenant row (code=" + code + ", db_schema=" + schema + ")",
           e);
     }
   }
@@ -305,7 +308,7 @@ public class TenantDataSourceLookup implements DisposableBean {
     } catch (SQLException e) {
       throw new InternalErrorException(
           TenantErrorCode.SHARED_DS_UNWRAP_FAILED,
-          "sharedDataSource.isWrapperFor(HikariDataSource.class) 抛异常",
+          "sharedDataSource.isWrapperFor(HikariDataSource.class) threw",
           e);
     }
     if (sharedDataSource instanceof HikariDataSource hikari) {
@@ -313,7 +316,8 @@ public class TenantDataSourceLookup implements DisposableBean {
     }
     throw new InternalErrorException(
         TenantErrorCode.SHARED_DS_UNWRAP_FAILED,
-        "sharedDataSource 必须是 HikariDataSource 或其代理，实际类型：" + sharedDataSource.getClass());
+        "sharedDataSource must be a HikariDataSource or its proxy, actual type: "
+            + sharedDataSource.getClass());
   }
 
   private static String quoteIdentifier(String identifier) {

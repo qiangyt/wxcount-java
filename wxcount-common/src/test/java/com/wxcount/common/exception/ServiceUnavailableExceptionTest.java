@@ -51,7 +51,7 @@ class ServiceUnavailableExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new ServiceUnavailableException(code);
     new ServiceUnavailableException(code, "msg");
@@ -61,7 +61,7 @@ class ServiceUnavailableExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     ServiceUnavailableException ex = new ServiceUnavailableException(code);
     assertEquals(503, ex.getHttpStatus());

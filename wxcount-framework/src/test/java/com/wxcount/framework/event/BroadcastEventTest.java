@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BroadcastEventTest {
 
   @Test
-  @DisplayName("BroadcastEvent：字段完整 + 显式构造")
+  @DisplayName("BroadcastEvent: fields complete + explicit construction")
   void fields_populated() {
     BroadcastEvent event =
         new BroadcastEvent("config.reload", "{\"k\":\"v\"}", "guolian", "inst-uuid-1", 1751000000L);
@@ -23,7 +23,7 @@ class BroadcastEventTest {
   }
 
   @Test
-  @DisplayName("BroadcastEvent：全局广播 tenantCode 为 null")
+  @DisplayName("BroadcastEvent: global broadcast tenantCode is null")
   void global_event_tenant_code_null() {
     BroadcastEvent event =
         new BroadcastEvent("config.reload.global", "{}", null, "inst-uuid-1", 1751000000L);
@@ -32,7 +32,7 @@ class BroadcastEventTest {
   }
 
   @Test
-  @DisplayName("BroadcastEventListener：onEvent 收到 event（函数式接口）")
+  @DisplayName("BroadcastEventListener: onEvent receives event (functional interface)")
   void listener_receives_event() {
     BroadcastEvent event =
         new BroadcastEvent("sample.echo", "\"hi\"", null, "inst-uuid-1", 1751000000L);

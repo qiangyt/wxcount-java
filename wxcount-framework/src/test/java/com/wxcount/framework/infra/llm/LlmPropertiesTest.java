@@ -8,28 +8,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 class LlmPropertiesTest {
 
   @Test
-  @DisplayName("默认 enabled=true")
+  @DisplayName("default enabled=true")
   void defaultEnabledIsTrue() {
     var props = new LlmProperties();
     assertThat(props.isEnabled()).isTrue();
   }
 
   @Test
-  @DisplayName("默认 health.timeoutSeconds=10")
+  @DisplayName("default health.timeoutSeconds=10")
   void defaultTimeoutSecondsIsTen() {
     var props = new LlmProperties();
     assertThat(props.getHealth().getTimeoutSeconds()).isEqualTo(10);
   }
 
   @Test
-  @DisplayName("默认 health.probeModel 为 null（用 ChatModel 默认模型）")
+  @DisplayName("default health.probeModel is null (uses ChatModel default model)")
   void defaultProbeModelIsNull() {
     var props = new LlmProperties();
     assertThat(props.getHealth().getProbeModel()).isNull();
   }
 
   @Test
-  @DisplayName("可自定义 enabled / probeModel / timeoutSeconds")
+  @DisplayName("enabled / probeModel / timeoutSeconds are customizable")
   void customValuesAreRespected() {
     var props = new LlmProperties();
     props.setEnabled(false);

@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("AuthException 鉴权失败")
+@DisplayName("AuthException authentication failure")
 class AuthExceptionTest {
 
   private com.wxcount.common.error.ErrorCode code;
@@ -43,7 +43,8 @@ class AuthExceptionTest {
   }
 
   @Test
-  @DisplayName("instanceof BusinessException（D1 决策：401/403 视为业务 4xx 子集）")
+  @DisplayName(
+      "instanceof BusinessException (D1 decision: 401/403 are treated as a business 4xx subset)")
   void instanceof_businessException() {
     AuthException ex = new AuthException(code);
     assertInstanceOf(BusinessException.class, ex);
@@ -51,7 +52,7 @@ class AuthExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new AuthException(code);
     new AuthException(code, "msg");
@@ -61,14 +62,14 @@ class AuthExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     AuthException ex = new AuthException(code);
     assertEquals(403, ex.getHttpStatus());
   }
 
   @Test
-  @DisplayName("构造器 with 401 httpStatus 成功")
+  @DisplayName("constructor with 401 httpStatus succeeds")
   void constructor_with401HttpStatus_succeeds() {
     var code401 =
         new com.wxcount.common.error.ErrorCode() {
@@ -102,7 +103,7 @@ class AuthExceptionTest {
   }
 
   @Test
-  @DisplayName("构造器 with 500 httpStatus 抛 AssertionError")
+  @DisplayName("constructor with 500 httpStatus throws AssertionError")
   void constructor_with500HttpStatus_throws() {
     var code500 =
         new com.wxcount.common.error.ErrorCode() {

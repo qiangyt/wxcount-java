@@ -24,11 +24,11 @@ class WorkersClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出所有 workers")
+  @DisplayName("list - list all workers")
   class ListAllTest {
 
     @Test
-    @DisplayName("应返回所有 workers")
+    @DisplayName("should return all workers")
     void shouldReturnAllWorkers() throws Exception {
 
       httpClient.setResponse(
@@ -45,7 +45,7 @@ class WorkersClientTest {
     }
 
     @Test
-    @DisplayName("空列表应返回空集合")
+    @DisplayName("empty list should return an empty collection")
     void emptyList_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(
@@ -58,11 +58,11 @@ class WorkersClientTest {
   }
 
   @Nested
-  @DisplayName("list - 按 workflow ID 列出 workers")
+  @DisplayName("list - list workers by workflow ID")
   class ListByWorkflowIdTest {
 
     @Test
-    @DisplayName("应返回指定 workflow 的 workers")
+    @DisplayName("should return the workers for the given workflow")
     void shouldReturnWorkersForWorkflow() throws Exception {
 
       httpClient.setResponse(
@@ -76,7 +76,7 @@ class WorkersClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 workflow 应返回空列表")
+    @DisplayName("non-existent workflow should return an empty list")
     void nonExistentWorkflow_shouldReturnEmptyList() throws Exception {
 
       httpClient.setResponse(
@@ -89,11 +89,11 @@ class WorkersClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取单个 worker 详情")
+  @DisplayName("get - get a single worker's details")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 worker 详情")
+    @DisplayName("should return the worker details for the given ID")
     void shouldReturnWorkerDetails() throws Exception {
 
       httpClient.setResponse(
@@ -112,7 +112,7 @@ class WorkersClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"worker not found\"}");

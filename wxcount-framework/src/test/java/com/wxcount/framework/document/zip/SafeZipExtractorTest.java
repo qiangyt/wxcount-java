@@ -67,7 +67,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("正常多文件含子目录：按序回调，entryPath 保留目录前缀，fileName 为 basename，内容一致")
+  @DisplayName(
+      "normal multi-file with subdirectories: callbacks in order, entryPath keeps directory prefix, fileName is basename, content matches")
   void extractMultipleFilesWithSubdirectories() throws IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     entries.put("a.txt", "content-a".getBytes(StandardCharsets.UTF_8));
@@ -86,7 +87,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("zip-slip ../evil.txt → ZipSafetyException(INFRA-4003)，handler 从未收到该条目")
+  @DisplayName(
+      "zip-slip ../evil.txt → ZipSafetyException(INFRA-4003), handler never receives that entry")
   void rejectZipSlipParentTraversal() throws IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     entries.put("ok.txt", "ok".getBytes(StandardCharsets.UTF_8));
@@ -106,7 +108,7 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("zip-slip 绝对路径 /etc/passwd → ZipSafetyException(INFRA-4003)")
+  @DisplayName("zip-slip absolute path /etc/passwd → ZipSafetyException(INFRA-4003)")
   void rejectZipSlipAbsolutePath() throws IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     entries.put("/etc/passwd", "root".getBytes(StandardCharsets.UTF_8));
@@ -124,7 +126,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("zip-slip Windows 盘符绝对路径 C:\\windows\\x → ZipSafetyException(INFRA-4003)")
+  @DisplayName(
+      "zip-slip Windows drive absolute path C:\\windows\\x → ZipSafetyException(INFRA-4003)")
   void rejectZipSlipWindowsDrivePath() throws IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     entries.put("C:\\windows\\x", "x".getBytes(StandardCharsets.UTF_8));
@@ -142,7 +145,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("条目数超限：maxEntries=2，zip 含 3 文件 → ZipSafetyException(INFRA-4004)")
+  @DisplayName(
+      "entry count exceeded: maxEntries=2, zip with 3 files → ZipSafetyException(INFRA-4004)")
   void rejectTooManyEntries() throws IOException {
     ZipProperties properties = defaultProperties();
     properties.setMaxEntries(2);
@@ -166,7 +170,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("总解压大小超限即停：maxTotalSizeMb=0，累计超限 → INFRA-4004，后续条目不回调")
+  @DisplayName(
+      "total extracted size exceeded stops immediately: maxTotalSizeMb=0, cumulative overflow → INFRA-4004, later entries not called back")
   void rejectTotalSizeExceededAndStop() throws IOException {
     ZipProperties properties = defaultProperties();
 
@@ -190,7 +195,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("大文件透传：单文件内容由调用方校验格式，本类原样透传 content")
+  @DisplayName(
+      "large file pass-through: single-file content format is validated by the caller, this class passes content through as-is")
   void passThroughLargeFileContent() throws IOException {
     byte[] large = new byte[256 * 1024];
     for (int i = 0; i < large.length; i++) {
@@ -208,7 +214,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("目录深度超限：maxDepth=2，条目 a/b/c/d.txt（深度 3）→ ZipSafetyException(INFRA-4004)")
+  @DisplayName(
+      "directory depth exceeded: maxDepth=2, entry a/b/c/d.txt (depth 3) → ZipSafetyException(INFRA-4004)")
   void rejectTooDeepDirectory() throws IOException {
     ZipProperties properties = defaultProperties();
     properties.setMaxDepth(2);
@@ -229,7 +236,7 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("目录深度边界：maxDepth=2，条目 a/b/c.txt（深度 2）→ 正常回调")
+  @DisplayName("directory depth boundary: maxDepth=2, entry a/b/c.txt (depth 2) → normal callback")
   void acceptDirectoryDepthAtLimit() throws IOException {
     ZipProperties properties = defaultProperties();
     properties.setMaxDepth(2);
@@ -246,7 +253,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("GBK 文件名：写端 GBK 编码条目名（UTF-8 标志位不置位），读端按 GBK 回退解码出正确中文")
+  @DisplayName(
+      "GBK file name: writer encodes entry name in GBK (UTF-8 flag not set), reader falls back to GBK decoding and gets the correct Chinese name")
   void decodeGbkFileName() throws IOException {
     String chineseName = "报表.docx";
     Map<String, byte[]> entries = new LinkedHashMap<>();
@@ -262,7 +270,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("目录条目跳过：dir/ 结尾条目不回调，仅回调其中的文件")
+  @DisplayName(
+      "directory entries skipped: entries ending with dir/ are not called back, only files inside are")
   void skipDirectoryEntries() throws IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     entries.put("dir/", new byte[0]);
@@ -276,7 +285,7 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("空 zip：无条目 → 正常返回，零回调")
+  @DisplayName("empty zip: no entries → returns normally, zero callbacks")
   void extractEmptyZip() throws IOException {
     CollectingHandler handler = new CollectingHandler();
     extractor(defaultProperties())
@@ -286,7 +295,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("非 zip 流：byte[]{1,2,3} → ZipSafetyException(INFRA-4003 不可识别归档)")
+  @DisplayName(
+      "non-zip stream: byte[]{1,2,3} → ZipSafetyException(INFRA-4003 unrecognized archive)")
   void rejectNonZipStream() {
     CollectingHandler handler = new CollectingHandler();
     ZipSafetyException e =
@@ -301,7 +311,8 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("非 zip 签名：≥4 字节垃圾流（{ 开头 JSON）→ ZipSafetyException(INFRA-4003 不可识别归档)")
+  @DisplayName(
+      "non-zip signature: ≥4-byte garbage stream (JSON starting with {) → ZipSafetyException(INFRA-4003 unrecognized archive)")
   void rejectNonZipSignature() {
 
     byte[] jsonGarbage = "{\"a\":1}".getBytes(StandardCharsets.UTF_8);
@@ -319,7 +330,7 @@ class SafeZipExtractorTest {
   }
 
   @Test
-  @DisplayName("entryPath 归一化：反斜杠 \\ 归一为正斜杠 /")
+  @DisplayName("entryPath normalization: backslash \\ normalized to forward slash /")
   void normalizeBackslashToForwardSlash() throws IOException {
     Map<String, byte[]> entries = new LinkedHashMap<>();
     entries.put("dir\\sub\\file.txt", "x".getBytes(StandardCharsets.UTF_8));

@@ -23,7 +23,7 @@ class BroadcastChannelRouterTest {
   }
 
   @Test
-  @DisplayName("tenantChannel：当前 code → t:<code>:events:<topic>")
+  @DisplayName("tenantChannel: current code -> t:<code>:events:<topic>")
   void tenant_channel_uses_current_tenant() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
 
@@ -31,21 +31,21 @@ class BroadcastChannelRouterTest {
   }
 
   @Test
-  @DisplayName("globalChannel：→ events:<topic>（无租户前缀）")
+  @DisplayName("globalChannel: -> events:<topic> (no tenant prefix)")
   void global_channel_no_tenant_prefix() {
     assertThat(router.globalChannel("config.reload.global"))
         .isEqualTo("events:config.reload.global");
   }
 
   @Test
-  @DisplayName("globalChannel：空前缀 → 历史格式 events:<topic> 逐字符不变")
+  @DisplayName("globalChannel: empty prefix -> legacy format events:<topic> unchanged char-by-char")
   void globalChannel_emptyPrefix_keepsLegacyFormat() {
     var r = new BroadcastChannelRouter(tenantContext, "");
     assertThat(r.globalChannel("acl.cache.invalidate")).isEqualTo("events:acl.cache.invalidate");
   }
 
   @Test
-  @DisplayName("globalChannel：非空前缀 → events:<prefix>:<topic>")
+  @DisplayName("globalChannel: non-empty prefix -> events:<prefix>:<topic>")
   void globalChannel_withPrefix_insertsPrefixSegment() {
     var r = new BroadcastChannelRouter(tenantContext, "shared_it_iam_12345");
     assertThat(r.globalChannel("acl.cache.invalidate"))
@@ -53,14 +53,14 @@ class BroadcastChannelRouterTest {
   }
 
   @Test
-  @DisplayName("globalChannel：null 前缀归一空串 → 历史格式 events:<topic>")
+  @DisplayName("globalChannel: null prefix normalized to empty -> legacy format events:<topic>")
   void globalChannel_nullPrefix_treatedAsEmpty() {
     var r = new BroadcastChannelRouter(tenantContext, null);
     assertThat(r.globalChannel("tenant.changed")).isEqualTo("events:tenant.changed");
   }
 
   @Test
-  @DisplayName("tenantChannel：无 TenantContext → fail-fast 抛 TenantContextNotSetException")
+  @DisplayName("tenantChannel: no TenantContext -> fail-fast throws TenantContextNotSetException")
   void tenant_channel_no_context_fail_fast() {
     when(tenantContext.getCurrentTenantCode())
         .thenThrow(new TenantContextNotSetException("tenant context not set"));

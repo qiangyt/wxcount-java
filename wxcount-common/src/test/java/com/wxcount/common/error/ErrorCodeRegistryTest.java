@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("ErrorCodeRegistry 注册表")
+@DisplayName("ErrorCodeRegistry registry")
 class ErrorCodeRegistryTest {
 
   private static ErrorCode stub(String code) {
@@ -60,7 +60,7 @@ class ErrorCodeRegistryTest {
   }
 
   @Test
-  @DisplayName("register 合法 code → 成功注册")
+  @DisplayName("register valid code -> registers successfully")
   void register_validCode_addsToRegistry() {
     ErrorCode ec = stub("TEST-0001");
     ErrorCodeRegistry.register(ec);
@@ -68,14 +68,14 @@ class ErrorCodeRegistryTest {
   }
 
   @Test
-  @DisplayName("register 重复 code → 抛 IllegalStateException")
+  @DisplayName("register duplicate code -> throws IllegalStateException")
   void register_duplicateCode_throwsISE() {
     ErrorCodeRegistry.register(stub("TEST-0001"));
     assertThrows(AssertionError.class, () -> ErrorCodeRegistry.register(stub("TEST-0001")));
   }
 
-  @ParameterizedTest(name = "非法 code: {0}")
-  @DisplayName("register 非法格式 → 抛 IllegalArgumentException")
+  @ParameterizedTest(name = "invalid code: {0}")
+  @DisplayName("register invalid format -> throws IllegalArgumentException")
   @ValueSource(strings = {"test-0001", "TEST-001", "TEST-00001", "TEST0001"})
   void register_invalidCode_throwsIAE(String code) {
     ErrorCode invalid = stub(code);
@@ -83,20 +83,20 @@ class ErrorCodeRegistryTest {
   }
 
   @Test
-  @DisplayName("isRegistered 已注册 code → true")
+  @DisplayName("isRegistered registered code -> true")
   void isRegistered_registeredCode_returnsTrue() {
     ErrorCodeRegistry.register(stub("TEST-0001"));
     assertTrue(ErrorCodeRegistry.isRegistered("TEST-0001"));
   }
 
   @Test
-  @DisplayName("isRegistered 未注册 code → false")
+  @DisplayName("isRegistered unregistered code -> false")
   void isRegistered_unregisteredCode_returnsFalse() {
     assertFalse(ErrorCodeRegistry.isRegistered("TEST-0001"));
   }
 
   @Test
-  @DisplayName("find 已注册 code → Optional.of")
+  @DisplayName("find registered code -> Optional.of")
   void find_registeredCode_returnsOptionalOf() {
     ErrorCode ec = stub("TEST-0001");
     ErrorCodeRegistry.register(ec);
@@ -106,13 +106,13 @@ class ErrorCodeRegistryTest {
   }
 
   @Test
-  @DisplayName("find 未注册 code → empty")
+  @DisplayName("find unregistered code -> empty")
   void find_unregisteredCode_returnsEmpty() {
     assertTrue(ErrorCodeRegistry.find("TEST-0001").isEmpty());
   }
 
   @Test
-  @DisplayName("clear 清空注册表")
+  @DisplayName("clear empties the registry")
   void clear_emptiesRegistry() {
     ErrorCodeRegistry.register(stub("TEST-0001"));
     ErrorCodeRegistry.clear();
@@ -120,7 +120,7 @@ class ErrorCodeRegistryTest {
   }
 
   @Test
-  @DisplayName("size 初始与注册后正确")
+  @DisplayName("size is correct initially and after register")
   void size_initialAndAfterRegister() {
     assertEquals(0, ErrorCodeRegistry.size());
     ErrorCodeRegistry.register(stub("TEST-0001"));
@@ -130,7 +130,7 @@ class ErrorCodeRegistryTest {
   }
 
   @Test
-  @DisplayName("snapshot/restore 恢复注册表到快照时状态")
+  @DisplayName("snapshot/restore restores the registry to the snapshot state")
   void snapshotRestore_restoresState() {
     ErrorCodeRegistry.register(stub("TEST-0001"));
     Map<String, ErrorCode> snap = ErrorCodeRegistry.snapshot();
@@ -140,8 +140,13 @@ class ErrorCodeRegistryTest {
 
     ErrorCodeRegistry.restore(snap);
 
-    assertFalse(ErrorCodeRegistry.isRegistered("TEST-0002"), "restore 应移除快照之后注册的码");
-    assertTrue(ErrorCodeRegistry.isRegistered("TEST-0001"), "restore 应恢复快照时刻的码");
-    assertEquals(1, ErrorCodeRegistry.size(), "restore 后数量应等于快照时刻数量");
+    assertFalse(
+        ErrorCodeRegistry.isRegistered("TEST-0002"),
+        "restore should remove codes registered after the snapshot");
+    assertTrue(
+        ErrorCodeRegistry.isRegistered("TEST-0001"),
+        "restore should restore the codes present at snapshot time");
+    assertEquals(
+        1, ErrorCodeRegistry.size(), "size after restore should equal the size at snapshot time");
   }
 }

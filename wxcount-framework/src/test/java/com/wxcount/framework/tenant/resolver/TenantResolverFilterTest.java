@@ -41,7 +41,7 @@ class TenantResolverFilterTest {
   }
 
   @Test
-  @DisplayName("业务路径 chain 未命中 → 抛 BadRequestException(REQUEST_MISSING)")
+  @DisplayName("business path chain miss → throws BadRequestException(REQUEST_MISSING)")
   void business_path_chain_miss_throws_request_missing() {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/_test/probe");
     when(chain.resolve(any())).thenReturn(Optional.empty());
@@ -56,7 +56,7 @@ class TenantResolverFilterTest {
   }
 
   @Test
-  @DisplayName("devtools 路径被排除：不调 chain、不写 TenantContext")
+  @DisplayName("devtools path excluded: chain not called, TenantContext not written")
   void devtools_path_excluded() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/devtools/tenant");
 
@@ -67,7 +67,7 @@ class TenantResolverFilterTest {
   }
 
   @Test
-  @DisplayName("actuator 路径被排除：不调 chain、不写 TenantContext")
+  @DisplayName("actuator path excluded: chain not called, TenantContext not written")
   void actuator_path_excluded() throws Exception {
     MockHttpServletRequest request =
         new MockHttpServletRequest("GET", "/actuator/health/readiness");
@@ -79,7 +79,7 @@ class TenantResolverFilterTest {
   }
 
   @Test
-  @DisplayName("chain 命中 → 写 TenantContext，finally 清理")
+  @DisplayName("chain hit → writes TenantContext, finally cleans up")
   void chain_hit_sets_and_clears_context() throws Exception {
     MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/_test/probe");
     when(chain.resolve(any())).thenReturn(Optional.of("guolian"));

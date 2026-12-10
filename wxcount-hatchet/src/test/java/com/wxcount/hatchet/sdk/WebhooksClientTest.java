@@ -24,11 +24,11 @@ class WebhooksClientTest {
   }
 
   @Nested
-  @DisplayName("create - 创建 webhook")
+  @DisplayName("create - create webhook")
   class CreateTest {
 
     @Test
-    @DisplayName("应返回创建的 webhook 对象")
+    @DisplayName("should return the created webhook object")
     void shouldReturnCreatedWebhook() throws Exception {
 
       httpClient.setResponse(
@@ -48,7 +48,7 @@ class WebhooksClientTest {
     }
 
     @Test
-    @DisplayName("单个 workflow ID 应成功创建")
+    @DisplayName("a single workflow ID should create successfully")
     void singleWorkflowId_shouldCreateSuccessfully() throws Exception {
 
       httpClient.setResponse(
@@ -65,7 +65,7 @@ class WebhooksClientTest {
     }
 
     @Test
-    @DisplayName("空 workflow ID 列表应抛异常")
+    @DisplayName("empty workflow ID list should throw an exception")
     void emptyWorkflowIds_shouldThrowException() {
 
       httpClient.setResponse(400, "{\"error\":\"at least one workflow_id required\"}");
@@ -78,7 +78,7 @@ class WebhooksClientTest {
     }
 
     @Test
-    @DisplayName("无效 URL 应抛异常")
+    @DisplayName("invalid URL should throw an exception")
     void invalidUrl_shouldThrowException() {
 
       httpClient.setResponse(400, "{\"error\":\"invalid url format\"}");
@@ -91,7 +91,7 @@ class WebhooksClientTest {
     }
 
     @Test
-    @DisplayName("HTTP 5xx 应抛 HatchetRpcException")
+    @DisplayName("HTTP 5xx should throw HatchetRpcException")
     void http5xx_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(500, "{\"error\":\"internal server error\"}");
@@ -105,11 +105,11 @@ class WebhooksClientTest {
   }
 
   @Nested
-  @DisplayName("Create 流程 - 端到端测试")
+  @DisplayName("Create flow - end-to-end test")
   class CreateFlowTest {
 
     @Test
-    @DisplayName("完整创建流程：验证返回的 webhook 对象完整性")
+    @DisplayName("full create flow: verify the completeness of the returned webhook object")
     void fullCreateFlow_shouldReturnCompleteWebhook() throws Exception {
 
       httpClient.setResponse(

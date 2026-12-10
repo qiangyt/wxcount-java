@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("EasyDocParser.parse（D3 映射，真实样本）")
+@DisplayName("EasyDocParser.parse (D3 mapping, real sample)")
 class EasyDocParserTest {
 
   private static JsonNode sampleResults;
@@ -30,7 +30,7 @@ class EasyDocParserTest {
     if (sampleResults == null) {
       try (InputStream in =
           EasyDocParserTest.class.getResourceAsStream("/parse/easydoc-sample-output.json")) {
-        assertNotNull(in, "测试 fixture 应在 classpath");
+        assertNotNull(in, "test fixture should be on the classpath");
         String json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         sampleResults = JacksonHelper.readTree(json).path("data").path("results");
       }
@@ -44,32 +44,33 @@ class EasyDocParserTest {
   }
 
   @Test
-  @DisplayName("parse：submit→poll(PROCESSING→SUCCESS)→D3 映射，ParseIR.fileName/nodes/markdown 1:1")
+  @DisplayName(
+      "parse: submit->poll(PROCESSING->SUCCESS)->D3 mapping, ParseIR.fileName/nodes/markdown 1:1")
   void parse_mapsSampleToParseIR() throws Exception {
     byte[] pdf = "%PDF fake".getBytes(StandardCharsets.UTF_8);
     ParseIR ir = parser.parse(new ByteArrayInputStream(pdf), "pdf");
 
-    assertEquals(2, client.pollCount, "应轮询 2 次（第一次 PROCESSING）");
-    assertEquals("pro", client.lastSubmitMode, "submit 应用 props.mode");
+    assertEquals(2, client.pollCount, "should poll twice (first time PROCESSING)");
+    assertEquals("pro", client.lastSubmitMode, "submit should use props.mode");
 
     assertEquals("env_cookbook.pdf", ir.fileName());
-    assertEquals(101, ir.nodes().size(), "应有 101 个 node");
+    assertEquals(101, ir.nodes().size(), "should have 101 nodes");
     assertNotNull(ir.markdown());
-    assertTrue(ir.markdown().startsWith("# 环境部署指南"), "markdown 应为全文");
+    assertTrue(ir.markdown().startsWith("# 环境部署指南"), "markdown should be the full text");
 
     Node figure = nodeById(ir, 3);
     assertEquals(BlockType.FIGURE, figure.blockType());
-    assertNotNull(figure.image(), "Figure 应有 image");
+    assertNotNull(figure.image(), "Figure should have image");
     assertEquals("png", figure.image().get(0).format());
     assertTrue(figure.image().get(0).url().startsWith("https://"));
-    assertNotNull(figure.vlmUnderstanding(), "Figure 应有 vlmUnderstanding");
+    assertNotNull(figure.vlmUnderstanding(), "Figure should have vlmUnderstanding");
     assertTrue(figure.vlmUnderstanding().contains("整图解读"));
 
     Node table = nodeById(ir, 75);
     assertEquals(BlockType.TABLE, table.blockType());
-    assertTrue(table.text().startsWith("<table>"), "Table 的 text 应存 HTML");
-    assertNull(table.image(), "Table 无 image");
-    assertNull(table.vlmUnderstanding(), "Table 无 vlmUnderstanding");
+    assertTrue(table.text().startsWith("<table>"), "Table text should hold HTML");
+    assertNull(table.image(), "Table has no image");
+    assertNull(table.vlmUnderstanding(), "Table has no vlmUnderstanding");
 
     Node root = nodeById(ir, 1);
     assertEquals(BlockType.TITLE, root.blockType());
@@ -83,7 +84,7 @@ class EasyDocParserTest {
         return n;
       }
     }
-    throw new IllegalStateException("ParseIR 中找不到 id=" + id + " 的 node");
+    throw new IllegalStateException("node with id=" + id + " not found in ParseIR");
   }
 
   static class FakeEasyDocClient extends EasyDocClient {

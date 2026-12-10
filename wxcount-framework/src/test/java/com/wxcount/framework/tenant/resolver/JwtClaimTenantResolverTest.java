@@ -23,7 +23,7 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("从 SecurityContextHolder 的 Jwt 读 tenant_code claim")
+  @DisplayName("reads tenant_code claim from the Jwt in SecurityContextHolder")
   void readsTenantCodeFromJwtClaim() {
     SecurityContextHolder.getContext()
         .setAuthentication(
@@ -32,13 +32,13 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("无 Authentication（匿名/预认证）→ empty")
+  @DisplayName("no Authentication (anonymous/pre-authenticated) → empty")
   void noAuthenticationReturnsEmpty() {
     assertTrue(resolver.resolve(request).isEmpty());
   }
 
   @Test
-  @DisplayName("Jwt 无 tenant_code claim → empty")
+  @DisplayName("Jwt without tenant_code claim → empty")
   void jwtWithoutTenantCodeClaimReturnsEmpty() {
     Jwt jwt = Jwt.withTokenValue("x").header("alg", "HS256").claim("sub", "1").build();
     SecurityContextHolder.getContext()
@@ -47,7 +47,7 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("非 Jwt principal → empty")
+  @DisplayName("non-Jwt principal → empty")
   void nonJwtPrincipalReturnsEmpty() {
     SecurityContextHolder.getContext()
         .setAuthentication(new UsernamePasswordAuthenticationToken("not-a-jwt", null, List.of()));

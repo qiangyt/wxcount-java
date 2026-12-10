@@ -9,7 +9,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@DisplayName("BlockType 块类型枚举")
+@DisplayName("BlockType block type enum")
 class BlockTypeTest {
 
   @ParameterizedTest(name = "toUpperSnake(\"{0}\") → \"{1}\"")
@@ -25,13 +25,15 @@ class BlockTypeTest {
     "ListItemX,LIST_ITEM_X",
     "A,A",
   })
-  @DisplayName("toUpperSnake：PascalCase/camelCase → UPPER_SNAKE（小写→大写驼峰边界插下划线）")
+  @DisplayName(
+      "toUpperSnake: PascalCase/camelCase -> UPPER_SNAKE (insert underscore at lowercase->uppercase camel boundary)")
   void toUpperSnake_variants(String input, String expected) {
     assertEquals(expected, BlockType.toUpperSnake(input));
   }
 
   @Test
-  @DisplayName("toUpperSnake：'HTTPError' → 'HTTPERROR'（算法只在「小写→大写」边界插下划线，连续大写段不拆）")
+  @DisplayName(
+      "toUpperSnake: 'HTTPError' -> 'HTTPERROR' (algorithm only inserts underscore at lowercase->uppercase boundary, consecutive capitals not split)")
   void toUpperSnake_consecutiveCapitalsNotSplit() {
 
     assertEquals("HTTPERROR", BlockType.toUpperSnake("HTTPError"));
@@ -44,13 +46,13 @@ class BlockTypeTest {
   }
 
   @Test
-  @DisplayName("toUpperSnake:空串 → 空串")
+  @DisplayName("toUpperSnake: empty string -> empty string")
   void toUpperSnake_empty() {
     assertEquals("", BlockType.toUpperSnake(""));
   }
 
   @Test
-  @DisplayName("values 恰好 7 个：4 实测值 + 3 预留值")
+  @DisplayName("values exactly 7: 4 measured values + 3 reserved values")
   void values_exactlySeven() {
     assertEquals(7, BlockType.values().length);
 
@@ -64,24 +66,24 @@ class BlockTypeTest {
     assertEquals(BlockType.LIST_ITEM, BlockType.valueOf("LIST_ITEM"));
   }
 
-  @ParameterizedTest(name = "fromString(\"{0}\") 对齐 EasyDoc type")
+  @ParameterizedTest(name = "fromString(\"{0}\") aligns with EasyDoc type")
   @ValueSource(strings = {"Title", "Text", "Table", "Figure"})
-  @DisplayName("fromString 对齐 EasyDoc type 字符串（首字母大写）")
+  @DisplayName("fromString aligns with EasyDoc type string (capitalized)")
   void fromString_easydocType(String easydocType) {
     BlockType expected = BlockType.valueOf(easydocType.toUpperCase());
     assertEquals(expected, BlockType.fromString(easydocType));
   }
 
-  @ParameterizedTest(name = "fromString(\"{0}\") 大小写不敏感")
+  @ParameterizedTest(name = "fromString(\"{0}\") case-insensitive")
   @ValueSource(strings = {"title", "TITLE", "text", "TEXT", "table", "TABLE", "figure", "FIGURE"})
-  @DisplayName("fromString 大小写不敏感")
+  @DisplayName("fromString case-insensitive")
   void fromString_caseInsensitive(String input) {
     assertEquals(BlockType.valueOf(input.toUpperCase()), BlockType.fromString(input));
   }
 
-  @ParameterizedTest(name = "fromString(\"{0}\") 预留值也可解析")
+  @ParameterizedTest(name = "fromString(\"{0}\") reserved values also parse")
   @ValueSource(strings = {"Formula", "Footnote", "ListItem", "list_item", "LIST_ITEM"})
-  @DisplayName("fromString 预留值解析")
+  @DisplayName("fromString reserved value parsing")
   void fromString_reserved(String input) {
     BlockType result = BlockType.fromString(input);
     BlockType expected =
@@ -93,9 +95,9 @@ class BlockTypeTest {
     assertEquals(expected, result);
   }
 
-  @ParameterizedTest(name = "fromString(\"{0}\") 非法值 fail-fast")
+  @ParameterizedTest(name = "fromString(\"{0}\") illegal value fail-fast")
   @ValueSource(strings = {"Header", "Footer", "Paragraph", "", "  ", "TITLES"})
-  @DisplayName("fromString 非法值抛 BadRequestException")
+  @DisplayName("fromString illegal value throws BadRequestException")
   void fromString_illegalThrows(String input) {
     assertThrows(BadRequestException.class, () -> BlockType.fromString(input));
   }

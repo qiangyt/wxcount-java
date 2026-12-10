@@ -21,7 +21,7 @@ class ChatModelContractTest {
   @Mock private ChatModel chatModel;
 
   @Test
-  @DisplayName("call(Prompt) 返回非空 ChatResponse")
+  @DisplayName("call(Prompt) returns non-null ChatResponse")
   void call_returnsChatResponse() {
     when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of()));
 
@@ -31,7 +31,7 @@ class ChatModelContractTest {
   }
 
   @Test
-  @DisplayName("stream(Prompt) 返回 Flux<ChatResponse>，逐 chunk 可收集")
+  @DisplayName("stream(Prompt) returns Flux<ChatResponse>, collectible chunk by chunk")
   void stream_returnsFluxOfChatResponse() {
     ChatResponse chunk = new ChatResponse(List.of());
     when(chatModel.stream(any(Prompt.class))).thenReturn(Flux.just(chunk));

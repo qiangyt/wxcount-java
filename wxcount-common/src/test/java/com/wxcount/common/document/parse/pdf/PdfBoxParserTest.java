@@ -27,69 +27,78 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("PdfBoxParser（FLAT ParseIR：页容器 + 段落子节点）")
+@DisplayName("PdfBoxParser (FLAT ParseIR: page container + paragraph child nodes)")
 class PdfBoxParserTest {
 
   private final PdfBoxParser parser = new PdfBoxParser();
 
   @Test
-  @DisplayName("单页单段：1 页容器 + 1 段落子节点，段落归属该页，pathInfo 空，blockType=TEXT")
+  @DisplayName(
+      "single page single paragraph: 1 page container + 1 paragraph child node, paragraph belongs to that page, pathInfo empty, blockType=TEXT")
   void shouldBuildPageContainerWithParagraphChildren() {
     InputStream pdf = new ByteArrayInputStream(buildSinglePagePdf("First paragraph"));
 
     ParseIR ir = parser.parse(pdf, "pdf");
 
-    assertEquals(2, ir.nodes().size(), "1 页容器 + 1 段落 = 2 个 node");
+    assertEquals(2, ir.nodes().size(), "1 page container + 1 paragraph = 2 nodes");
 
     Node pageContainer = ir.nodes().get(0);
-    assertEquals(-1, pageContainer.parentId(), "页容器 parentId=-1");
-    assertEquals(BlockType.TEXT, pageContainer.blockType(), "页容器 blockType=TEXT");
-    assertEquals("", pageContainer.text(), "页容器 text 应为空（容器只表达页结构）");
-    assertEquals("", pageContainer.pathInfo().pathContext(), "页容器 pathContext 空");
-    assertTrue(pageContainer.pathInfo().path().isEmpty(), "页容器 path 空");
-    assertEquals(1, pageContainer.layoutBlocks().size(), "页容器单 layoutBlock");
-    assertEquals(1, pageContainer.layoutBlocks().get(0).pageNumber(), "页容器 pageNo=1");
-    assertEquals(0, pageContainer.layoutBlocks().get(0).coordinates().length, "页容器 coordinates 空");
+    assertEquals(-1, pageContainer.parentId(), "page container parentId=-1");
+    assertEquals(BlockType.TEXT, pageContainer.blockType(), "page container blockType=TEXT");
+    assertEquals(
+        "",
+        pageContainer.text(),
+        "page container text should be empty (container only expresses page structure)");
+    assertEquals("", pageContainer.pathInfo().pathContext(), "page container pathContext empty");
+    assertTrue(pageContainer.pathInfo().path().isEmpty(), "page container path empty");
+    assertEquals(1, pageContainer.layoutBlocks().size(), "page container single layoutBlock");
+    assertEquals(1, pageContainer.layoutBlocks().get(0).pageNumber(), "page container pageNo=1");
+    assertEquals(
+        0,
+        pageContainer.layoutBlocks().get(0).coordinates().length,
+        "page container coordinates empty");
 
     Node p1 = ir.nodes().get(1);
-    assertEquals(pageContainer.id(), p1.parentId(), "段落挂到页容器");
+    assertEquals(pageContainer.id(), p1.parentId(), "paragraph attached to page container");
     assertEquals(BlockType.TEXT, p1.blockType());
-    assertTrue(p1.text().contains("First paragraph"), "段落文本");
-    assertTrue(p1.pathInfo().path().isEmpty(), "段落 pathInfo 空");
-    assertEquals(1, p1.layoutBlocks().get(0).pageNumber(), "段落属第 1 页");
+    assertTrue(p1.text().contains("First paragraph"), "paragraph text");
+    assertTrue(p1.pathInfo().path().isEmpty(), "paragraph pathInfo empty");
+    assertEquals(1, p1.layoutBlocks().get(0).pageNumber(), "paragraph belongs to page 1");
   }
 
   @Test
-  @DisplayName("段落切分：空行（\\n\\n）切段，单换行不切段，空白段过滤")
+  @DisplayName(
+      "paragraph splitting: blank line (\\n\\n) splits, single newline does not split, blank segments filtered")
   void shouldSplitParagraphsOnBlankLine() {
 
     assertEquals(
         List.of("First paragraph", "Second paragraph"),
         PdfBoxParser.splitParagraphs("First paragraph\n\nSecond paragraph"),
-        "空行（\\n\\n）切成两段");
+        "blank line (\\n\\n) splits into two segments");
 
     assertEquals(
         List.of("line one\nline two"),
         PdfBoxParser.splitParagraphs("line one\nline two"),
-        "单换行不切段");
+        "single newline does not split");
 
     assertEquals(
         List.of("aaa", "bbb"),
         PdfBoxParser.splitParagraphs("  aaa  \n   \n   bbb  "),
-        "空行含空白切段且 trim");
+        "blank line containing whitespace splits and trims");
 
-    assertTrue(PdfBoxParser.splitParagraphs("   \n  ").isEmpty(), "全空白 → 空");
-    assertTrue(PdfBoxParser.splitParagraphs(null).isEmpty(), "null → 空");
+    assertTrue(PdfBoxParser.splitParagraphs("   \n  ").isEmpty(), "all whitespace -> empty");
+    assertTrue(PdfBoxParser.splitParagraphs(null).isEmpty(), "null -> empty");
   }
 
   @Test
-  @DisplayName("两页 PDF：2 页容器（pageNo 1/2），段落归属正确页，id 全局唯一自增")
+  @DisplayName(
+      "two-page PDF: 2 page containers (pageNo 1/2), paragraphs belong to correct page, id globally unique auto-increment")
   void shouldAssignParagraphsToCorrectPage() {
     InputStream pdf = new ByteArrayInputStream(buildTwoPagePdf("Page one text", "Page two text"));
 
     ParseIR ir = parser.parse(pdf, "pdf");
 
-    assertEquals(4, ir.nodes().size(), "2 页容器 + 各 1 段落 = 4 个 node");
+    assertEquals(4, ir.nodes().size(), "2 page containers + 1 paragraph each = 4 nodes");
 
     Node page1 = ir.nodes().get(0);
     Node page1Para = ir.nodes().get(1);
@@ -98,13 +107,13 @@ class PdfBoxParserTest {
 
     assertEquals(-1, page1.parentId());
     assertEquals(1, page1.layoutBlocks().get(0).pageNumber());
-    assertEquals(page1.id(), page1Para.parentId(), "页 1 段落挂到页 1 容器");
+    assertEquals(page1.id(), page1Para.parentId(), "page 1 paragraph attached to page 1 container");
     assertTrue(page1Para.text().contains("Page one text"));
     assertEquals(1, page1Para.layoutBlocks().get(0).pageNumber());
 
     assertEquals(-1, page2.parentId());
     assertEquals(2, page2.layoutBlocks().get(0).pageNumber());
-    assertEquals(page2.id(), page2Para.parentId(), "页 2 段落挂到页 2 容器");
+    assertEquals(page2.id(), page2Para.parentId(), "page 2 paragraph attached to page 2 container");
     assertTrue(page2Para.text().contains("Page two text"));
     assertEquals(2, page2Para.layoutBlocks().get(0).pageNumber());
 
@@ -112,32 +121,36 @@ class PdfBoxParserTest {
     for (Node n : ir.nodes()) {
       ids.add(n.id());
     }
-    assertEquals(ir.nodes().size(), ids.size(), "node id 全局唯一");
+    assertEquals(ir.nodes().size(), ids.size(), "node id globally unique");
   }
 
   @Test
-  @DisplayName("markdown = 全文拼接（页间分隔），含两页文本")
+  @DisplayName("markdown = full text concatenation (page separator), contains both pages' text")
   void shouldConcatenateMarkdown() {
     InputStream pdf = new ByteArrayInputStream(buildTwoPagePdf("Alpha page", "Beta page"));
 
     ParseIR ir = parser.parse(pdf, "pdf");
 
-    assertTrue(ir.markdown().contains("Alpha page"), "markdown 含页 1 文本");
-    assertTrue(ir.markdown().contains("Beta page"), "markdown 含页 2 文本");
+    assertTrue(ir.markdown().contains("Alpha page"), "markdown contains page 1 text");
+    assertTrue(ir.markdown().contains("Beta page"), "markdown contains page 2 text");
   }
 
   @Test
-  @DisplayName("损坏流 fail-fast：非 PDF 字节流抛 InternalErrorException（含 PDF 文本提取失败）")
+  @DisplayName(
+      "corrupt stream fail-fast: non-PDF byte stream throws InternalErrorException (contains PDF text extraction failed)")
   void shouldFailFastOnCorruptStream() {
     InputStream corrupt = new ByteArrayInputStream("not a pdf".getBytes());
 
     InternalErrorException ex =
         assertThrows(InternalErrorException.class, () -> parser.parse(corrupt, "pdf"));
-    assertTrue(ex.getMessage().contains("PDF 文本提取失败"), "fail-fast 含「PDF 文本提取失败」");
+    assertTrue(
+        ex.getMessage().contains("PDF text extraction failed"),
+        "fail-fast contains 'PDF text extraction failed'");
   }
 
   @Test
-  @DisplayName("readAllBytes：流抛 IOException → InternalErrorException（'PDF 文本提取失败'）")
+  @DisplayName(
+      "readAllBytes: stream throws IOException -> InternalErrorException ('PDF text extraction failed')")
   void readAllBytes_ioExceptionWrappedAsInternal() {
     InputStream brokenStream =
         new InputStream() {
@@ -154,19 +167,21 @@ class PdfBoxParserTest {
 
     InternalErrorException ex =
         assertThrows(InternalErrorException.class, () -> PdfBoxParser.readAllBytes(brokenStream));
-    assertTrue(ex.getMessage().contains("PDF 文本提取失败"), "msg 含语义「PDF 文本提取失败」");
+    assertTrue(
+        ex.getMessage().contains("PDF text extraction failed"),
+        "msg contains semantics 'PDF text extraction failed'");
   }
 
   @Test
-  @DisplayName("readAllBytes：正常流 → 全量 byte[]")
+  @DisplayName("readAllBytes: normal stream -> full byte[]")
   void readAllBytes_happyPath() {
     byte[] payload = "%PDF-1.4 hello".getBytes();
     InputStream in = new ByteArrayInputStream(payload);
 
     byte[] out = PdfBoxParser.readAllBytes(in);
 
-    assertEquals(payload.length, out.length, "全量读出，字节长度一致");
-    assertArrayEquals(payload, out, "字节内容完全一致");
+    assertEquals(payload.length, out.length, "read fully, byte length consistent");
+    assertArrayEquals(payload, out, "byte content fully identical");
   }
 
   private static byte[] buildSinglePagePdf(String text) {
@@ -176,7 +191,7 @@ class PdfBoxParserTest {
       doc.save(out);
       return out.toByteArray();
     } catch (Exception e) {
-      throw new AssertionError("构建单页 PDF fixture 失败", e);
+      throw new AssertionError("failed to build single-page PDF fixture", e);
     }
   }
 
@@ -191,7 +206,7 @@ class PdfBoxParserTest {
       verifyTwoPages(bytes, page1Text, page2Text);
       return bytes;
     } catch (Exception e) {
-      throw new AssertionError("构建两页 PDF fixture 失败", e);
+      throw new AssertionError("failed to build two-page PDF fixture", e);
     }
   }
 
@@ -213,10 +228,10 @@ class PdfBoxParserTest {
       PDFTextStripper stripper = new PDFTextStripper();
       stripper.setStartPage(1);
       stripper.setEndPage(1);
-      assertTrue(stripper.getText(doc).contains(page1Text), "fixture 第 1 页应含文本");
+      assertTrue(stripper.getText(doc).contains(page1Text), "fixture page 1 should contain text");
       stripper.setStartPage(2);
       stripper.setEndPage(2);
-      assertTrue(stripper.getText(doc).contains(page2Text), "fixture 第 2 页应含文本");
+      assertTrue(stripper.getText(doc).contains(page2Text), "fixture page 2 should contain text");
     }
   }
 }

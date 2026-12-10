@@ -53,7 +53,7 @@ class GlobalExceptionHandlerFallbackTest {
   }
 
   @Test
-  @DisplayName("PRODUCTION：未知 RuntimeException → 500 + code=SYS-3001 + 不泄露 NPE")
+  @DisplayName("PRODUCTION: unknown RuntimeException → 500 + code=SYS-3001 + NPE not leaked")
   void production_sanitizesMessage() throws Exception {
     var result =
         prodMockMvc
@@ -69,7 +69,7 @@ class GlobalExceptionHandlerFallbackTest {
   }
 
   @Test
-  @DisplayName("DEVELOPMENT：未知 RuntimeException → 500 + body 含 ex.getMessage()")
+  @DisplayName("DEVELOPMENT: unknown RuntimeException → 500 + body contains ex.getMessage()")
   void development_passesThroughMessage() throws Exception {
     var result =
         devMockMvc

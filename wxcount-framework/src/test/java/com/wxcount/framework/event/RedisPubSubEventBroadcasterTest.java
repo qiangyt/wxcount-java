@@ -43,7 +43,8 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("publish：租户级 → convertAndSend(t:<code>:events:<topic>, json) + BroadcastEvent 字段")
+  @DisplayName(
+      "publish: tenant-level -> convertAndSend(t:<code>:events:<topic>, json) + BroadcastEvent fields")
   void publish_tenant_level() {
     Object payload = new Object();
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
@@ -65,7 +66,7 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("publishGlobal：→ convertAndSend(events:<topic>, json) + tenantCode=null")
+  @DisplayName("publishGlobal: -> convertAndSend(events:<topic>, json) + tenantCode=null")
   void publish_global() {
     Object payload = new Object();
     when(router.globalChannel("config.global")).thenReturn("events:config.global");
@@ -81,7 +82,7 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("publish：null payload → payloadJson=null")
+  @DisplayName("publish: null payload -> payloadJson=null")
   void publish_null_payload() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     when(router.tenantChannel("notify")).thenReturn("t:guolian:events:notify");
@@ -96,7 +97,8 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("subscribe：租户级 → addMessageListener(ChannelTopic(t:<code>:events:<topic>))")
+  @DisplayName(
+      "subscribe: tenant-level -> addMessageListener(ChannelTopic(t:<code>:events:<topic>))")
   void subscribe_tenant_level_registers_listener() {
     when(router.tenantChannel("config.reload")).thenReturn("t:guolian:events:config.reload");
 
@@ -108,7 +110,7 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("subscribeGlobal：→ addMessageListener(ChannelTopic(events:<topic>))")
+  @DisplayName("subscribeGlobal: -> addMessageListener(ChannelTopic(events:<topic>))")
   void subscribe_global_registers_listener() {
     when(router.globalChannel("config.global")).thenReturn("events:config.global");
 
@@ -120,7 +122,7 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("source 过滤：excludeSelf=true + 本进程消息 → listener 不回调")
+  @DisplayName("source filter: excludeSelf=true + own-process message -> listener not called back")
   void exclude_self_filters_own_messages() {
     when(router.tenantChannel("t")).thenReturn("t:guolian:events:t");
     when(serializer.deserialize("json"))
@@ -135,7 +137,7 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("source 过滤：excludeSelf=true + 远端消息 → listener 回调")
+  @DisplayName("source filter: excludeSelf=true + remote message -> listener called back")
   void exclude_self_passes_remote_messages() {
     when(router.tenantChannel("t")).thenReturn("t:guolian:events:t");
     when(serializer.deserialize("json"))
@@ -150,7 +152,7 @@ class RedisPubSubEventBroadcasterTest {
   }
 
   @Test
-  @DisplayName("source 过滤：excludeSelf=false + 本进程消息 → listener 回调")
+  @DisplayName("source filter: excludeSelf=false + own-process message -> listener called back")
   void no_exclude_self_receives_own_messages() {
     RedisPubSubEventBroadcaster noExcludeBroadcaster =
         new RedisPubSubEventBroadcaster(

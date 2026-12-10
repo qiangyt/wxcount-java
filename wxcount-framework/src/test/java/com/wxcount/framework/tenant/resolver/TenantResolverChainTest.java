@@ -40,7 +40,7 @@ class TenantResolverChainTest {
   }
 
   @Test
-  @DisplayName("header 命中：返回 code，跳过 jwt resolver")
+  @DisplayName("header hit: returns code, skips jwt resolver")
   void header_hit_short_circuits() {
     when(headerResolver.resolve(request)).thenReturn(Optional.of("guolian"));
 
@@ -55,7 +55,7 @@ class TenantResolverChainTest {
   }
 
   @Test
-  @DisplayName("header 未命中、jwt 命中：返回 jwt code")
+  @DisplayName("header miss, jwt hit: returns jwt code")
   void header_miss_jwt_hit() {
     when(headerResolver.resolve(request)).thenReturn(Optional.empty());
     when(jwtResolver.resolve(request)).thenReturn(Optional.of("guolian"));
@@ -71,7 +71,8 @@ class TenantResolverChainTest {
   }
 
   @Test
-  @DisplayName("全部 resolver 未命中：返 empty（chain 自身不 fail-fast，filter 决策）")
+  @DisplayName(
+      "all resolvers miss: returns empty (chain itself does not fail-fast; the filter decides)")
   void all_miss_returns_empty() {
     when(headerResolver.resolve(request)).thenReturn(Optional.empty());
     when(jwtResolver.resolve(request)).thenReturn(Optional.empty());
@@ -83,10 +84,10 @@ class TenantResolverChainTest {
   }
 
   @Test
-  @DisplayName("header 抛 BadRequestException：立即向上抛，jwt 不尝试")
+  @DisplayName("header throws BadRequestException: propagates immediately, jwt not attempted")
   void illegal_format_propagates() {
     when(headerResolver.resolve(request))
-        .thenThrow(new BadRequestException(TenantErrorCode.INVALID_CODE_FORMAT, "非法格式"));
+        .thenThrow(new BadRequestException(TenantErrorCode.INVALID_CODE_FORMAT, "invalid format"));
 
     TenantResolverChain chain =
         new TenantResolverChain(List.of(headerResolver, jwtResolver), lookup);
@@ -96,7 +97,7 @@ class TenantResolverChainTest {
   }
 
   @Test
-  @DisplayName("code 解析到但未注册：抛 TenantNotFoundException")
+  @DisplayName("code resolved but not registered: throws TenantNotFoundException")
   void unregistered_code_throws_not_found() {
     when(headerResolver.resolve(request)).thenReturn(Optional.of("ghost"));
     when(lookup.getCodeToSchemaView()).thenReturn(Map.of("guolian", "tenant_guolian"));

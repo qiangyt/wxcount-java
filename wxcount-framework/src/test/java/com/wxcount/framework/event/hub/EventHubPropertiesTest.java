@@ -9,7 +9,7 @@ class EventHubPropertiesTest {
 
   @Test
   @DisplayName(
-      "默认值：enabled=true / asyncCorePoolSize=2 / asyncMaxPoolSize=8 / asyncQueueCapacity=256 / maxChainDepth=8")
+      "Default values: enabled=true / asyncCorePoolSize=2 / asyncMaxPoolSize=8 / asyncQueueCapacity=256 / maxChainDepth=8")
   void testDefaultValues() {
     var props = new EventHubProperties();
 

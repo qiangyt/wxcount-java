@@ -51,7 +51,7 @@ class InternalErrorExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new InternalErrorException(code);
     new InternalErrorException(code, "msg");
@@ -61,7 +61,7 @@ class InternalErrorExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     InternalErrorException ex = new InternalErrorException(code);
     assertEquals(500, ex.getHttpStatus());

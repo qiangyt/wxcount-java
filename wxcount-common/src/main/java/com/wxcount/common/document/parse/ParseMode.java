@@ -15,12 +15,14 @@ public enum ParseMode {
 
   public static ParseMode fromString(String value) {
     if (value == null || value.isBlank()) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "ParseMode 不能为 null/空白");
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "ParseMode must not be null/blank");
     }
     try {
       return valueOf(value.trim().toUpperCase(Locale.ROOT));
     } catch (IllegalArgumentException e) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "非法 ParseMode: " + value, e);
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "Invalid ParseMode: " + value, e);
     }
   }
 }

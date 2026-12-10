@@ -47,14 +47,14 @@ class ErrorResponseTest {
   }
 
   @Test
-  @DisplayName("构造器 null args -> args 为 null（省略字段）")
+  @DisplayName("constructor null args -> args stays null (field omitted)")
   void constructor_nullArgs_keepsNull() {
     ErrorResponse resp = new ErrorResponse("SYS-3001", "err", "biz", null);
     assertNull(resp.args());
   }
 
   @Test
-  @DisplayName("构造器 non-null args -> 存储引用")
+  @DisplayName("constructor non-null args -> stores the reference")
   void constructor_nonNullArgs_storesReference() {
     Object[] args = {"v"};
     ErrorResponse resp = new ErrorResponse("SYS-3001", "err", "biz", args);
@@ -63,7 +63,7 @@ class ErrorResponseTest {
   }
 
   @Test
-  @DisplayName("of(BaseException) 复制字段")
+  @DisplayName("of(BaseException) copies the fields")
   void of_baseException_copiesFields() {
     BusinessException ex =
         new BusinessException(stub("TST-4001", "biz", 400), "override", new Object[] {42}, null);
@@ -75,7 +75,7 @@ class ErrorResponseTest {
   }
 
   @Test
-  @DisplayName("Jackson 序列化 null args 省略字段")
+  @DisplayName("Jackson serialization with null args omits the field")
   void jacksonSerialize_nullArgsOmitsField() throws Exception {
     ErrorResponse resp = new ErrorResponse("SYS-3001", "err", "biz", null);
     String json = MAPPER.writeValueAsString(resp);
@@ -83,7 +83,7 @@ class ErrorResponseTest {
   }
 
   @Test
-  @DisplayName("Jackson 反序列化 round-trip")
+  @DisplayName("Jackson deserialization round-trip")
   void jacksonDeserialize_validJson_returnsRecord() throws Exception {
     ErrorResponse original = new ErrorResponse("SYS-3001", "err", "biz", new Object[] {"v"});
     String json = MAPPER.writeValueAsString(original);

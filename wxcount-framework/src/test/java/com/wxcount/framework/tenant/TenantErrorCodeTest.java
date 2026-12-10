@@ -11,13 +11,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TenantErrorCodeTest {
 
   @Test
-  @DisplayName("values 数量为 12")
+  @DisplayName("values count is 12")
   void values_countIs7() {
     assertEquals(12, TenantErrorCode.values().length);
   }
 
   @Test
-  @DisplayName("code 以 TENANT- 前缀开头，4 位 sequence")
+  @DisplayName("code starts with TENANT- prefix, 4-digit sequence")
   void code_startsWithTenantPrefix() {
     assertEquals("TENANT-5001", TenantErrorCode.CONTEXT_NOT_SET.code());
     assertEquals("TENANT-5002", TenantErrorCode.TENANT_NOT_FOUND.code());
@@ -29,7 +29,7 @@ class TenantErrorCodeTest {
   }
 
   @Test
-  @DisplayName("httpStatus 为 500（5xx 范围）")
+  @DisplayName("httpStatus is 500 (5xx range)")
   void httpStatus_isIn5xxRange() {
     assertTrue(
         TenantErrorCode.CONTEXT_NOT_SET.httpStatus() >= 500
@@ -37,7 +37,7 @@ class TenantErrorCodeTest {
   }
 
   @Test
-  @DisplayName("所有码格式合法")
+  @DisplayName("all codes have valid format")
   void isValid_allTrue() {
     for (TenantErrorCode ec : TenantErrorCode.values()) {
       assertTrue(ec.isValid(), ec.name() + " should be valid");
@@ -45,7 +45,7 @@ class TenantErrorCodeTest {
   }
 
   @Test
-  @DisplayName("static 块自注册到 ErrorCodeRegistry")
+  @DisplayName("static block self-registers into ErrorCodeRegistry")
   void staticBlock_registersAll() {
     assertTrue(ErrorCodeRegistry.isRegistered("TENANT-5001"), "TENANT-5001 should be registered");
     assertTrue(

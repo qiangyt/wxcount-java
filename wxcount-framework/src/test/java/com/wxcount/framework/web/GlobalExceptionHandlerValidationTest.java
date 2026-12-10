@@ -35,7 +35,8 @@ class GlobalExceptionHandlerValidationTest {
   }
 
   @Test
-  @DisplayName("@Valid body 违反 @NotBlank → 400 + code=WXCOUNT-4000 + details 含字段错误")
+  @DisplayName(
+      "@Valid body violating @NotBlank → 400 + code=WXCOUNT-4000 + details contain the field error")
   void blankField_returnsValidationErrorCode() throws Exception {
     mockMvc
         .perform(
@@ -48,7 +49,7 @@ class GlobalExceptionHandlerValidationTest {
   }
 
   @Test
-  @DisplayName("@Valid body 违反 @Min → 400 + details 含 age 字段")
+  @DisplayName("@Valid body violating @Min → 400 + details contain the age field")
   void minField_returnsValidationErrorCode() throws Exception {
     mockMvc
         .perform(
@@ -61,7 +62,7 @@ class GlobalExceptionHandlerValidationTest {
   }
 
   @Test
-  @DisplayName("合法 body 不触发校验 handler，返回 200")
+  @DisplayName("valid body does not trigger the validation handler, returns 200")
   void validBody_passesThrough() throws Exception {
     mockMvc
         .perform(

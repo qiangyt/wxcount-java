@@ -57,7 +57,7 @@ public class HtmlParser implements Parser {
 
   public HtmlParser(ParseMode mode) {
     if (mode == null) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "ParseMode 不能为 null");
+      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "ParseMode must not be null");
     }
     this.mode = mode;
   }

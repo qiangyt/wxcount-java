@@ -51,7 +51,7 @@ class BadRequestExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new BadRequestException(code);
     new BadRequestException(code, "msg");
@@ -61,7 +61,7 @@ class BadRequestExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     BadRequestException ex = new BadRequestException(code);
     assertEquals(400, ex.getHttpStatus());

@@ -23,11 +23,11 @@ class CelClientTest {
   }
 
   @Nested
-  @DisplayName("debug - 调试 CEL 表达式")
+  @DisplayName("debug - debug CEL expression")
   class DebugTest {
 
     @Test
-    @DisplayName("应成功求值有效的 CEL 表达式")
+    @DisplayName("should successfully evaluate a valid CEL expression")
     void shouldEvaluateValidExpression() throws Exception {
 
       httpClient.setResponse(
@@ -43,7 +43,7 @@ class CelClientTest {
     }
 
     @Test
-    @DisplayName("无效表达式应返回 success=false")
+    @DisplayName("invalid expression should return success=false")
     void invalidExpression_shouldReturnFalseSuccess() throws Exception {
 
       httpClient.setResponse(
@@ -57,7 +57,7 @@ class CelClientTest {
     }
 
     @Test
-    @DisplayName("带 metadata 的表达式应正确求值")
+    @DisplayName("expression with metadata should evaluate correctly")
     void expressionWithMetadata_shouldEvaluateCorrectly() throws Exception {
 
       httpClient.setResponse(
@@ -76,7 +76,7 @@ class CelClientTest {
     }
 
     @Test
-    @DisplayName("带 payload 的表达式应正确求值")
+    @DisplayName("expression with payload should evaluate correctly")
     void expressionWithPayload_shouldEvaluateCorrectly() throws Exception {
 
       httpClient.setResponse(
@@ -91,7 +91,7 @@ class CelClientTest {
     }
 
     @Test
-    @DisplayName("HTTP 4xx 应抛 HatchetRpcException")
+    @DisplayName("HTTP 4xx should throw HatchetRpcException")
     void http4xx_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(400, "{\"error\":\"invalid expression\"}");
@@ -103,11 +103,11 @@ class CelClientTest {
   }
 
   @Nested
-  @DisplayName("debug - 简化版方法")
+  @DisplayName("debug - simplified method")
   class DebugSimplifiedTest {
 
     @Test
-    @DisplayName("两参数版本应调用四参数版本")
+    @DisplayName("two-arg version should call the four-arg version")
     void twoParamVersion_shouldCallFourParamVersion() throws Exception {
 
       httpClient.setResponse(

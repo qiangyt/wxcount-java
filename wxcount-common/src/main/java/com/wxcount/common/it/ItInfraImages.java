@@ -49,12 +49,12 @@ public final class ItInfraImages {
     if (value == null || value.isBlank()) {
       throw new IllegalStateException(
           envVar
-              + " 环境变量未设置。注入机制按仓：kailash 仓 mvn 经 properties-maven-plugin 读仓根 .env"
-              + " 自动注入（kailash-app 运行期由 deploy/kailash-up.py 注入）；code 仓 IT 已零自起 infra 容器"
-              + "（全部经 kailash slot 消费），无环境变量注入项；"
-              + "IDE 单跑需在 Run Configuration → Environment variables 配置 "
+              + " environment variable is not set. Injection mechanism per repo: kailash repo mvn reads the repo-root .env"
+              + " via properties-maven-plugin (at kailash-app runtime injected by deploy/kailash-up.py); code repo IT starts zero infra containers"
+              + " (all consumed via kailash slots), so has no env injection items;"
+              + "for a standalone IDE run, set "
               + envVar
-              + "=<对应仓 .env 中的值>");
+              + "=<value from the corresponding repo .env> in Run Configuration → Environment variables");
     }
     return value;
   }

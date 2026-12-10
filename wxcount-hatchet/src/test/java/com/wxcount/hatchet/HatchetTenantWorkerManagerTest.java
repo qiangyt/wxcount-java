@@ -82,11 +82,11 @@ class HatchetTenantWorkerManagerTest {
   }
 
   @Nested
-  @DisplayName("attach 五步流 InOrder")
+  @DisplayName("attach five-step flow InOrder")
   class AttachFiveStepsInOrder {
 
     @Test
-    @DisplayName("正常 attach 应按顺序执行五步流")
+    @DisplayName("normal attach should execute the five-step flow in order")
     void attach_shouldExecuteFiveStepsInOrder() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -104,7 +104,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("多个租户应分别创建独立的 bootstrap")
+    @DisplayName("multiple tenants should each get an independent bootstrap")
     void attach_multipleTenants_shouldCreateSeparateBootstraps() {
 
       TenantAccessor.TenantInfo tenantA = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -121,11 +121,11 @@ class HatchetTenantWorkerManagerTest {
   }
 
   @Nested
-  @DisplayName("幂等重入")
+  @DisplayName("idempotent re-entry")
   class IdempotentReentry {
 
     @Test
-    @DisplayName("重复调用 attach 同一租户不应抛异常")
+    @DisplayName("repeated attach of the same tenant should not throw")
     void attach_calledTwice_shouldNotThrow() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -139,7 +139,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("重复 attach 应返回同一 bootstrap 实例")
+    @DisplayName("repeated attach should return the same bootstrap instance")
     void attach_calledTwice_shouldReturnSameBootstrap() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -156,11 +156,11 @@ class HatchetTenantWorkerManagerTest {
   }
 
   @Nested
-  @DisplayName("启动遍历单租户失败 fail-soft 继续")
+  @DisplayName("startup traversal fails soft on single-tenant failure and continues")
   class StartTraversalFailSoft {
 
     @Test
-    @DisplayName("单个租户 attach 失败不应影响其他租户")
+    @DisplayName("a single tenant attach failure should not affect other tenants")
     void attach_oneTenantFails_shouldContinueWithOthers() {
 
       TenantAccessor.TenantInfo tenantA = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -179,7 +179,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("所有租户都失败时不应抛异常")
+    @DisplayName("no exception should be thrown when all tenants fail")
     void attach_allTenantsFail_shouldNotThrow() {
 
       TenantAccessor.TenantInfo tenantA = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -195,11 +195,11 @@ class HatchetTenantWorkerManagerTest {
   }
 
   @Nested
-  @DisplayName("存量无凭证行自愈补建回写")
+  @DisplayName("self-heal backfill for existing rows without credentials")
   class SelfHealMissingCredentials {
 
     @Test
-    @DisplayName("无 hatchet_tenant_id 时应触发自愈流程")
+    @DisplayName("missing hatchet_tenant_id should trigger the self-heal flow")
     void attach_missingTenantId_shouldSelfHeal() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", null, null);
@@ -222,7 +222,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("只有 hatchet_tenant_id 但没有 token 时应触发自愈")
+    @DisplayName("having hatchet_tenant_id but no token should trigger self-heal")
     void attach_missingToken_shouldSelfHeal() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", null);
@@ -243,7 +243,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("自愈成功后应更新实体字段")
+    @DisplayName("entity fields should be updated after successful self-heal")
     void attach_selfHealSuccess_shouldUpdateEntityFields() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", null, null);
@@ -265,7 +265,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("自愈 createTenant 失败应记录日志并跳过该租户")
+    @DisplayName("self-heal createTenant failure should be logged and the tenant skipped")
     void attach_selfHealCreateTenantFails_shouldSkipTenant() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", null, null);
@@ -280,7 +280,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("自愈 mintToken 失败应记录日志并跳过该租户")
+    @DisplayName("self-heal mintToken failure should be logged and the tenant skipped")
     void attach_selfHealMintTokenFails_shouldSkipTenant() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", null);
@@ -300,7 +300,7 @@ class HatchetTenantWorkerManagerTest {
   class DetachDrainAndEvict {
 
     @Test
-    @DisplayName("detach 应关闭 bootstrap 并 evict channel")
+    @DisplayName("detach should close the bootstrap and evict the channel")
     void detach_shouldCloseBootstrapAndEvictChannel() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -317,14 +317,14 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("detach 不存在的租户不应抛异常")
+    @DisplayName("detach of a non-existent tenant should not throw")
     void detach_nonExistentTenant_shouldNotThrow() {
 
       assertThatCode(() -> manager.detach("non-existent")).doesNotThrowAnyException();
     }
 
     @Test
-    @DisplayName("close 应关闭所有 bootstrap 并清空缓存")
+    @DisplayName("close should close all bootstraps and clear the cache")
     void close_shouldCloseAllBootstraps() {
 
       TenantAccessor.TenantInfo tenantA = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -343,11 +343,11 @@ class HatchetTenantWorkerManagerTest {
   }
 
   @Nested
-  @DisplayName("动态 attach（provision 路径）")
+  @DisplayName("dynamic attach (provision path)")
   class DynamicAttach {
 
     @Test
-    @DisplayName("provision 后动态 attach 应创建新的 bootstrap")
+    @DisplayName("dynamic attach after provision should create a new bootstrap")
     void dynamicAttach_shouldCreateNewBootstrap() {
 
       lenient().when(channelFactory.getChannel("tenant-new", "token-new")).thenReturn(realChannel);
@@ -358,7 +358,7 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("动态 attach 已存在的租户应幂等")
+    @DisplayName("dynamic attach of an existing tenant should be idempotent")
     void dynamicAttach_existingTenant_shouldBeIdempotent() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", "uuid-a", "token-a");
@@ -375,11 +375,11 @@ class HatchetTenantWorkerManagerTest {
   }
 
   @Nested
-  @DisplayName("workerName 格式")
+  @DisplayName("workerName format")
   class WorkerNameFormat {
 
     @Test
-    @DisplayName("workerName 应为 tangka-worker-<code> 格式")
+    @DisplayName("workerName should follow the tangka-worker-<code> format")
     void workerName_shouldFollowPattern() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-abc", "tenant_abc", "uuid-abc", null);

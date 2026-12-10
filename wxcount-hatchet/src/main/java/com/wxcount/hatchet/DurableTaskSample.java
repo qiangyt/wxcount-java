@@ -162,7 +162,7 @@ public class DurableTaskSample {
                 + MAX_CHILD_COUNT
                 + " but got "
                 + childCount
-                + " (runMany 无界衍生会耗尽 engine——sample 场景上限 "
+                + " (unbounded runMany fan-out would exhaust the engine; sample cap "
                 + MAX_CHILD_COUNT
                 + ")");
       }

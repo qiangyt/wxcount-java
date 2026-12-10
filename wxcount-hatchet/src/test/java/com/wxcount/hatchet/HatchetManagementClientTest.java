@@ -82,7 +82,9 @@ class HatchetManagementClientTest {
             inv -> {
               ClassicHttpRequest req = inv.getArgument(0);
               HttpClientResponseHandler<Object> handler = inv.getArgument(1);
-              assertThat(queue).as("未预期的请求: %s %s", req.getMethod(), req.getPath()).isNotEmpty();
+              assertThat(queue)
+                  .as("unexpected request: %s %s", req.getMethod(), req.getPath())
+                  .isNotEmpty();
               ResponseStub stub = queue.remove(0);
               assertThat(req.getPath()).endsWith(stub.pathSuffix);
               return handler.handleResponse(stub.response);
@@ -92,7 +94,9 @@ class HatchetManagementClientTest {
         .thenAnswer(
             inv -> {
               ClassicHttpRequest req = inv.getArgument(0);
-              assertThat(queue).as("未预期的请求: %s %s", req.getMethod(), req.getPath()).isNotEmpty();
+              assertThat(queue)
+                  .as("unexpected request: %s %s", req.getMethod(), req.getPath())
+                  .isNotEmpty();
               ResponseStub stub = queue.remove(0);
               assertThat(req.getPath()).endsWith(stub.pathSuffix);
               return stub.response;

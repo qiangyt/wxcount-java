@@ -54,7 +54,7 @@ class ExceptionLogTest {
   }
 
   @Test
-  @DisplayName("BusinessException → WARN，不记 ERROR")
+  @DisplayName("BusinessException → WARN, not ERROR")
   void business_logsWarn() throws Exception {
     mockMvc.perform(get("/stub/not-found"));
 
@@ -65,7 +65,7 @@ class ExceptionLogTest {
   }
 
   @Test
-  @DisplayName("BusinessException 日志含 errorCode 字段")
+  @DisplayName("BusinessException log contains the errorCode field")
   void business_logContainsFields() throws Exception {
     mockMvc.perform(get("/stub/not-found"));
 
@@ -88,7 +88,7 @@ class ExceptionLogTest {
   }
 
   @Test
-  @DisplayName("未知 RuntimeException → ERROR + errorCode=null + httpStatus=500")
+  @DisplayName("unknown RuntimeException → ERROR + errorCode=null + httpStatus=500")
   void unknown_logsErrorWithNullCode() throws Exception {
     mockMvc.perform(get("/stub/oops"));
 
@@ -103,7 +103,8 @@ class ExceptionLogTest {
   }
 
   @Test
-  @DisplayName("tenantCode 字段在无 TenantContext 时记 null（不抛异常）")
+  @DisplayName(
+      "tenantCode field is logged as null when there is no TenantContext (no exception thrown)")
   void noTenantContext_logsNullTenantCode() throws Exception {
     mockMvc.perform(get("/stub/not-found"));
 
@@ -113,7 +114,8 @@ class ExceptionLogTest {
   }
 
   @Test
-  @DisplayName("HTTP 方法不支持 → 405 + method_not_allowed 文案（不被兜底转 500）")
+  @DisplayName(
+      "HTTP method not supported → 405 + method_not_allowed message (not converted to 500 by the fallback)")
   void methodNotSupported_returns405() throws Exception {
 
     mockMvc
@@ -124,7 +126,7 @@ class ExceptionLogTest {
         .andExpect(content().json("{\"messageKey\":\"sys.internal_error\"}"));
 
     boolean hasError = appender.list.stream().anyMatch(e -> e.getLevel() == Level.ERROR);
-    assertThat(hasError).as("405 是客户端错误，不应记 ERROR").isFalse();
+    assertThat(hasError).as("405 is a client error and should not be logged as ERROR").isFalse();
   }
 
   @RestController

@@ -19,7 +19,7 @@ class EmbeddingModelContractTest {
   @Mock private EmbeddingModel embeddingModel;
 
   @Test
-  @DisplayName("embed(String) 返回 float[] 向量")
+  @DisplayName("embed(String) returns float[] vector")
   void embed_returnsVector() {
     float[] vector = {0.1f, 0.2f, 0.3f};
     when(embeddingModel.embed(anyString())).thenReturn(vector);
@@ -30,7 +30,7 @@ class EmbeddingModelContractTest {
   }
 
   @Test
-  @DisplayName("embed(List<String>) 返回向量列表，数量与输入一致")
+  @DisplayName("embed(List<String>) returns list of vectors, count matches input")
   void embed_returnsBatchVectors() {
     float[] v1 = {0.1f, 0.2f};
     float[] v2 = {0.3f, 0.4f};

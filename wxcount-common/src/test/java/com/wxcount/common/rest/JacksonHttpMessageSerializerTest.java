@@ -23,7 +23,7 @@ class JacksonHttpMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("serialize：Pojo -> JSON 字符串")
+  @DisplayName("serialize: Pojo -> JSON string")
   void serialize_pojoToJson() {
     String json = serializer.serialize(new SamplePojo("foo", 42));
     assertEquals("{\"name\":\"foo\",\"age\":42}", json);
@@ -35,7 +35,7 @@ class JacksonHttpMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("deserialize：JSON -> Pojo（Class 类型）")
+  @DisplayName("deserialize: JSON -> Pojo (Class type)")
   void deserialize_jsonToPojoByClass() {
     SamplePojo pojo = serializer.deserialize("{\"name\":\"foo\",\"age\":42}", SamplePojo.class);
     assertEquals("foo", pojo.name);
@@ -43,7 +43,7 @@ class JacksonHttpMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("deserialize：JSON -> List<SamplePojo>（TypeReference 泛型）")
+  @DisplayName("deserialize: JSON -> List<SamplePojo> (TypeReference generic)")
   void deserialize_jsonToListByTypeReference() {
     List<SamplePojo> list =
         serializer.deserialize(
@@ -53,7 +53,7 @@ class JacksonHttpMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("serialize 不可序列化对象（循环引用）-> 抛 SystemException")
+  @DisplayName("serialize unserializable object (cyclic reference) -> throws SystemException")
   void serialize_unserializable_throwsIOException() {
 
     java.util.Map<String, Object> cyclic = new java.util.HashMap<>();

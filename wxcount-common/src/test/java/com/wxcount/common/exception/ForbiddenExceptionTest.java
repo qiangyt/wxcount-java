@@ -51,7 +51,7 @@ class ForbiddenExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new ForbiddenException(code);
     new ForbiddenException(code, "msg");
@@ -61,7 +61,7 @@ class ForbiddenExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     ForbiddenException ex = new ForbiddenException(code);
     assertEquals(403, ex.getHttpStatus());

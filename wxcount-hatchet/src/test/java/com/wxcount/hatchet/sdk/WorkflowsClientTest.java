@@ -24,11 +24,11 @@ class WorkflowsClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出所有 workflows")
+  @DisplayName("list - list all workflows")
   class ListTest {
 
     @Test
-    @DisplayName("应返回所有 workflows")
+    @DisplayName("should return all workflows")
     void shouldReturnAllWorkflows() throws Exception {
 
       httpClient.setResponse(
@@ -47,7 +47,7 @@ class WorkflowsClientTest {
     }
 
     @Test
-    @DisplayName("空列表应返回空集合")
+    @DisplayName("empty list should return an empty collection")
     void emptyList_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(200, "[]");
@@ -59,11 +59,11 @@ class WorkflowsClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取单个 workflow 详情")
+  @DisplayName("get - get a single workflow's details")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 workflow 详情")
+    @DisplayName("should return the workflow details for the given ID")
     void shouldReturnWorkflowDetails() throws Exception {
 
       httpClient.setResponse(
@@ -82,7 +82,7 @@ class WorkflowsClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"workflow not found\"}");

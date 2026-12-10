@@ -34,7 +34,7 @@ class TenantRoutingDataSourceTest {
   }
 
   @Test
-  @DisplayName("determineCurrentLookupKey 返回当前 TenantContext code")
+  @DisplayName("determineCurrentLookupKey returns the current TenantContext code")
   void determineCurrentLookupKey_returnsCurrentCode() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
 
@@ -46,7 +46,7 @@ class TenantRoutingDataSourceTest {
   }
 
   @Test
-  @DisplayName("refreshTargetDataSources 正确设置路由映射")
+  @DisplayName("refreshTargetDataSources sets the routing mapping correctly")
   void refreshTargetDataSources_setsCorrectMapping() throws Exception {
     when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
     when(lookup.getAllTargetDataSources()).thenReturn(Map.of("minsheng", minshengDs));
@@ -61,9 +61,10 @@ class TenantRoutingDataSourceTest {
   }
 
   @Test
-  @DisplayName("TenantContext 未设置时 fail-fast（不调 lookup）")
+  @DisplayName("fail-fast when TenantContext is not set (lookup not called)")
   void getConnection_propagates_when_context_not_set() {
-    when(tenantContext.getCurrentTenantCode()).thenThrow(new TenantContextNotSetException("未设置"));
+    when(tenantContext.getCurrentTenantCode())
+        .thenThrow(new TenantContextNotSetException("not set"));
 
     TenantRoutingDataSource ds = new TenantRoutingDataSource(tenantContext, lookup);
     assertThrows(TenantContextNotSetException.class, ds::getConnection);

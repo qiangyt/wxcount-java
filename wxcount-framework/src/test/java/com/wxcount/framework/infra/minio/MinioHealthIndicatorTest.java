@@ -30,7 +30,7 @@ class MinioHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("MinIO 默认 bucket 存在时返回 UP 状态")
+  @DisplayName("returns UP status when MinIO default bucket exists")
   void healthUp_whenBucketExists() throws Exception {
     when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(true);
 
@@ -40,7 +40,7 @@ class MinioHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("MinIO 默认 bucket 不存在时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when MinIO default bucket does not exist")
   void healthDown_whenBucketMissing() throws Exception {
     when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(false);
 
@@ -50,7 +50,7 @@ class MinioHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("MinIO 连接失败时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when MinIO connection fails")
   void healthDown_whenConnectionFails() {
     healthIndicator = new MinioHealthIndicator(null, BUCKET, Duration.ofSeconds(5));
     var health = healthIndicator.health();
@@ -59,7 +59,7 @@ class MinioHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("MinIO 健康检查超时时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when MinIO health check times out")
   void healthDown_whenTimeout() throws Exception {
     healthIndicator = new MinioHealthIndicator(minioClient, BUCKET, Duration.ofMillis(50));
     when(minioClient.bucketExists(any(BucketExistsArgs.class)))

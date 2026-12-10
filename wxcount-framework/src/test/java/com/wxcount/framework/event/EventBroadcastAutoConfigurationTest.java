@@ -25,7 +25,8 @@ class EventBroadcastAutoConfigurationTest {
               RedisMessageListenerContainer.class, () -> mock(RedisMessageListenerContainer.class));
 
   @Test
-  @DisplayName("默认装配：enabled 未设 → matchIfMissing → EventBroadcaster + 依赖 bean 注册")
+  @DisplayName(
+      "default assembly: enabled unset -> matchIfMissing -> EventBroadcaster + dependency beans registered")
   void default_beans_registered() {
     runner.run(
         ctx -> {
@@ -36,7 +37,7 @@ class EventBroadcastAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("enabled=false → 不装配 EventBroadcaster 及依赖")
+  @DisplayName("enabled=false -> EventBroadcaster and dependencies not assembled")
   void disabled_no_beans() {
     runner
         .withPropertyValues("wxcount.event.broadcast.enabled=false")
@@ -49,7 +50,7 @@ class EventBroadcastAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("properties 默认值：enabled=true + excludeSelf=true")
+  @DisplayName("properties defaults: enabled=true + excludeSelf=true")
   void properties_defaults() {
     runner.run(
         ctx -> {
@@ -60,7 +61,7 @@ class EventBroadcastAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("exclude-self=false → properties.isExcludeSelf()=false")
+  @DisplayName("exclude-self=false -> properties.isExcludeSelf()=false")
   void exclude_self_false_configured() {
     runner
         .withPropertyValues("wxcount.event.broadcast.exclude-self=false")

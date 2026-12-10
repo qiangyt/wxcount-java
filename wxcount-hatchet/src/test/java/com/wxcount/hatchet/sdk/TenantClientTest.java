@@ -23,11 +23,11 @@ class TenantClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取 tenant 详情")
+  @DisplayName("get - get tenant details")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 tenant 详情")
+    @DisplayName("should return the tenant details for the given ID")
     void shouldReturnTenantDetails() throws Exception {
 
       httpClient.setResponse(
@@ -45,7 +45,7 @@ class TenantClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"tenant not found\"}");
@@ -56,7 +56,7 @@ class TenantClientTest {
     }
 
     @Test
-    @DisplayName("禁用的 tenant 应返回 isActive=false")
+    @DisplayName("disabled tenant should return isActive=false")
     void disabledTenant_shouldReturnIsActiveFalse() throws Exception {
 
       httpClient.setResponse(

@@ -40,7 +40,8 @@ public record SubscriberRegistration(
       method.invoke(bean, evt, meta);
     } else {
       throw new SystemException(
-          SystemErrorCode.ILLEGAL_STATE, "@Subscribe handler 必须有 1 或 2 个参数: " + method);
+          SystemErrorCode.ILLEGAL_STATE,
+          "@Subscribe handler must have 1 or 2 parameters: " + method);
     }
   }
 

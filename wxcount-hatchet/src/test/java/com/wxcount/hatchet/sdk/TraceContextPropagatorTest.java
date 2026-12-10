@@ -289,7 +289,8 @@ class TraceContextPropagatorTest {
   class Inject {
 
     @Test
-    @DisplayName("当前有 active span → carrier 仅含单 key traceparent，55 字符 W3C 格式")
+    @DisplayName(
+        "with an active span -> carrier contains only the single key traceparent, 55-char W3C format")
     void inject_withActiveSpan_shouldWriteW3CTraceparent() {
       String traceId = "0af7651916cd43dd8448eb211c80319c";
       String spanId = "b7ad6b7169203331";
@@ -306,7 +307,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("当前 active span sampled=false → flags=00")
+    @DisplayName("current active span sampled=false -> flags=00")
     void inject_withUnsampledSpan_shouldHaveFlagsZero() {
       io.micrometer.tracing.Tracer t =
           mockTracerWithCurrent(
@@ -319,7 +320,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("当前无 active span（noop）→ 返回空 Map，不抛错")
+    @DisplayName("no current active span (noop) -> returns empty Map, no error")
     void inject_noActiveSpan_shouldReturnEmptyMap() {
       Map<String, String> carrier = propagator(mockTracerNoSpan()).inject();
 
@@ -332,7 +333,7 @@ class TraceContextPropagatorTest {
   class Extract {
 
     @Test
-    @DisplayName("合法 traceparent → 返回的 span context 含相同 traceId/spanId")
+    @DisplayName("valid traceparent -> returned span context contains the same traceId/spanId")
     void extract_validTraceparent_shouldReturnParentContext() {
       String traceId = "0af7651916cd43dd8448eb211c80319c";
       String spanId = "b7ad6b7169203331";
@@ -350,7 +351,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("合法 traceparent flags=00 → sampled=false")
+    @DisplayName("valid traceparent flags=00 -> sampled=false")
     void extract_validTraceparentUnsampled_shouldReturnSampledFalse() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put("traceparent", "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00");
@@ -362,7 +363,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("缺 traceparent key → 返回 noop span（不抛错）")
+    @DisplayName("missing traceparent key -> returns noop span (no error)")
     void extract_missingTraceparentKey_shouldReturnNoopSpan() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put("other-header", "irrelevant");
@@ -373,7 +374,8 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("非法 traceparent（长度错）→ 抛 HatchetStateException(STATE_INVALID)")
+    @DisplayName(
+        "invalid traceparent (wrong length) -> throws HatchetStateException(STATE_INVALID)")
     void extract_wrongLength_shouldThrowHatchetStateException() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put(
@@ -386,7 +388,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("非法 traceparent（含非 hex 字符）→ 抛 HatchetStateException")
+    @DisplayName("invalid traceparent (contains non-hex char) -> throws HatchetStateException")
     void extract_nonHexChar_shouldThrowHatchetStateException() {
       Map<String, String> carrier = new HashMap<>();
 
@@ -399,7 +401,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("非法 traceparent（版本非 00）→ 抛 HatchetStateException")
+    @DisplayName("invalid traceparent (version not 00) -> throws HatchetStateException")
     void extract_wrongVersion_shouldThrowHatchetStateException() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put("traceparent", "ff-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01");
@@ -411,7 +413,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("非法 traceparent（空字符串）→ 抛 HatchetStateException")
+    @DisplayName("invalid traceparent (empty string) -> throws HatchetStateException")
     void extract_emptyString_shouldThrowHatchetStateException() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put("traceparent", "");
@@ -423,7 +425,7 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("非法 traceparent（traceId 全 0）→ 抛 HatchetStateException")
+    @DisplayName("invalid traceparent (all-zero traceId) -> throws HatchetStateException")
     void extract_allZeroTraceId_shouldThrowHatchetStateException() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put("traceparent", "00-00000000000000000000000000000000-b7ad6b7169203331-01");
@@ -440,7 +442,8 @@ class TraceContextPropagatorTest {
   class RoundTrip {
 
     @Test
-    @DisplayName("先 inject → 用 carrier extract → 上下文 traceId/parentId 与原 span 一致")
+    @DisplayName(
+        "inject then extract with the carrier -> context traceId/parentId match the original span")
     void injectThenExtract_shouldPreserveTraceAndParentSpan() {
       String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
       String spanId = "00f067aa0ba902b7";
@@ -461,7 +464,8 @@ class TraceContextPropagatorTest {
   class ExtractTraceContext {
 
     @Test
-    @DisplayName("合法 traceparent → 返 TraceContext（与 extract(Map).start().context() 等价）")
+    @DisplayName(
+        "valid traceparent -> returns TraceContext (equivalent to extract(Map).start().context())")
     void extractTraceContext_validTraceparent_shouldReturnTraceContext() {
       String traceId = "0af7651916cd43dd8448eb211c80319c";
       String spanId = "b7ad6b7169203331";
@@ -477,7 +481,8 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("缺 traceparent key → 返 not-null TraceContext 表示无 parent（不抛错）")
+    @DisplayName(
+        "missing traceparent key -> returns not-null TraceContext representing no parent (no error)")
     void extractTraceContext_missingKey_shouldReturnSomeContext() {
       Map<String, String> carrier = new HashMap<>();
 
@@ -488,7 +493,8 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("非法 traceparent → 抛 HatchetStateException（fail-fast，与旧 extract 一致）")
+    @DisplayName(
+        "invalid traceparent -> throws HatchetStateException (fail-fast, consistent with old extract)")
     void extractTraceContext_invalidTraceparent_shouldThrowHatchetStateException() {
       Map<String, String> carrier = new HashMap<>();
       carrier.put(
@@ -501,7 +507,8 @@ class TraceContextPropagatorTest {
     }
 
     @Test
-    @DisplayName("round-trip inject → extractTraceContext 返的 TraceContext 与原 traceId 一致")
+    @DisplayName(
+        "round-trip inject -> the TraceContext returned by extractTraceContext matches the original traceId")
     void injectThenExtractTraceContext_shouldPreserveTraceId() {
       String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
       String spanId = "00f067aa0ba902b7";

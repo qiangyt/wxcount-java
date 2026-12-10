@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class BucketResolverTest {
 
   @Test
-  @DisplayName("默认前缀 tenant-：零行为变化回归（e2e_kb → tenant-e2e-kb）")
+  @DisplayName("default prefix tenant-: zero-behavior-change regression (e2e_kb → tenant-e2e-kb)")
   void resolveBucketName_defaultPrefix_unchanged() {
     BucketResolver resolver =
         new BucketResolver(new StubTenantContext("code"), new MinioProperties());
@@ -19,7 +19,7 @@ class BucketResolverTest {
   }
 
   @Test
-  @DisplayName("自定义前缀生效：kailash slot 组前缀注入（kg-abcd1234-tenant-）")
+  @DisplayName("custom prefix applied: kailash slot group prefix injected (kg-abcd1234-tenant-)")
   void resolveBucketName_customPrefix_applied() {
     var props = new MinioProperties();
     props.setTenantBucketPrefix("kg-abcd1234-tenant-");
@@ -29,7 +29,7 @@ class BucketResolverTest {
   }
 
   @Test
-  @DisplayName("MinioProperties.bucket 默认值为 S3 合法的 tangka（修 tk 违规）")
+  @DisplayName("MinioProperties.bucket defaults to the S3-legal tangka (fixes tk violation)")
   void minioProperties_bucketDefault_isS3Legal() {
     assertEquals("tangka", new MinioProperties().getBucket());
   }

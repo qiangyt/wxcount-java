@@ -26,7 +26,7 @@ class BroadcastEchoSampleTest {
   }
 
   @Test
-  @DisplayName("subscribe(global=true) → subscribeGlobal")
+  @DisplayName("subscribe(global=true) -> subscribeGlobal")
   void subscribe_global_delegates() {
     sample.subscribe("sample.echo", true);
 
@@ -34,7 +34,7 @@ class BroadcastEchoSampleTest {
   }
 
   @Test
-  @DisplayName("subscribe(global=false) → subscribe")
+  @DisplayName("subscribe(global=false) -> subscribe")
   void subscribe_tenant_delegates() {
     sample.subscribe("sample.echo", false);
 
@@ -42,7 +42,7 @@ class BroadcastEchoSampleTest {
   }
 
   @Test
-  @DisplayName("trigger(global=true) → publishGlobal")
+  @DisplayName("trigger(global=true) -> publishGlobal")
   void trigger_global_delegates() {
     sample.trigger("sample.echo", "hi", true);
 
@@ -50,7 +50,7 @@ class BroadcastEchoSampleTest {
   }
 
   @Test
-  @DisplayName("trigger(global=false) → publish")
+  @DisplayName("trigger(global=false) -> publish")
   void trigger_tenant_delegates() {
     sample.trigger("sample.echo", "hi", false);
 
@@ -58,7 +58,7 @@ class BroadcastEchoSampleTest {
   }
 
   @Test
-  @DisplayName("listener 收到 event → 记录到 received")
+  @DisplayName("listener receives event -> recorded into received")
   void listener_records_received() {
     sample.subscribe("sample.echo", true);
 
@@ -71,7 +71,8 @@ class BroadcastEchoSampleTest {
   }
 
   @Test
-  @DisplayName("getReceived → 快照副本（clearReceived 不影响已取快照）")
+  @DisplayName(
+      "getReceived -> snapshot copy (clearReceived does not affect already-taken snapshot)")
   void get_received_returns_snapshot() {
     sample.subscribe("t", true);
     BroadcastEventListener listener = captureListener();

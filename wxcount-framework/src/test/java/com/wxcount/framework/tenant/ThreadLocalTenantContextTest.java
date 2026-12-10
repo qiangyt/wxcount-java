@@ -30,13 +30,13 @@ class ThreadLocalTenantContextTest {
   }
 
   @Test
-  @DisplayName("getCurrentTenantCode 未设置时抛 TenantContextNotSetException")
+  @DisplayName("getCurrentTenantCode throws TenantContextNotSetException when not set")
   void getCurrentTenantCode_throws_when_not_set() {
     assertThrows(TenantContextNotSetException.class, context::getCurrentTenantCode);
   }
 
   @Test
-  @DisplayName("setCurrentTenantCode 后 getCurrentTenantCode 返回相同值")
+  @DisplayName("getCurrentTenantCode returns the same value after setCurrentTenantCode")
   void set_then_get_returns_same_value() {
     context.setCurrentTenantCode("guolian");
 
@@ -44,19 +44,19 @@ class ThreadLocalTenantContextTest {
   }
 
   @Test
-  @DisplayName("setCurrentTenantCode(null) 抛 TenantContextNotSetException（与 blank 一致）")
+  @DisplayName("setCurrentTenantCode(null) throws TenantContextNotSetException (same as blank)")
   void set_throws_ContextNotSet_when_null() {
     assertThrows(TenantContextNotSetException.class, () -> context.setCurrentTenantCode(null));
   }
 
   @Test
-  @DisplayName("setCurrentTenantCode(\"\") 抛 TenantContextNotSetException")
+  @DisplayName("setCurrentTenantCode(\"\") throws TenantContextNotSetException")
   void set_throws_when_blank() {
     assertThrows(TenantContextNotSetException.class, () -> context.setCurrentTenantCode(""));
   }
 
   @Test
-  @DisplayName("clear 后再 get 抛 TenantContextNotSetException")
+  @DisplayName("get after clear throws TenantContextNotSetException")
   void clear_then_get_throws() {
     context.setCurrentTenantCode("minsheng");
     context.clear();
@@ -65,7 +65,7 @@ class ThreadLocalTenantContextTest {
   }
 
   @Test
-  @DisplayName("set 多次覆盖：最后值生效")
+  @DisplayName("multiple set calls override: last value wins")
   void set_overrides_previous_value() {
     context.setCurrentTenantCode("guolian");
     context.setCurrentTenantCode("minsheng");
@@ -74,14 +74,15 @@ class ThreadLocalTenantContextTest {
   }
 
   @Test
-  @DisplayName("clear 在未 set 时调用不抛异常（幂等）")
+  @DisplayName("clear without prior set does not throw (idempotent)")
   void clear_is_idempotent() {
     context.clear();
     context.clear();
   }
 
   @Test
-  @DisplayName("跨线程隔离：各线程 set 不同 tenantCode 互不串扰")
+  @DisplayName(
+      "cross-thread isolation: threads setting different tenantCodes do not interfere with each other")
   void set_is_isolated_across_threads() throws ExecutionException, InterruptedException {
     int threadCount = 10;
 
@@ -110,7 +111,8 @@ class ThreadLocalTenantContextTest {
   }
 
   @Test
-  @DisplayName("跨线程隔离：子线程读不到主线程 set 的值（读空抛异常）")
+  @DisplayName(
+      "cross-thread isolation: child thread cannot read the value set by the main thread (reading empty throws)")
   void thread_does_not_see_other_thread_value() throws ExecutionException, InterruptedException {
     context.setCurrentTenantCode("main_thread_code");
 

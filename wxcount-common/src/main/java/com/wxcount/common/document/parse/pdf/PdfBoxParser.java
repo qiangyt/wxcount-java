@@ -31,7 +31,7 @@ public class PdfBoxParser implements Parser {
       return buildIr(document);
     } catch (IOException e) {
 
-      throw new InternalErrorException(SystemErrorCode.IO_ERROR, "PDF 文本提取失败", e);
+      throw new InternalErrorException(SystemErrorCode.IO_ERROR, "PDF text extraction failed", e);
     }
   }
 
@@ -39,7 +39,7 @@ public class PdfBoxParser implements Parser {
     try {
       return in.readAllBytes();
     } catch (IOException e) {
-      throw new InternalErrorException(SystemErrorCode.IO_ERROR, "PDF 文本提取失败", e);
+      throw new InternalErrorException(SystemErrorCode.IO_ERROR, "PDF text extraction failed", e);
     }
   }
 

@@ -6,22 +6,25 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@DisplayName("EasyDocProperties 配置 POJO")
+@DisplayName("EasyDocProperties config POJO")
 class EasyDocPropertiesTest {
 
   @Test
-  @DisplayName("默认值：baseUrl/mode/timeoutSeconds 有默认，apiKey 无默认（null）")
+  @DisplayName("defaults: baseUrl/mode/timeoutSeconds have defaults, apiKey has none (null)")
   void defaults() {
     EasyDocProperties props = new EasyDocProperties();
 
-    assertEquals("https://api.easylink-ai.com", props.getBaseUrl(), "baseUrl 默认云端地址");
-    assertEquals("pro", props.getParseMode(), "mode 默认 pro");
-    assertEquals(300, props.getTimeoutSeconds(), "timeoutSeconds 默认 300");
-    assertNull(props.getApiKey(), "apiKey 无默认（必须由 env 注入）");
+    assertEquals(
+        "https://api.easylink-ai.com",
+        props.getBaseUrl(),
+        "baseUrl defaults to the cloud endpoint");
+    assertEquals("pro", props.getParseMode(), "mode defaults to pro");
+    assertEquals(300, props.getTimeoutSeconds(), "timeoutSeconds defaults to 300");
+    assertNull(props.getApiKey(), "apiKey has no default (must be injected via env)");
   }
 
   @Test
-  @DisplayName("setter/getter：四字段可写可读")
+  @DisplayName("setter/getter: all four fields writable and readable")
   void settersGetters() {
     EasyDocProperties props = new EasyDocProperties();
     props.setBaseUrl("http://intranet:8005");

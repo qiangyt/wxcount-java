@@ -139,11 +139,12 @@ class HatchetTriggerApiTest {
   }
 
   @Nested
-  @DisplayName("TriggerBuilder.run() traceparent 注入")
+  @DisplayName("TriggerBuilder.run() traceparent injection")
   class TraceparentInjection {
 
     @Test
-    @DisplayName("有 active span → request.additionalMetadata = JSON {\"traceparent\":\"00-...\"}")
+    @DisplayName(
+        "with active span -> request.additionalMetadata = JSON {\"traceparent\":\"00-...\"}")
     void run_withActiveSpan_shouldInjectTraceparentJson() {
       fakeEngine.triggeredRunId = "run-tp-001";
       Tracer tracer =
@@ -162,7 +163,7 @@ class HatchetTriggerApiTest {
     }
 
     @Test
-    @DisplayName("无 active span（noop）→ request.additionalMetadata 为空字符串")
+    @DisplayName("no active span (noop) -> request.additionalMetadata is empty string")
     void run_withNoActiveSpan_shouldSetEmptyAdditionalMetadata() {
       fakeEngine.triggeredRunId = "run-tp-002";
       Tracer tracer = TraceparentTestSupport.mockTracerNoSpan();
@@ -177,7 +178,8 @@ class HatchetTriggerApiTest {
     }
 
     @Test
-    @DisplayName("HatchetClient 未注入 TraceContextPropagator → no-op 降级（无抛错、metadata 空）")
+    @DisplayName(
+        "HatchetClient without TraceContextPropagator injected -> no-op degradation (no error, empty metadata)")
     void run_withoutTraceContextPropagator_shouldNoOp() {
       fakeEngine.triggeredRunId = "run-tp-003";
 

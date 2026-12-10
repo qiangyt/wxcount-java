@@ -45,7 +45,7 @@ class GotenbergFormatConverterTest {
   }
 
   @Test
-  @DisplayName("200 → 返回 PDF 字节")
+  @DisplayName("200 → returns PDF bytes")
   void convertSuccess() throws Exception {
     startStub(200, "%PDF-1.7 fake".getBytes(StandardCharsets.UTF_8));
     byte[] pdf = converter.convertToPdf("word bytes".getBytes(StandardCharsets.UTF_8), "合同.docx");
@@ -53,7 +53,7 @@ class GotenbergFormatConverterTest {
   }
 
   @Test
-  @DisplayName("400 → BadRequestException(INFRA-4002 不支持格式)")
+  @DisplayName("400 → BadRequestException(INFRA-4002 unsupported format)")
   void unsupportedFormat() throws Exception {
     startStub(400, "unsupported".getBytes(StandardCharsets.UTF_8));
     BadRequestException e =
@@ -62,7 +62,7 @@ class GotenbergFormatConverterTest {
   }
 
   @Test
-  @DisplayName("502/上游故障 → BadGatewayException(INFRA-5003)")
+  @DisplayName("502/upstream failure → BadGatewayException(INFRA-5003)")
   void upstreamFailure() throws Exception {
     startStub(502, "bad gateway".getBytes(StandardCharsets.UTF_8));
     BadGatewayException e =

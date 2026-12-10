@@ -22,7 +22,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("BroadcastEvent ↔ JSON 往返无损")
+  @DisplayName("BroadcastEvent <-> JSON round-trip lossless")
   void event_round_trip() {
     BroadcastEvent event =
         new BroadcastEvent("config.reload", "{\"k\":\"v\"}", "guolian", "inst-uuid-1", 1751000000L);
@@ -34,7 +34,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("全局广播 event（tenantCode=null）往返")
+  @DisplayName("global broadcast event (tenantCode=null) round-trip")
   void global_event_round_trip() {
     BroadcastEvent event =
         new BroadcastEvent("config.reload.global", "{}", null, "inst-uuid-1", 1751000000L);
@@ -46,7 +46,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("serializePayload：POJO → JSON")
+  @DisplayName("serializePayload: POJO -> JSON")
   void serialize_payload_pojo() {
     String json = serializer.serializePayload(new SamplePayload("doc-123", "update"));
 
@@ -55,7 +55,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("deserializePayload：JSON → POJO（字段级还原）")
+  @DisplayName("deserializePayload: JSON -> POJO (field-level restore)")
   void deserialize_payload_pojo() {
     BroadcastEvent event =
         new BroadcastEvent(
@@ -71,7 +71,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("null payload：serializePayload → null + deserializePayload → null")
+  @DisplayName("null payload: serializePayload -> null + deserializePayload -> null")
   void null_payload_round_trip() {
     BroadcastEvent event =
         new BroadcastEvent("notify", null, "guolian", "inst-uuid-1", 1751000000L);
@@ -81,7 +81,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("畸形 payloadJson → deserializePayload 抛 SystemException（EVENT-5002）")
+  @DisplayName("malformed payloadJson -> deserializePayload throws SystemException (EVENT-5002)")
   void malformed_payload_throws() {
     BroadcastEvent event = new BroadcastEvent("bad", "{not-json", null, "inst-uuid-1", 1751000000L);
 
@@ -92,7 +92,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("畸形 JSON → deserialize 抛 SystemException（EVENT-5002）")
+  @DisplayName("malformed JSON -> deserialize throws SystemException (EVENT-5002)")
   void malformed_event_json_throws() {
     assertThatThrownBy(() -> serializer.deserialize("{not-json"))
         .isInstanceOf(SystemException.class)
@@ -101,7 +101,8 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("默认构造器: 委托 JacksonHelper.getDefaultMapper() — 往返工作")
+  @DisplayName(
+      "default constructor: delegates to JacksonHelper.getDefaultMapper() - round-trip works")
   void defaultConstructor_roundtrip() {
     JsonBroadcastMessageSerializer defaultSer = new JsonBroadcastMessageSerializer();
     BroadcastEvent event = new BroadcastEvent("topic", "{}", "t1", "inst-1", 123L);
@@ -111,7 +112,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("serialize: Jackson.str 抛 SystemException → 透传（EVENT-5001）")
+  @DisplayName("serialize: Jackson.str throws SystemException -> propagated (EVENT-5001)")
   void serialize_throwsOnMapperFailure() {
     Jackson failing = mock(Jackson.class);
     when(failing.str(any()))
@@ -125,7 +126,7 @@ class JsonBroadcastMessageSerializerTest {
   }
 
   @Test
-  @DisplayName("serializePayload: Jackson.str 抛 SystemException → 透传（EVENT-5001）")
+  @DisplayName("serializePayload: Jackson.str throws SystemException -> propagated (EVENT-5001)")
   void serializePayload_throwsOnMapperFailure() {
     Jackson failing = mock(Jackson.class);
     when(failing.str(any()))

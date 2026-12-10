@@ -51,7 +51,7 @@ class UnauthorizedExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new UnauthorizedException(code);
     new UnauthorizedException(code, "msg");
@@ -61,7 +61,7 @@ class UnauthorizedExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     UnauthorizedException ex = new UnauthorizedException(code);
     assertEquals(401, ex.getHttpStatus());

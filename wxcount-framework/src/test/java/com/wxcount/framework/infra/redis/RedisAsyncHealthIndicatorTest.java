@@ -30,7 +30,7 @@ class RedisAsyncHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("异步 ping 成功时返回 UP 状态")
+  @DisplayName("returns UP status when async ping succeeds")
   void healthUp_whenPingSucceeds() throws Exception {
     RedisFuture<String> future = mock(RedisFuture.class);
     when(future.get(5000, TimeUnit.MILLISECONDS)).thenReturn("PONG");
@@ -43,7 +43,7 @@ class RedisAsyncHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("异步 ping 超时时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when async ping times out")
   void healthDown_whenPingTimeout() throws Exception {
     RedisFuture<String> future = mock(RedisFuture.class);
     when(future.get(5000, TimeUnit.MILLISECONDS))
@@ -57,7 +57,7 @@ class RedisAsyncHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("异步 ping 异常时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when async ping throws")
   void healthDown_whenPingThrows() throws Exception {
     when(redisAsyncCommands.ping()).thenThrow(new RuntimeException("connection refused"));
 

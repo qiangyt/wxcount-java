@@ -17,7 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("深度计数跨 afterCommit 线程测试")
+@DisplayName("Chain depth counting across afterCommit threads tests")
 class CrossThreadDepthTest {
 
   @DomainEvent(key = "test.event", scope = EventScope.IN_PROCESS, cast = EventCast.MULTICAST)
@@ -94,7 +94,9 @@ class CrossThreadDepthTest {
 
     void awaitExpected() throws InterruptedException {
       if (!expectedLatch.await(10, TimeUnit.SECONDS)) {
-        throw new AssertionError("ASYNC 事件链未在 10 秒内达到预期调用次数，实际: " + receivedDepths);
+        throw new AssertionError(
+            "ASYNC event chain did not reach the expected invocation count within 10 seconds, actual: "
+                + receivedDepths);
       }
     }
 
@@ -116,11 +118,12 @@ class CrossThreadDepthTest {
   }
 
   @Nested
-  @DisplayName("afterCommit 回调使用捕获值")
+  @DisplayName("afterCommit callback uses the captured value")
   class AfterCommitUsesCapturedValueTests {
 
     @Test
-    @DisplayName("有事务时 afterCommit 回调应使用捕获值而非 ThreadLocal")
+    @DisplayName(
+        "afterCommit callback should use the captured value instead of ThreadLocal when a transaction is active")
     void shouldUseCapturedDepthInAfterCommitCallback() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -153,24 +156,32 @@ class CrossThreadDepthTest {
       dispatchEngine.publishWithAfterCommit(event, def);
 
       var synchronizations = TransactionSynchronizationManager.getSynchronizations();
-      assertEquals(1, synchronizations.size(), "应有 1 个注册的同步器");
+      assertEquals(1, synchronizations.size(), "There should be 1 registered synchronization");
 
-      assertFalse(subscriber.wasCalled(), "事务未提交时不应派发");
+      assertFalse(
+          subscriber.wasCalled(), "Should not dispatch before the transaction is committed");
 
       for (TransactionSynchronization sync : synchronizations) {
         sync.afterCommit();
       }
 
-      assertTrue(subscriber.wasCalled(), "事务提交后应派发");
-      assertEquals(6, subscriber.getReceivedDepth(), "afterCommit 回调中应使用捕获值 currentDepth + 1 = 6");
+      assertTrue(subscriber.wasCalled(), "Should dispatch after the transaction is committed");
+      assertEquals(
+          6,
+          subscriber.getReceivedDepth(),
+          "afterCommit callback should use the captured value currentDepth + 1 = 6");
 
-      assertEquals(5, dispatchEngine.currentChainDepth(), "派发完成后深度应恢复为原始值");
+      assertEquals(
+          5,
+          dispatchEngine.currentChainDepth(),
+          "Depth should be restored to the original value after dispatch completes");
 
       TransactionSynchronizationManager.clearSynchronization();
     }
 
     @Test
-    @DisplayName("afterCommit 回调结束后 chainDepth 应恢复为原始值")
+    @DisplayName(
+        "chainDepth should be restored to the original value after the afterCommit callback finishes")
     void shouldRestoreOriginalDepthAfterAfterCommit() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -209,18 +220,22 @@ class CrossThreadDepthTest {
         sync.afterCommit();
       }
 
-      assertEquals(3, dispatchEngine.currentChainDepth(), "afterCommit 回调结束后应恢复为原始值");
+      assertEquals(
+          3,
+          dispatchEngine.currentChainDepth(),
+          "Should be restored to the original value after the afterCommit callback finishes");
 
       TransactionSynchronizationManager.clearSynchronization();
     }
   }
 
   @Nested
-  @DisplayName("跨线程传递正确性")
+  @DisplayName("Cross-thread passing correctness")
   class CrossThreadPassingTests {
 
     @Test
-    @DisplayName("ASYNC handler 在 afterCommit 回调中执行时 depth 应正确传递")
+    @DisplayName(
+        "depth should be passed correctly when an ASYNC handler executes in the afterCommit callback")
     void shouldPassDepthToAsyncHandlerInAfterCommit() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -264,13 +279,16 @@ class CrossThreadDepthTest {
       }
 
       int receivedDepth = subscriber.getReceivedDepth();
-      assertEquals(3, receivedDepth, "ASYNC handler 在 afterCommit 回调中应收到 capturedDepth = 3");
+      assertEquals(
+          3,
+          receivedDepth,
+          "ASYNC handler should receive capturedDepth = 3 in the afterCommit callback");
 
       TransactionSynchronizationManager.clearSynchronization();
     }
 
     @Test
-    @DisplayName("多次并发调用时每个调用应独立计算 depth")
+    @DisplayName("Each call should compute depth independently under concurrent invocations")
     void shouldCalculateDepthIndependentlyForConcurrentCalls() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -361,25 +379,35 @@ class CrossThreadDepthTest {
       thread2.start();
       thread3.start();
 
-      assertTrue(latch.await(10, TimeUnit.SECONDS), "所有任务应在 10 秒内完成");
-      assertNull(error.get(), "不应有异常");
+      assertTrue(latch.await(10, TimeUnit.SECONDS), "All tasks should complete within 10 seconds");
+      assertNull(error.get(), "There should be no exception");
 
       int receivedDepth1 = subscriber1.getReceivedDepth();
       int receivedDepth2 = subscriber2.getReceivedDepth();
       int receivedDepth3 = subscriber3.getReceivedDepth();
 
-      assertEquals(1, receivedDepth1, "并发调用时第一个 handler 应收到 depth=1");
-      assertEquals(1, receivedDepth2, "并发调用时第二个 handler 应收到 depth=1");
-      assertEquals(1, receivedDepth3, "并发调用时第三个 handler 应收到 depth=1");
+      assertEquals(
+          1,
+          receivedDepth1,
+          "The first handler should receive depth=1 under concurrent invocations");
+      assertEquals(
+          1,
+          receivedDepth2,
+          "The second handler should receive depth=1 under concurrent invocations");
+      assertEquals(
+          1,
+          receivedDepth3,
+          "The third handler should receive depth=1 under concurrent invocations");
     }
   }
 
   @Nested
-  @DisplayName("ASYNC 链路深度护栏")
+  @DisplayName("ASYNC chain depth guard")
   class AsyncChainDepthGuardTests {
 
     @Test
-    @DisplayName("ASYNC handler 内再次 publish 时深度递增，超 maxChainDepth 后链路终止")
+    @DisplayName(
+        "Depth increments when an ASYNC handler publishes again; the chain terminates after exceeding maxChainDepth")
     void shouldEnforceChainDepthAcrossAsyncHandlers() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -412,9 +440,13 @@ class CrossThreadDepthTest {
 
       subscriber.awaitExpected();
 
-      assertFalse(subscriber.awaitOverflow(), "深度护栏应在 depth>3 时终止事件环，不应有第 4 次调用");
+      assertFalse(
+          subscriber.awaitOverflow(),
+          "The depth guard should terminate the event loop at depth>3; there should be no 4th invocation");
       assertEquals(
-          List.of(1, 2, 3), subscriber.getReceivedDepths(), "ASYNC handler 每层应收到递增的 chainDepth");
+          List.of(1, 2, 3),
+          subscriber.getReceivedDepths(),
+          "ASYNC handler should receive an incrementing chainDepth at each level");
     }
   }
 }

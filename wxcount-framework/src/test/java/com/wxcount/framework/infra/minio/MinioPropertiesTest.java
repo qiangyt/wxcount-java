@@ -8,14 +8,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class MinioPropertiesTest {
 
   @Test
-  @DisplayName("默认 bucket 为 tangka（S3 合法，修 tk 违规）")
+  @DisplayName("default bucket is tangka (S3-valid, fixes tk violation)")
   void defaultBucket() {
     var props = new MinioProperties();
     assertEquals("tangka", props.getBucket());
   }
 
   @Test
-  @DisplayName("自定义端点和密钥")
+  @DisplayName("custom endpoint and credentials")
   void customSettings() {
     var props = new MinioProperties();
     props.setEndpoint("http://minio:9000");

@@ -14,7 +14,8 @@ class TenantContextConfigurationTest {
           .withConfiguration(AutoConfigurations.of(TenantContextConfiguration.class));
 
   @Test
-  @DisplayName("装配 bean 名 threadLocalTenantContext，类型为 TenantContext 接口")
+  @DisplayName(
+      "assembles bean named threadLocalTenantContext, exposed as the TenantContext interface")
   void shouldAssembleThreadLocalTenantContextBean() {
     contextRunner.run(
         context -> {
@@ -26,7 +27,8 @@ class TenantContextConfigurationTest {
   }
 
   @Test
-  @DisplayName("threadLocalTenantContext 为单例：两次按名取到同一实例")
+  @DisplayName(
+      "threadLocalTenantContext is a singleton: two lookups by name return the same instance")
   void threadLocalTenantContextIsSingleton() {
     contextRunner.run(
         context -> {

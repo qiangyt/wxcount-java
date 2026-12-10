@@ -23,13 +23,15 @@ public enum BlockType {
   @JsonCreator
   public static BlockType fromString(String value) {
     if (value == null || value.isBlank()) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "BlockType 不能为 null/空白");
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "BlockType must not be null/blank");
     }
     String normalized = toUpperSnake(value.trim());
     try {
       return valueOf(normalized);
     } catch (IllegalArgumentException e) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "非法 BlockType: " + value, e);
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "Invalid BlockType: " + value, e);
     }
   }
 

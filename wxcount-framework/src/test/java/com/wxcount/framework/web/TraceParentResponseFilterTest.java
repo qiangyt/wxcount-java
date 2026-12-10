@@ -21,7 +21,7 @@ class TraceParentResponseFilterTest {
   private final TraceParentResponseFilter filter = new TraceParentResponseFilter();
 
   @Test
-  @DisplayName("有活跃采样 span 时写 W3C traceparent 响应头")
+  @DisplayName("writes the W3C traceparent response header when there is an active sampled span")
   void shouldWriteCorrectTraceparentWhenActiveSampledSpan() throws Exception {
     MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -34,7 +34,7 @@ class TraceParentResponseFilterTest {
   }
 
   @Test
-  @DisplayName("无活跃 span 时不写 traceparent 响应头")
+  @DisplayName("does not write the traceparent response header when there is no active span")
   void shouldNotWriteHeaderWhenNoActiveSpan() throws Exception {
     MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -44,7 +44,7 @@ class TraceParentResponseFilterTest {
   }
 
   @Test
-  @DisplayName("活跃 span 未采样时 traceparent 末段为 00")
+  @DisplayName("traceparent ends with 00 when the active span is not sampled")
   void shouldWriteUnSampledFlagsWhenNotSampled() throws Exception {
     MockHttpServletResponse response = new MockHttpServletResponse();
 

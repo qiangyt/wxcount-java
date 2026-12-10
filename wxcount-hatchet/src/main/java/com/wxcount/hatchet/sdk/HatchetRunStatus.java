@@ -23,7 +23,8 @@ public enum HatchetRunStatus {
       case CANCELLED -> CANCELLED;
       case EVICTED -> EVICTED;
       case UNRECOGNIZED ->
-          throw new HatchetStateException("unsupported proto RunStatus: UNRECOGNIZED (SDK 升级追踪待办)");
+          throw new HatchetStateException(
+              "unsupported proto RunStatus: UNRECOGNIZED (TODO: track SDK upgrade)");
     };
   }
 }

@@ -17,32 +17,39 @@ class I18nAutoConfigurationTest {
       new I18nAutoConfiguration().messageSource(new I18nProperties());
 
   @Test
-  @DisplayName("多 basename 合并：wxcount-messages 的 sys.internal_error 被翻译（resolved 非 key 原文）")
+  @DisplayName(
+      "multi-basename merge: sys.internal_error of wxcount-messages is translated (resolved is not the key literal)")
   void shouldResolveWxcountMessagesKey() {
     String resolved = messageSource.getMessage("sys.internal_error", null, Locale.CHINA);
     assertTranslationResolved("sys.internal_error", resolved);
   }
 
   @Test
-  @DisplayName("多 basename 合并：wxcount-messages 的 sys.service_unavailable 被翻译（resolved 非 key 原文）")
+  @DisplayName(
+      "multi-basename merge: sys.service_unavailable of wxcount-messages is translated (resolved is not the key literal)")
   void shouldResolveAnotherWxcountMessagesKey() {
     String resolved = messageSource.getMessage("sys.service_unavailable", null, Locale.CHINA);
     assertTranslationResolved("sys.service_unavailable", resolved);
   }
 
   @Test
-  @DisplayName("扩展点：additional-basenames 追加的 bundle 独有 key 被解析（消费方 bundle 挂进全局 MessageSource）")
+  @DisplayName(
+      "extension point: a key unique to a bundle appended via additional-basenames is resolved (consumer bundle mounted into the global MessageSource)")
   void shouldResolveAdditionalBasenameKey() {
     I18nProperties properties = new I18nProperties();
     properties.setAdditionalBasenames(List.of("i18n/test-extra-messages"));
     MessageSource source = new I18nAutoConfiguration().messageSource(properties);
 
     String resolved = source.getMessage("test.extra.only", null, Locale.CHINA);
-    assertEquals("extra-bundle-only-value", resolved, "额外 basename 的独有 key 应解析到该 bundle 的值");
+    assertEquals(
+        "extra-bundle-only-value",
+        resolved,
+        "the key unique to the extra basename should resolve to that bundle's value");
   }
 
   @Test
-  @DisplayName("扩展点顺序：additional-basenames 在内置之后追加（同 key 内置先命中，不被额外 bundle 覆盖）")
+  @DisplayName(
+      "extension point order: additional-basenames appended after built-ins (same key hits built-in first, not overridden by extra bundle)")
   void shouldAppendAdditionalBasenamesAfterBuiltIns() {
     I18nProperties properties = new I18nProperties();
     properties.setAdditionalBasenames(List.of("i18n/test-extra-messages"));
@@ -52,14 +59,18 @@ class I18nAutoConfigurationTest {
     assertNotEquals(
         "SHADOW_MARKER_FROM_EXTRA_BUNDLE",
         resolved,
-        "内置 basename 应先于 additional-basenames 命中（同 key 不被额外 bundle 覆盖）");
+        "built-in basename should hit before additional-basenames (same key not overridden by extra bundle)");
   }
 
   private static void assertTranslationResolved(String key, String resolved) {
-    assertTrue(resolved != null && !resolved.isBlank(), "resolved 应非空非 blank（key=" + key + "）");
-    assertNotEquals(key, resolved, "resolved 不应等于 key 原文（key=" + key + "）");
+    assertTrue(
+        resolved != null && !resolved.isBlank(),
+        "resolved should be non-null and non-blank (key=" + key + ")");
+    assertNotEquals(key, resolved, "resolved should not equal the key literal (key=" + key + ")");
     assertFalse(
         resolved.startsWith("sys."),
-        "resolved 不应以 'sys.' 开头（疑似 fallback 到另一未翻译 key，resolved=" + resolved + "）");
+        "resolved should not start with 'sys.' (suspected fallback to another untranslated key, resolved="
+            + resolved
+            + ")");
   }
 }

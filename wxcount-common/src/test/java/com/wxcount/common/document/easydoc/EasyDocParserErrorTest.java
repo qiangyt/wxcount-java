@@ -9,11 +9,12 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("EasyDocParser 错误分类（D10）")
+@DisplayName("EasyDocParser error classification (D10)")
 class EasyDocParserErrorTest {
 
   @Test
-  @DisplayName("poll FAILED：服务端判定文件不可解析 → 永久 EasyDocPermanentException")
+  @DisplayName(
+      "poll FAILED: server-side deems file unparseable -> permanent EasyDocPermanentException")
   void pollFailed_permanent() {
     EasyDocClient failedClient =
         new EasyDocParserTest.FakeEasyDocClient() {
@@ -32,11 +33,14 @@ class EasyDocParserErrorTest {
             () ->
                 parser.parse(
                     new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf"));
-    assertTrue(e.isPermanent(), "服务端 FAILED 应分类为永久错误（文件损坏类，重试无意义）");
+    assertTrue(
+        e.isPermanent(),
+        "server-side FAILED should be classified as permanent error (file-corruption class, retry is pointless)");
   }
 
   @Test
-  @DisplayName("轮询超时：一直 PROCESSING 且总时长超 timeoutSeconds → 瞬时 EasyDocException")
+  @DisplayName(
+      "poll timeout: stays PROCESSING and total duration exceeds timeoutSeconds -> transient EasyDocException")
   void pollTimeout_transient() {
     EasyDocClient processingClient =
         new EasyDocParserTest.FakeEasyDocClient() {
@@ -55,6 +59,8 @@ class EasyDocParserErrorTest {
             () ->
                 parser.parse(
                     new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf"));
-    assertTrue(!(e instanceof EasyDocPermanentException) && !e.isPermanent(), "轮询超时应分类为瞬时错误");
+    assertTrue(
+        !(e instanceof EasyDocPermanentException) && !e.isPermanent(),
+        "poll timeout should be classified as transient error");
   }
 }

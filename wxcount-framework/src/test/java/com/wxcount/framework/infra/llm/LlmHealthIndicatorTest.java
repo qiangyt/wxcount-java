@@ -33,7 +33,8 @@ class LlmHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("chat + embedding 探活均成功时返回 UP，details 含 chat/embedding OK")
+  @DisplayName(
+      "returns UP when both chat and embedding probes succeed, details contain chat/embedding OK")
   void healthUp_whenBothProbesSucceed() {
     when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of()));
     when(embeddingModel.embed(any(String.class))).thenReturn(new float[] {1.0f, 2.0f});
@@ -45,7 +46,8 @@ class LlmHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("chat 探活异常时返回 DOWN，details.chat 含错误信息、embedding 仍 OK")
+  @DisplayName(
+      "returns DOWN when chat probe throws, details.chat contains error info, embedding still OK")
   void healthDown_whenChatProbeFails() {
     when(chatModel.call(any(Prompt.class))).thenThrow(new RuntimeException("connection refused"));
     when(embeddingModel.embed(any(String.class))).thenReturn(new float[] {1.0f});
@@ -58,7 +60,8 @@ class LlmHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("embedding 探活异常时返回 DOWN，details.embedding 含错误信息、chat 仍 OK")
+  @DisplayName(
+      "returns DOWN when embedding probe throws, details.embedding contains error info, chat still OK")
   void healthDown_whenEmbeddingProbeFails() {
     when(chatModel.call(any(Prompt.class))).thenReturn(new ChatResponse(List.of()));
     when(embeddingModel.embed(any(String.class)))
@@ -72,7 +75,7 @@ class LlmHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("chat 探活超时时返回 DOWN，details.chat 含 timeout")
+  @DisplayName("returns DOWN when chat probe times out, details.chat contains timeout")
   void healthDown_whenChatProbeTimeout() {
     healthIndicator =
         new LlmHealthIndicator(chatModel, embeddingModel, null, Duration.ofMillis(50));
@@ -91,7 +94,7 @@ class LlmHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("配置 probeModel 时探活经该模型构造 Prompt 且返回 UP")
+  @DisplayName("when probeModel configured, probe builds Prompt via that model and returns UP")
   void healthUp_whenProbeModelConfigured() {
     healthIndicator =
         new LlmHealthIndicator(chatModel, embeddingModel, "cheap-alias", Duration.ofSeconds(2));

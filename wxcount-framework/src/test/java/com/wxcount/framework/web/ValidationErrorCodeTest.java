@@ -22,13 +22,13 @@ class ValidationErrorCodeTest {
   }
 
   @Test
-  @DisplayName("isValid()==true（格式 ^[A-Z]+-\\d{4}$）")
+  @DisplayName("isValid()==true (format ^[A-Z]+-\\d{4}$)")
   void isValid() {
     assertThat(ValidationErrorCode.VALIDATION_FAILED.isValid()).isTrue();
   }
 
   @Test
-  @DisplayName("modulePrefix()==WXCOUNT（全称，非缩写 WX）")
+  @DisplayName("modulePrefix()==WXCOUNT (full name, not the abbreviation WX)")
   void modulePrefix() {
     assertThat(ValidationErrorCode.VALIDATION_FAILED.modulePrefix()).isEqualTo("WXCOUNT");
   }
@@ -40,7 +40,7 @@ class ValidationErrorCodeTest {
   }
 
   @Test
-  @DisplayName("static 块已自注册到 ErrorCodeRegistry")
+  @DisplayName("static block has self-registered into ErrorCodeRegistry")
   void selfRegistered() {
     assertThat(ErrorCodeRegistry.isRegistered("WXCOUNT-4000")).isTrue();
     assertThat(ErrorCodeRegistry.find("WXCOUNT-4000"))
@@ -48,7 +48,7 @@ class ValidationErrorCodeTest {
   }
 
   @Test
-  @DisplayName("messageKey 符合 wxcount.* 命名空间")
+  @DisplayName("messageKey conforms to the wxcount.* namespace")
   void messageAndKey() {
     assertThat(ValidationErrorCode.VALIDATION_FAILED.messageKey()).startsWith("wxcount.");
     assertThat(ValidationErrorCode.VALIDATION_FAILED.messageKey()).isNotEmpty();

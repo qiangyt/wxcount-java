@@ -24,11 +24,11 @@ class CronsClientTest {
   }
 
   @Nested
-  @DisplayName("create - 创建 cron 触发器")
+  @DisplayName("create - create cron trigger")
   class CreateTest {
 
     @Test
-    @DisplayName("应返回创建的 cron 对象")
+    @DisplayName("should return the created cron object")
     void shouldReturnCreatedCron() throws Exception {
 
       httpClient.setResponse(
@@ -46,7 +46,7 @@ class CronsClientTest {
     }
 
     @Test
-    @DisplayName("HTTP 4xx 应抛 HatchetRpcException")
+    @DisplayName("HTTP 4xx should throw HatchetRpcException")
     void http4xx_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(400, "{\"error\":\"invalid cron expression\"}");
@@ -59,11 +59,11 @@ class CronsClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出所有 cron 触发器")
+  @DisplayName("list - list all cron triggers")
   class ListTest {
 
     @Test
-    @DisplayName("应返回 cron 列表")
+    @DisplayName("should return the cron list")
     void shouldReturnCronList() throws Exception {
 
       httpClient.setResponse(
@@ -78,7 +78,7 @@ class CronsClientTest {
     }
 
     @Test
-    @DisplayName("空列表应返回空集合")
+    @DisplayName("empty list should return an empty collection")
     void emptyList_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(200, "[]");
@@ -90,11 +90,11 @@ class CronsClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取单个 cron 触发器")
+  @DisplayName("get - get a single cron trigger")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 cron 详情")
+    @DisplayName("should return the cron details for the given ID")
     void shouldReturnCronDetails() throws Exception {
 
       httpClient.setResponse(
@@ -109,7 +109,7 @@ class CronsClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"cron not found\"}");
@@ -121,11 +121,11 @@ class CronsClientTest {
   }
 
   @Nested
-  @DisplayName("delete - 删除 cron 触发器")
+  @DisplayName("delete - delete cron trigger")
   class DeleteTest {
 
     @Test
-    @DisplayName("应成功删除 cron")
+    @DisplayName("should successfully delete the cron")
     void shouldDeleteCron() throws Exception {
 
       httpClient.setResponse(200, "{\"success\":true}");
@@ -136,7 +136,7 @@ class CronsClientTest {
     }
 
     @Test
-    @DisplayName("删除不存在的 cron 应抛异常")
+    @DisplayName("deleting a non-existent cron should throw an exception")
     void deleteNonExistent_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"cron not found\"}");
@@ -148,11 +148,11 @@ class CronsClientTest {
   }
 
   @Nested
-  @DisplayName("CRUD 流程 - 端到端测试")
+  @DisplayName("CRUD flow - end-to-end test")
   class CrudFlowTest {
 
     @Test
-    @DisplayName("完整 CRUD 流程：create → list → get → delete")
+    @DisplayName("full CRUD flow: create -> list -> get -> delete")
     void fullCrudFlow_shouldWorkCorrectly() throws Exception {
 
       httpClient.setResponse(

@@ -35,11 +35,12 @@ class HatchetEvictionRestoreTest {
   }
 
   @Nested
-  @DisplayName("restore(taskExternalId) - 恢复被驱逐的 durable task")
+  @DisplayName("restore(taskExternalId) - restore an evicted durable task")
   class RestoreTest {
 
     @Test
-    @DisplayName("成功：POST /api/v1/stable/tasks/{taskExternalId}/restore，返回 requeued=true")
+    @DisplayName(
+        "success: POST /api/v1/stable/tasks/{taskExternalId}/restore, returns requeued=true")
     void shouldPostToTaskRestorePathAndReturnRequeued() throws Exception {
 
       httpClient.setResponse(200, "{\"requeued\":true}");
@@ -56,7 +57,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("engine 未重排队列时返回 requeued=false")
+    @DisplayName("returns requeued=false when the engine did not requeue")
     void shouldReturnRequeuedFalseWhenNotRequeued() throws Exception {
 
       httpClient.setResponse(200, "{\"requeued\":false}");
@@ -67,7 +68,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("taskExternalId 为 null 时 fail-fast（HatchetArgumentException）")
+    @DisplayName("fail-fast when taskExternalId is null (HatchetArgumentException)")
     void nullTaskExternalId_shouldThrowHatchetArgumentException() {
       assertThatThrownBy(() -> runsClient.restore(null))
           .isInstanceOf(HatchetArgumentException.class)
@@ -75,7 +76,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("taskExternalId 为 blank 时 fail-fast（HatchetArgumentException）")
+    @DisplayName("fail-fast when taskExternalId is blank (HatchetArgumentException)")
     void blankTaskExternalId_shouldThrowHatchetArgumentException() {
       assertThatThrownBy(() -> runsClient.restore("   "))
           .isInstanceOf(HatchetArgumentException.class)
@@ -83,7 +84,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("HTTP 4xx/5xx 映射为 HatchetRpcException（含状态码与 body）")
+    @DisplayName("HTTP 4xx/5xx mapped to HatchetRpcException (with status code and body)")
     void httpError_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(404, "{\"errors\":[{\"message\":\"task not found\"}]}");
@@ -95,7 +96,8 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("幂等性：同一 taskExternalId 多次调用，每次都 POST（restore 幂等由 engine 保证，client 不去重）")
+    @DisplayName(
+        "idempotency: multiple calls with the same taskExternalId each POST (restore idempotency is guaranteed by the engine, client does not dedupe)")
     void idempotentMultipleCalls_shouldPostEveryTime() throws Exception {
 
       httpClient.setResponse(200, "{\"requeued\":true}");
@@ -120,12 +122,12 @@ class HatchetEvictionRestoreTest {
   }
 
   @Nested
-  @DisplayName("branchDurableTask(taskExternalId, nodeId, branchId) - 分支重放 durable task")
+  @DisplayName("branchDurableTask(taskExternalId, nodeId, branchId) - branch-replay durable task")
   class BranchDurableTaskTest {
 
     @Test
     @DisplayName(
-        "成功：POST /api/v1/stable/tenants/{tenant}/durable-tasks/branch，body 含 taskExternalId/nodeId/branchId")
+        "success: POST /api/v1/stable/tenants/{tenant}/durable-tasks/branch, body contains taskExternalId/nodeId/branchId")
     void shouldPostToBranchPathWithRequestBody() throws Exception {
 
       httpClient.setResponse(
@@ -151,7 +153,8 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("响应坐标可与请求不同（engine 决定新分支坐标）")
+    @DisplayName(
+        "response coordinates may differ from the request (engine decides the new branch coordinates)")
     void shouldReturnNewBranchCoordinates() throws Exception {
 
       httpClient.setResponse(
@@ -164,7 +167,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("taskExternalId 为 null 时 fail-fast（HatchetArgumentException）")
+    @DisplayName("fail-fast when taskExternalId is null (HatchetArgumentException)")
     void nullTaskExternalId_shouldThrowHatchetArgumentException() {
       assertThatThrownBy(() -> runsClient.branchDurableTask(null, 10L, 1L))
           .isInstanceOf(HatchetArgumentException.class)
@@ -172,7 +175,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("taskExternalId 为 blank 时 fail-fast（HatchetArgumentException）")
+    @DisplayName("fail-fast when taskExternalId is blank (HatchetArgumentException)")
     void blankTaskExternalId_shouldThrowHatchetArgumentException() {
       assertThatThrownBy(() -> runsClient.branchDurableTask("", 10L, 1L))
           .isInstanceOf(HatchetArgumentException.class)
@@ -180,7 +183,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("HTTP 4xx/5xx 映射为 HatchetRpcException")
+    @DisplayName("HTTP 4xx/5xx mapped to HatchetRpcException")
     void httpError_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(403, "{\"errors\":[{\"message\":\"forbidden\"}]}");
@@ -192,7 +195,7 @@ class HatchetEvictionRestoreTest {
     }
 
     @Test
-    @DisplayName("tenantId 未配置（null/blank）时 fail-fast：无法拼 path")
+    @DisplayName("fail-fast when tenantId is not configured (null/blank): cannot build path")
     void tenantIdNotConfigured_shouldFailFast() {
 
       RunsClient noTenantClient = new DefaultRunsClient(transport);

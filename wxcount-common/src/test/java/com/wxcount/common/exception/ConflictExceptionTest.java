@@ -51,7 +51,7 @@ class ConflictExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new ConflictException(code);
     new ConflictException(code, "msg");
@@ -61,7 +61,7 @@ class ConflictExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     ConflictException ex = new ConflictException(code);
     assertEquals(409, ex.getHttpStatus());

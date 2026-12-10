@@ -36,7 +36,8 @@ public final class GroupBootstrap {
   public static String bootstrap(
       DynamicPropertyRegistry registry, GroupSpec spec, String tenantBucketPrefix) {
     if (tenantBucketPrefix == null || tenantBucketPrefix.isBlank()) {
-      throw new IllegalArgumentException("tenantBucketPrefix 不能为空（缺省传 \"tenant-\"）");
+      throw new IllegalArgumentException(
+          "tenantBucketPrefix must not be empty (default: \"tenant-\")");
     }
     String suffix =
         System.nanoTime() % 100_000 + "_" + Integer.toHexString(System.identityHashCode(spec));

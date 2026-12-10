@@ -11,7 +11,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("DispatchEngine 派发引擎测试")
+@DisplayName("DispatchEngine dispatch engine tests")
 class DispatchEngineTest {
 
   @DomainEvent(key = "test.event", scope = EventScope.IN_PROCESS, cast = EventCast.MULTICAST)
@@ -64,11 +64,12 @@ class DispatchEngineTest {
   }
 
   @Nested
-  @DisplayName("事务内 publish 注册 afterCommit")
+  @DisplayName("publish within a transaction registers afterCommit")
   class AfterCommitRegistrationTests {
 
     @Test
-    @DisplayName("事务内 publish 应注册 afterCommit 回调，提交后派发")
+    @DisplayName(
+        "publish within a transaction should register an afterCommit callback and dispatch after commit")
     void shouldRegisterAfterCommitCallbackInTransaction() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -98,22 +99,23 @@ class DispatchEngineTest {
       dispatchEngine.publishWithAfterCommit(event, def);
 
       var synchronizations = TransactionSynchronizationManager.getSynchronizations();
-      assertEquals(1, synchronizations.size(), "应有 1 个注册的同步器");
+      assertEquals(1, synchronizations.size(), "There should be 1 registered synchronization");
 
-      assertFalse(subscriber.wasCalled(), "事务未提交时不应派发");
+      assertFalse(
+          subscriber.wasCalled(), "Should not dispatch before the transaction is committed");
 
       for (TransactionSynchronization sync : synchronizations) {
         sync.afterCommit();
       }
 
-      assertTrue(subscriber.wasCalled(), "事务提交后应派发");
+      assertTrue(subscriber.wasCalled(), "Should dispatch after the transaction is committed");
       assertEquals(1, subscriber.getCallCount());
 
       TransactionSynchronizationManager.clearSynchronization();
     }
 
     @Test
-    @DisplayName("回滚时不应派发事件")
+    @DisplayName("Events should not be dispatched on rollback")
     void shouldNotDispatchOnRollback() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -149,13 +151,14 @@ class DispatchEngineTest {
         sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
       }
 
-      assertFalse(subscriber.wasCalled(), "事务回滚时不应派发");
+      assertFalse(subscriber.wasCalled(), "Should not dispatch when the transaction rolls back");
 
       TransactionSynchronizationManager.clearSynchronization();
     }
 
     @Test
-    @DisplayName("afterCommit 回调中 chainDepth 应使用捕获值而非 ThreadLocal")
+    @DisplayName(
+        "chainDepth in the afterCommit callback should use the captured value instead of ThreadLocal")
     void shouldUseCapturedDepthInAfterCommit() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -193,18 +196,21 @@ class DispatchEngineTest {
         sync.afterCommit();
       }
 
-      assertEquals(5, dispatchEngine.currentChainDepth(), "派发完成后深度应恢复为原始值");
+      assertEquals(
+          5,
+          dispatchEngine.currentChainDepth(),
+          "Depth should be restored to the original value after dispatch completes");
 
       TransactionSynchronizationManager.clearSynchronization();
     }
   }
 
   @Nested
-  @DisplayName("无事务立即派发")
+  @DisplayName("Immediate dispatch without a transaction")
   class NoTransactionDispatchTests {
 
     @Test
-    @DisplayName("无事务时应立即派发事件")
+    @DisplayName("Events should be dispatched immediately when there is no transaction")
     void shouldDispatchImmediatelyWithoutTransaction() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -231,12 +237,13 @@ class DispatchEngineTest {
 
       dispatchEngine.publishWithAfterCommit(event, def);
 
-      assertTrue(subscriber.wasCalled(), "无事务时应立即派发");
+      assertTrue(
+          subscriber.wasCalled(), "Should dispatch immediately when there is no transaction");
       assertEquals(1, subscriber.getCallCount());
     }
 
     @Test
-    @DisplayName("MULTICAST 事件应经 Spring publisher 发布")
+    @DisplayName("MULTICAST events should be published via the Spring publisher")
     void multicastEventShouldPublishViaSpringPublisher() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -268,7 +275,7 @@ class DispatchEngineTest {
     }
 
     @Test
-    @DisplayName("UNICAST 事件应经 UnicastSelector 选择订阅者")
+    @DisplayName("UNICAST events should select a subscriber via UnicastSelector")
     void unicastEventShouldSelectSubscriberViaSelector() throws Exception {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -305,11 +312,11 @@ class DispatchEngineTest {
   }
 
   @Nested
-  @DisplayName("深度计数防护")
+  @DisplayName("Chain depth protection")
   class ChainDepthProtectionTests {
 
     @Test
-    @DisplayName("事件链深度超过限制应抛出异常")
+    @DisplayName("An exception should be thrown when the event chain depth exceeds the limit")
     void shouldThrowWhenChainDepthExceedsLimit() {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -336,7 +343,7 @@ class DispatchEngineTest {
     }
 
     @Test
-    @DisplayName("事件链深度等于限制应正常派发")
+    @DisplayName("Events should dispatch normally when the chain depth equals the limit")
     void shouldDispatchWhenChainDepthEqualsLimit() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -369,7 +376,7 @@ class DispatchEngineTest {
     }
 
     @Test
-    @DisplayName("currentChainDepth 应返回当前线程的链深度")
+    @DisplayName("currentChainDepth should return the chain depth of the current thread")
     void currentChainDepthShouldReturnCurrentThreadDepth() {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -383,11 +390,12 @@ class DispatchEngineTest {
   }
 
   @Nested
-  @DisplayName("afterCommit 跨线程传递")
+  @DisplayName("afterCommit cross-thread passing")
   class AfterCommitCrossThreadTests {
 
     @Test
-    @DisplayName("afterCommit 回调中 chainDepth 应使用捕获值而非 ThreadLocal")
+    @DisplayName(
+        "chainDepth in the afterCommit callback should use the captured value instead of ThreadLocal")
     void shouldUseCapturedDepthInAfterCommit() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -416,7 +424,10 @@ class DispatchEngineTest {
 
       dispatchEngine.publishWithAfterCommit(event, def);
 
-      assertEquals(5, dispatchEngine.currentChainDepth(), "派发完成后深度应恢复为原始值");
+      assertEquals(
+          5,
+          dispatchEngine.currentChainDepth(),
+          "Depth should be restored to the original value after dispatch completes");
     }
   }
 }

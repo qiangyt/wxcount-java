@@ -35,7 +35,7 @@ public class BucketInitializer implements SmartInitializingSingleton {
   })
   public void createBucket(String bucketName) {
     if (bucketName == null || bucketName.isBlank()) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "bucketName 必填");
+      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "bucketName is required");
     }
     try {
       if (minioClient.bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())) {
@@ -75,7 +75,7 @@ public class BucketInitializer implements SmartInitializingSingleton {
   @SuppressWarnings({"PMD.AvoidCatchingGenericException", "PMD.ConfusingTernary"})
   public void deleteBucket(String bucketName) {
     if (bucketName == null || bucketName.isBlank()) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "bucketName 必填");
+      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "bucketName is required");
     }
     try {
       minioClient.removeBucket(io.minio.RemoveBucketArgs.builder().bucket(bucketName).build());

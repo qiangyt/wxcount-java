@@ -72,11 +72,11 @@ class HatchetClientResolverTest {
   }
 
   @Nested
-  @DisplayName("场景 1: 两 tenant 各触发走各自 channel")
+  @DisplayName("scenario 1: two tenants trigger via their own channels")
   class TwoTenantsTriggerDifferentChannels {
 
     @Test
-    @DisplayName("不同租户的 triggerWorkflow 调用不同的 HatchetClient")
+    @DisplayName("triggerWorkflow of different tenants calls different HatchetClients")
     void differentTenants_shouldUseDifferentClients() throws Exception {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn(TENANT_A);
@@ -100,7 +100,7 @@ class HatchetClientResolverTest {
     }
 
     @Test
-    @DisplayName("同一租户多次触发复用同一 client（缓存生效）")
+    @DisplayName("multiple triggers of the same tenant reuse the same client (cache effective)")
     void sameTenantMultipleTriggers_shouldReuseClient() throws Exception {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn(TENANT_A);
@@ -119,7 +119,7 @@ class HatchetClientResolverTest {
     }
 
     @Test
-    @DisplayName("triggerWorkflow 内部正确解析 tenant key 并路由")
+    @DisplayName("triggerWorkflow internally resolves the tenant key and routes correctly")
     void triggerWorkflow_shouldResolveTenantKeyAndRoute() throws Exception {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn(TENANT_A);
@@ -140,11 +140,11 @@ class HatchetClientResolverTest {
   }
 
   @Nested
-  @DisplayName("场景 2: 上下文未设 fail-fast 保持")
+  @DisplayName("scenario 2: fail-fast preserved when context is not set")
   class ContextNotSetFailFastPreserved {
 
     @Test
-    @DisplayName("无 tenant 上下文时抛 TenantContextNotSetException")
+    @DisplayName("throws TenantContextNotSetException when there is no tenant context")
     void noTenantContext_shouldThrowTenantContextNotSetException() {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn(null);
@@ -155,7 +155,7 @@ class HatchetClientResolverTest {
     }
 
     @Test
-    @DisplayName("空字符串 tenant code 时抛 TenantContextNotSetException")
+    @DisplayName("throws TenantContextNotSetException when tenant code is an empty string")
     void blankTenantCode_shouldThrowTenantContextNotSetException() {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn("  ");
@@ -166,7 +166,7 @@ class HatchetClientResolverTest {
     }
 
     @Test
-    @DisplayName("resolveTenantKey 在无上下文时也抛异常")
+    @DisplayName("resolveTenantKey also throws when there is no context")
     void resolveTenantKey_noContext_shouldThrow() {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn(null);
@@ -178,11 +178,11 @@ class HatchetClientResolverTest {
   }
 
   @Nested
-  @DisplayName("场景 3: 平台直注路径不受影响")
+  @DisplayName("scenario 3: platform direct-injection path is unaffected")
   class PlatformDirectInjectionPathUnchanged {
 
     @Test
-    @DisplayName("default tenant 触发时仍使用注入的 HatchetClient bean")
+    @DisplayName("default tenant trigger still uses the injected HatchetClient bean")
     void defaultTenant_shouldUseInjectedBean() throws Exception {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn("default");
@@ -197,7 +197,7 @@ class HatchetClientResolverTest {
     }
 
     @Test
-    @DisplayName("cancelRun 同样支持路由")
+    @DisplayName("cancelRun also supports routing")
     void cancelRun_shouldRouteCorrectly() throws Exception {
 
       when(tenantContext.getCurrentTenantCode()).thenReturn(TENANT_A);

@@ -78,7 +78,7 @@ public class SharedDataSourceConfig {
           .migrate();
     } catch (FlywayException e) {
       throw new SharedMigrationException(
-          "Flyway shared migration 失败: locations="
+          "Flyway shared migration failed: locations="
               + SHARED_MIGRATION_LOCATION
               + ", defaultSchema="
               + schema,

@@ -29,7 +29,7 @@ import org.junit.jupiter.api.Timeout;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("HatchetWorkerBootstrap consumer 端 OTel extract + step span 集成")
+@DisplayName("HatchetWorkerBootstrap consumer-side OTel extract + step span integration")
 class HatchetOtelE2ETest {
 
   @Rule
@@ -69,7 +69,8 @@ class HatchetOtelE2ETest {
 
   @Test
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
-  @DisplayName("收到 action 带 traceparent → 注册表的 observation 拿到 producer 的 parent traceId")
+  @DisplayName(
+      "received action with traceparent -> registry observation gets the producer's parent traceId")
   void actionWithTraceparent_shouldExtractAndPutParentInObservationContext() throws Exception {
     CapturingTracer tracer = new CapturingTracer();
     CapturingObservationRegistry registry = new CapturingObservationRegistry();
@@ -92,17 +93,21 @@ class HatchetOtelE2ETest {
     bootstrap.stopListen().get(2, TimeUnit.SECONDS);
 
     assertThat(registry.capturedObservationNames)
-        .as("hatchet.step_run observation 应被启动，captured=" + registry.capturedObservationNames)
+        .as(
+            "hatchet.step_run observation should be started, captured="
+                + registry.capturedObservationNames)
         .contains("hatchet.step_run");
 
     assertThat(registry.lastCapturedParentTraceId)
-        .as("observation context 里的 hatchet.parent traceId 应等于 producer 注入的 traceId")
+        .as(
+            "the hatchet.parent traceId in the observation context should equal the traceId injected by the producer")
         .isEqualTo(PRODUCER_TRACE_ID);
   }
 
   @Test
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
-  @DisplayName("收到 action 无 traceparent → dispatch 仍完成，extract 走 no-parent")
+  @DisplayName(
+      "received action without traceparent -> dispatch still completes, extract goes no-parent")
   void actionWithoutTraceparent_shouldDispatchWithoutError() throws Exception {
     CapturingTracer tracer = new CapturingTracer();
     CapturingObservationRegistry registry = new CapturingObservationRegistry();
@@ -124,13 +129,13 @@ class HatchetOtelE2ETest {
     bootstrap.stopListen().get(2, TimeUnit.SECONDS);
     assertThat(fakeServer.failedHandlerMessages).isEmpty();
     assertThat(registry.lastCapturedParentTraceId)
-        .as("无 traceparent 时 observation 不应拿到 parent，handler no-op")
+        .as("without traceparent the observation should not get a parent, handler no-op")
         .isNull();
   }
 
   @Test
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
-  @DisplayName("action.additionalMetadata 是 malformed JSON → warn + dispatch 正常完成")
+  @DisplayName("action.additionalMetadata is malformed JSON -> warn + dispatch completes normally")
   void actionWithMalformedJson_shouldLogWarnAndContinue() throws Exception {
     CapturingTracer tracer = new CapturingTracer();
     CapturingObservationRegistry registry = new CapturingObservationRegistry();
@@ -153,13 +158,14 @@ class HatchetOtelE2ETest {
     bootstrap.stopListen().get(2, TimeUnit.SECONDS);
     assertThat(fakeServer.failedHandlerMessages).isEmpty();
     assertThat(registry.lastCapturedParentTraceId)
-        .as("malformed JSON 不应塞 parent context（bootstrap 走 fallback）")
+        .as("malformed JSON should not set a parent context (bootstrap falls back)")
         .isNull();
   }
 
   @Test
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
-  @DisplayName("ObservationRegistry 缺失 → bootstrap 不开 observation，dispatch 正常完成")
+  @DisplayName(
+      "ObservationRegistry missing -> bootstrap does not start observation, dispatch completes normally")
   void noObservationRegistry_shouldDispatchWithoutObservation() throws Exception {
     CapturingTracer tracer = new CapturingTracer();
     TraceContextPropagator propagator =
@@ -183,7 +189,8 @@ class HatchetOtelE2ETest {
 
   @Test
   @Timeout(value = 10, unit = TimeUnit.SECONDS)
-  @DisplayName("Task 5: handleAction 后 span 装载 workerId/workflowRunId/actionId 4 个核心属性")
+  @DisplayName(
+      "Task 5: after handleAction the span is populated with workerId/workflowRunId/actionId, 4 core attributes")
   void handleAction_shouldPopulateHatchetAttributesOnSpan() throws Exception {
 
     TagCapturingTracer tagTracer = new TagCapturingTracer();
@@ -210,7 +217,7 @@ class HatchetOtelE2ETest {
     bootstrap.stopListen().get(2, TimeUnit.SECONDS);
 
     assertThat(tagTracer.tags)
-        .as("hatchet.* 属性应被装载到 span; actual=" + tagTracer.tags)
+        .as("hatchet.* attributes should be attached to the span; actual=" + tagTracer.tags)
         .containsEntry(HatchetOtelAttributes.WORKER_ID, "worker-otel")
         .containsEntry(HatchetOtelAttributes.WORKFLOW_RUN_ID, "run-attr")
         .containsEntry(HatchetOtelAttributes.ACTION_ID, ACTION_ID)
@@ -220,7 +227,8 @@ class HatchetOtelE2ETest {
         .containsEntry(HatchetOtelAttributes.TASK_RUN_EXTERNAL_ID, "task-attr");
 
     assertThat(tagTracer.tags)
-        .as("STEP_RUN_ID 在 proto 缺失，bootstrap 不装载；handler 不会写到 span")
+        .as(
+            "STEP_RUN_ID is missing in proto, bootstrap does not attach it; handler will not write it to the span")
         .doesNotContainKey(HatchetOtelAttributes.STEP_RUN_ID);
   }
 
@@ -249,7 +257,7 @@ class HatchetOtelE2ETest {
     @Override
     public Span.Builder spanBuilder() {
       throw new UnsupportedOperationException(
-          "e2e 测试用 noOp handler，registry 未注入 OTel SDK；应走 no-op 不调 spanBuilder");
+          "e2e test uses noOp handler, registry has no OTel SDK injected; should go no-op and not call spanBuilder");
     }
 
     @Override

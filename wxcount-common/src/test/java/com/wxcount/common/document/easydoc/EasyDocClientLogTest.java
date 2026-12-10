@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("EasyDocClient 调用日志")
+@DisplayName("EasyDocClient call logging")
 class EasyDocClientLogTest {
 
   private EasyDocClientSubmitTest.FakeHttpClient httpClient;
@@ -43,7 +43,7 @@ class EasyDocClientLogTest {
   }
 
   @Test
-  @DisplayName("submit 成功：info 日志含入参 file/bytes/mode + 出参 taskId + 耗时 ms")
+  @DisplayName("submit success: info log has inputs file/bytes/mode + output taskId + took ms")
   void submit_success_logsInfo() {
     httpClient.setResponse(200, "{\"success\":true,\"data\":{\"task_id\":\"task-xyz\"}}");
     byte[] pdf = "%PDF-1.4 fake".getBytes(StandardCharsets.UTF_8);
@@ -52,16 +52,16 @@ class EasyDocClientLogTest {
 
     ILoggingEvent info = findByLevel(Level.INFO);
     String msg = info.getFormattedMessage();
-    assertTrue(msg.contains("[easydoc] submit"), "应带 [easydoc] submit 前缀: " + msg);
-    assertTrue(msg.contains("file=env_cookbook.pdf"), "入参 fileName: " + msg);
-    assertTrue(msg.contains("bytes=" + pdf.length), "入参字节数: " + msg);
-    assertTrue(msg.contains("mode=pro"), "入参 mode: " + msg);
-    assertTrue(msg.contains("taskId=task-xyz"), "出参 taskId: " + msg);
-    assertTrue(msg.contains("took="), "耗时: " + msg);
+    assertTrue(msg.contains("[easydoc] submit"), "should have [easydoc] submit prefix: " + msg);
+    assertTrue(msg.contains("file=env_cookbook.pdf"), "input fileName: " + msg);
+    assertTrue(msg.contains("bytes=" + pdf.length), "input byte count: " + msg);
+    assertTrue(msg.contains("mode=pro"), "input mode: " + msg);
+    assertTrue(msg.contains("taskId=task-xyz"), "output taskId: " + msg);
+    assertTrue(msg.contains("took="), "took: " + msg);
   }
 
   @Test
-  @DisplayName("submit 401：warn 日志含 permanent=true 与原因（HTTP 状态）")
+  @DisplayName("submit 401: warn log has permanent=true and reason (HTTP status)")
   void submit_401_logsWarn() {
     httpClient.setResponse(401, "{\"success\":false,\"error\":\"unauthorized\"}");
     byte[] pdf = "x".getBytes(StandardCharsets.UTF_8);
@@ -70,13 +70,15 @@ class EasyDocClientLogTest {
 
     ILoggingEvent warn = findByLevel(Level.WARN);
     String msg = warn.getFormattedMessage();
-    assertTrue(msg.contains("[easydoc] submit"), "应带 [easydoc] submit 前缀: " + msg);
-    assertTrue(msg.contains("permanent=true"), "warn 应含分类 permanent=true: " + msg);
-    assertTrue(msg.contains("401"), "warn 应含 HTTP 状态码 401: " + msg);
+    assertTrue(msg.contains("[easydoc] submit"), "should have [easydoc] submit prefix: " + msg);
+    assertTrue(
+        msg.contains("permanent=true"),
+        "warn should contain classification permanent=true: " + msg);
+    assertTrue(msg.contains("401"), "warn should contain HTTP status 401: " + msg);
   }
 
   @Test
-  @DisplayName("poll 成功：info 日志含入参 taskId + 出参 status + 耗时 ms")
+  @DisplayName("poll success: info log has input taskId + output status + took ms")
   void poll_success_logsInfo() {
     httpClient.setResponse(
         200, "{\"success\":true,\"data\":{\"task_id\":\"t1\",\"status\":\"PROCESSING\"}}");
@@ -85,16 +87,17 @@ class EasyDocClientLogTest {
 
     ILoggingEvent info = findByLevel(Level.INFO);
     String msg = info.getFormattedMessage();
-    assertTrue(msg.contains("[easydoc] poll"), "应带 [easydoc] poll 前缀: " + msg);
-    assertTrue(msg.contains("taskId=t1"), "入参 taskId: " + msg);
-    assertTrue(msg.contains("status=PROCESSING"), "出参 status: " + msg);
-    assertTrue(msg.contains("took="), "耗时: " + msg);
+    assertTrue(msg.contains("[easydoc] poll"), "should have [easydoc] poll prefix: " + msg);
+    assertTrue(msg.contains("taskId=t1"), "input taskId: " + msg);
+    assertTrue(msg.contains("status=PROCESSING"), "output status: " + msg);
+    assertTrue(msg.contains("took="), "took: " + msg);
   }
 
   private ILoggingEvent findByLevel(Level level) {
     return appender.list.stream()
         .filter(e -> e.getLevel() == level)
         .findFirst()
-        .orElseThrow(() -> new AssertionError("未捕获到 " + level + " 日志，已捕获: " + appender.list));
+        .orElseThrow(
+            () -> new AssertionError("no " + level + " log captured, captured: " + appender.list));
   }
 }

@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("ErrorCode 接口契约")
+@DisplayName("ErrorCode interface contract")
 class ErrorCodeTest {
 
   private static ErrorCode iam1001() {
@@ -183,49 +183,49 @@ class ErrorCodeTest {
   }
 
   @Test
-  @DisplayName("合法错误码 IAM-1001 isValid 返回 true")
+  @DisplayName("valid error code IAM-1001 isValid returns true")
   void isValid_legalIam1001_returnsTrue() {
     assertTrue(iam1001().isValid());
   }
 
   @Test
-  @DisplayName("合法错误码 KB-2001 isValid 返回 true")
+  @DisplayName("valid error code KB-2001 isValid returns true")
   void isValid_legalKb2001_returnsTrue() {
     assertTrue(kb2001().isValid());
   }
 
   @Test
-  @DisplayName("非法错误码（小写前缀）isValid 返回 false")
+  @DisplayName("invalid error code (lowercase prefix) isValid returns false")
   void isValid_lowercasePrefix_returnsFalse() {
     assertFalse(lowercasePrefix().isValid());
   }
 
   @Test
-  @DisplayName("非法错误码（3 位数字）isValid 返回 false")
+  @DisplayName("invalid error code (3 digits) isValid returns false")
   void isValid_threeDigits_returnsFalse() {
     assertFalse(threeDigits().isValid());
   }
 
   @Test
-  @DisplayName("非法错误码（5 位数字）isValid 返回 false")
+  @DisplayName("invalid error code (5 digits) isValid returns false")
   void isValid_fiveDigits_returnsFalse() {
     assertFalse(fiveDigits().isValid());
   }
 
   @Test
-  @DisplayName("非法错误码（无横线）isValid 返回 false")
+  @DisplayName("invalid error code (no hyphen) isValid returns false")
   void isValid_noHyphen_returnsFalse() {
     assertFalse(noHyphen().isValid());
   }
 
   @Test
-  @DisplayName("fullCode 返回 code 自身")
+  @DisplayName("fullCode returns the code itself")
   void fullCode_returnsCode() {
     assertEquals("IAM-1001", iam1001().fullCode());
   }
 
   @Test
-  @DisplayName("6 个核心方法均可访问")
+  @DisplayName("all 6 core methods are accessible")
   void sixCoreMethods_accessible() {
     ErrorCode ec = iam1001();
     assertEquals("IAM-1001", ec.code());

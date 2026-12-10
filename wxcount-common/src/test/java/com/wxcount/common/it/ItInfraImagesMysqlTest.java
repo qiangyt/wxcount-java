@@ -10,7 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ItInfraImagesMysqlTest {
 
   @Test
-  @DisplayName("env MYSQL_IMAGE 未设 → fail-fast 抛 IllegalStateException（含变量名与注入指引）")
+  @DisplayName(
+      "env MYSQL_IMAGE not set -> fail-fast throws IllegalStateException (includes the variable name and injection guidance)")
   void mysql_envMissing_failFast() {
     IllegalStateException ex =
         assertThrows(IllegalStateException.class, () -> ItInfraImages.mysql());

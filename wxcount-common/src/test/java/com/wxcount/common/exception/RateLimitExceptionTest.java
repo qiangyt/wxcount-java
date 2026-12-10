@@ -51,7 +51,7 @@ class RateLimitExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new RateLimitException(code);
     new RateLimitException(code, "msg");
@@ -61,7 +61,7 @@ class RateLimitExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     RateLimitException ex = new RateLimitException(code);
     assertEquals(429, ex.getHttpStatus());

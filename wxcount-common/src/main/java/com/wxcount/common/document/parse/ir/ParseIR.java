@@ -36,7 +36,7 @@ public record ParseIR(
 
         orphans.add(current);
         log.warn(
-            "[parse-ir] toTree 发现孤儿 node id={}, parentId={} 不存在，挂到根列表末尾",
+            "[parse-ir] toTree found orphan node id={}, parentId={} does not exist, appended to root list",
             node.id(),
             node.parentId());
       } else {

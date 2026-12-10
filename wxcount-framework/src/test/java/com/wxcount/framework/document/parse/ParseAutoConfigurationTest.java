@@ -18,7 +18,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("ParseAutoConfiguration（§4 parser bean 装配）")
+@DisplayName("ParseAutoConfiguration (§4 parser bean assembly)")
 class ParseAutoConfigurationTest {
 
   private final ApplicationContextRunner runner =
@@ -26,7 +26,8 @@ class ParseAutoConfigurationTest {
           .withConfiguration(AutoConfigurations.of(ParseAutoConfiguration.class));
 
   @Test
-  @DisplayName("默认装配：全部 §4 parser bean 存在 + textChunker 已删（§8）+ PdfTextExtractor 已删（§7）")
+  @DisplayName(
+      "default assembly: all §4 parser beans present + textChunker removed (§8) + PdfTextExtractor removed (§7)")
   void shouldRegisterAllParserBeans() {
     runner.run(
         ctx -> {
@@ -50,7 +51,7 @@ class ParseAutoConfigurationTest {
 
   @Test
   @DisplayName(
-      "两 HtmlParser bean 名区分（htmlFlatParser/htmlHierarchicalParser），mode 一 FLAT 一 HIERARCHICAL")
+      "two HtmlParser beans with distinct names (htmlFlatParser/htmlHierarchicalParser), one FLAT and one HIERARCHICAL mode")
   void shouldRegisterTwoHtmlParserBeansWithDistinctModes() {
     runner.run(
         ctx -> {
@@ -65,7 +66,7 @@ class ParseAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("EasyDocProperties 默认值：baseUrl=云端、mode=pro、timeout=300")
+  @DisplayName("EasyDocProperties defaults: baseUrl=cloud, mode=pro, timeout=300")
   void shouldBindEasyDocPropertiesDefaults() {
     runner.run(
         ctx -> {
@@ -77,7 +78,7 @@ class ParseAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("agent.cloud.easydoc.* 属性绑定生效（relaxed binding）")
+  @DisplayName("agent.cloud.easydoc.* property binding works (relaxed binding)")
   void shouldBindEasyDocPropertiesFromConfig() {
     runner
         .withPropertyValues(
@@ -97,7 +98,7 @@ class ParseAutoConfigurationTest {
 
   @Test
   @DisplayName(
-      "ParserFactory 路由端到端：pdf FLAT→PdfBoxParser、pdf HIERARCHICAL→EasyDocParser、html 两 mode 区分")
+      "ParserFactory routing end-to-end: pdf FLAT→PdfBoxParser, pdf HIERARCHICAL→EasyDocParser, html distinguished by two modes")
   void shouldWireParserFactoryRouting() {
     runner.run(
         ctx -> {
@@ -114,7 +115,8 @@ class ParseAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("下游覆盖：自定义 Parser bean 时 @ConditionalOnMissingBean 生效")
+  @DisplayName(
+      "downstream override: @ConditionalOnMissingBean applies when a custom Parser bean is defined")
   void shouldAllowDownstreamOverride() {
     runner
         .withBean(
@@ -134,7 +136,7 @@ class ParseAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("Parser bean 列表注入：ParserFactoryImpl 收到全部 6 个 Parser")
+  @DisplayName("Parser bean list injection: ParserFactoryImpl receives all 6 Parsers")
   void shouldInjectAllParsersIntoFactory() {
     runner.run(
         ctx -> {

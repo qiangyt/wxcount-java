@@ -16,7 +16,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("Handler 异常隔离测试")
+@DisplayName("Handler exception isolation tests")
 class HandlerExceptionIsolationTest {
 
   private ExecutorService currentExecutor;
@@ -94,11 +94,11 @@ class HandlerExceptionIsolationTest {
   }
 
   @Nested
-  @DisplayName("SYNC handler 异常隔离")
+  @DisplayName("SYNC handler exception isolation")
   class SyncHandlerExceptionIsolationTests {
 
     @Test
-    @DisplayName("单个 SYNC handler 异常不应影响其他 handler")
+    @DisplayName("A single SYNC handler exception should not affect other handlers")
     void shouldNotAffectOtherSyncHandlersWhenOneFails() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -130,12 +130,12 @@ class HandlerExceptionIsolationTest {
 
       dispatchEngine.dispatch(event, def);
 
-      assertTrue(successSubscriber.wasCalled(), "成功 SYNC handler 应被调用");
-      assertTrue(failingSubscriber.wasCalled(), "失败 SYNC handler 也应被调用");
+      assertTrue(successSubscriber.wasCalled(), "The successful SYNC handler should be invoked");
+      assertTrue(failingSubscriber.wasCalled(), "The failing SYNC handler should also be invoked");
     }
 
     @Test
-    @DisplayName("SYNC handler 异常不应传播给发布方")
+    @DisplayName("SYNC handler exceptions should not propagate to the publisher")
     void shouldNotPropagateSyncExceptionToPublisher() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -165,11 +165,11 @@ class HandlerExceptionIsolationTest {
   }
 
   @Nested
-  @DisplayName("ASYNC handler 异常隔离")
+  @DisplayName("ASYNC handler exception isolation")
   class AsyncHandlerExceptionIsolationTests {
 
     @Test
-    @DisplayName("单个 ASYNC handler 异常不应影响其他 handler")
+    @DisplayName("A single ASYNC handler exception should not affect other handlers")
     void shouldNotAffectOtherAsyncHandlersWhenOneFails() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -208,14 +208,15 @@ class HandlerExceptionIsolationTest {
       dispatchEngine.dispatch(event, def);
 
       assertTrue(
-          awaitAsyncExecution(List.of(successSubscriber, failingSubscriber), 5), "异步任务应在超时前完成");
+          awaitAsyncExecution(List.of(successSubscriber, failingSubscriber), 5),
+          "Async tasks should complete before the timeout");
 
-      assertTrue(successSubscriber.wasCalled(), "成功 ASYNC handler 应被调用");
-      assertTrue(failingSubscriber.wasCalled(), "失败 ASYNC handler 也应被调用");
+      assertTrue(successSubscriber.wasCalled(), "The successful ASYNC handler should be invoked");
+      assertTrue(failingSubscriber.wasCalled(), "The failing ASYNC handler should also be invoked");
     }
 
     @Test
-    @DisplayName("ASYNC handler 异常不应传播给发布方")
+    @DisplayName("ASYNC handler exceptions should not propagate to the publisher")
     void shouldNotPropagateAsyncExceptionToPublisher() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -251,7 +252,7 @@ class HandlerExceptionIsolationTest {
     }
 
     @Test
-    @DisplayName("ASYNC handler 异常应记录 error outcome metric")
+    @DisplayName("ASYNC handler exceptions should record an error outcome metric")
     void shouldRecordErrorMetricOnAsyncHandlerException() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -286,17 +287,17 @@ class HandlerExceptionIsolationTest {
       assertTrue(awaitAsyncExecution(List.of(failingSubscriber), 5));
 
       var counter = meterRegistry.find("eventhub.handler.invoke.count").counter();
-      assertNotNull(counter, "应存在 eventhub.handler.invoke.count 指标");
-      assertEquals(1.0, counter.count(), "error outcome 计数应为 1");
+      assertNotNull(counter, "The eventhub.handler.invoke.count metric should exist");
+      assertEquals(1.0, counter.count(), "The error outcome count should be 1");
     }
   }
 
   @Nested
-  @DisplayName("Mixed handler 异常隔离")
+  @DisplayName("Mixed handler exception isolation")
   class MixedHandlerExceptionIsolationTests {
 
     @Test
-    @DisplayName("SYNC handler 异常不应影响 ASYNC handler")
+    @DisplayName("SYNC handler exceptions should not affect ASYNC handlers")
     void shouldNotAffectAsyncHandlerWhenSyncFails() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -335,12 +336,13 @@ class HandlerExceptionIsolationTest {
 
       assertTrue(awaitAsyncExecution(List.of(failingSyncSubscriber, successAsyncSubscriber), 5));
 
-      assertTrue(failingSyncSubscriber.wasCalled(), "失败 SYNC handler 应被调用");
-      assertTrue(successAsyncSubscriber.wasCalled(), "成功 ASYNC handler 应被调用");
+      assertTrue(failingSyncSubscriber.wasCalled(), "The failing SYNC handler should be invoked");
+      assertTrue(
+          successAsyncSubscriber.wasCalled(), "The successful ASYNC handler should be invoked");
     }
 
     @Test
-    @DisplayName("ASYNC handler 异常不应影响 SYNC handler")
+    @DisplayName("ASYNC handler exceptions should not affect SYNC handlers")
     void shouldNotAffectSyncHandlerWhenAsyncFails() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -379,8 +381,10 @@ class HandlerExceptionIsolationTest {
 
       assertTrue(awaitAsyncExecution(List.of(successSyncSubscriber, failingAsyncSubscriber), 5));
 
-      assertTrue(successSyncSubscriber.wasCalled(), "成功 SYNC handler 应被调用");
-      assertTrue(failingAsyncSubscriber.wasCalled(), "失败 ASYNC handler 也应被调用");
+      assertTrue(
+          successSyncSubscriber.wasCalled(), "The successful SYNC handler should be invoked");
+      assertTrue(
+          failingAsyncSubscriber.wasCalled(), "The failing ASYNC handler should also be invoked");
     }
   }
 

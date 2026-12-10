@@ -27,88 +27,88 @@ class HatchetClientFeatureClientTest {
   }
 
   @Nested
-  @DisplayName("懒加载：首次访问返回非 null")
+  @DisplayName("lazy loading: first access returns non-null")
   class LazyLoadingTest {
 
     @Test
-    @DisplayName("crons() 首次调用返回非 null CronsClient")
+    @DisplayName("crons() first call returns non-null CronsClient")
     void crons_firstCall_returnsNonNull() {
       CronsClient result = hatchetClient.crons();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("schedules() 首次调用返回非 null SchedulesClient")
+    @DisplayName("schedules() first call returns non-null SchedulesClient")
     void schedules_firstCall_returnsNonNull() {
       SchedulesClient result = hatchetClient.schedules();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("rateLimits() 首次调用返回非 null RateLimitsClient")
+    @DisplayName("rateLimits() first call returns non-null RateLimitsClient")
     void rateLimits_firstCall_returnsNonNull() {
       RateLimitsClient result = hatchetClient.rateLimits();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("runs() 首次调用返回非 null RunsClient")
+    @DisplayName("runs() first call returns non-null RunsClient")
     void runs_firstCall_returnsNonNull() {
       RunsClient result = hatchetClient.runs();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("workers() 首次调用返回非 null WorkersClient")
+    @DisplayName("workers() first call returns non-null WorkersClient")
     void workers_firstCall_returnsNonNull() {
       WorkersClient result = hatchetClient.workers();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("workflows() 首次调用返回非 null WorkflowsClient")
+    @DisplayName("workflows() first call returns non-null WorkflowsClient")
     void workflows_firstCall_returnsNonNull() {
       WorkflowsClient result = hatchetClient.workflows();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("filters() 首次调用返回非 null FiltersClient")
+    @DisplayName("filters() first call returns non-null FiltersClient")
     void filters_firstCall_returnsNonNull() {
       FiltersClient result = hatchetClient.filters();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("logs() 首次调用返回非 null LogsClient")
+    @DisplayName("logs() first call returns non-null LogsClient")
     void logs_firstCall_returnsNonNull() {
       LogsClient result = hatchetClient.logs();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("webhooks() 首次调用返回非 null WebhooksClient")
+    @DisplayName("webhooks() first call returns non-null WebhooksClient")
     void webhooks_firstCall_returnsNonNull() {
       WebhooksClient result = hatchetClient.webhooks();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("metrics() 首次调用返回非 null MetricsClient")
+    @DisplayName("metrics() first call returns non-null MetricsClient")
     void metrics_firstCall_returnsNonNull() {
       MetricsClient result = hatchetClient.metrics();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("cel() 首次调用返回非 null CelClient")
+    @DisplayName("cel() first call returns non-null CelClient")
     void cel_firstCall_returnsNonNull() {
       CelClient result = hatchetClient.cel();
       assertThat(result).isNotNull();
     }
 
     @Test
-    @DisplayName("tenant() 首次调用返回非 null TenantClient")
+    @DisplayName("tenant() first call returns non-null TenantClient")
     void tenant_firstCall_returnsNonNull() {
       TenantClient result = hatchetClient.tenant();
       assertThat(result).isNotNull();
@@ -116,11 +116,11 @@ class HatchetClientFeatureClientTest {
   }
 
   @Nested
-  @DisplayName("单例缓存：多次调用返回同一实例")
+  @DisplayName("singleton cache: multiple calls return the same instance")
   class SingletonCacheTest {
 
     @Test
-    @DisplayName("crons() 多次调用返回同一实例")
+    @DisplayName("crons() multiple calls return the same instance")
     void crons_multipleCalls_returnsSameInstance() {
       CronsClient first = hatchetClient.crons();
       CronsClient second = hatchetClient.crons();
@@ -128,7 +128,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("schedules() 多次调用返回同一实例")
+    @DisplayName("schedules() multiple calls return the same instance")
     void schedules_multipleCalls_returnsSameInstance() {
       SchedulesClient first = hatchetClient.schedules();
       SchedulesClient second = hatchetClient.schedules();
@@ -136,7 +136,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("rateLimits() 多次调用返回同一实例")
+    @DisplayName("rateLimits() multiple calls return the same instance")
     void rateLimits_multipleCalls_returnsSameInstance() {
       RateLimitsClient first = hatchetClient.rateLimits();
       RateLimitsClient second = hatchetClient.rateLimits();
@@ -144,7 +144,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("runs() 多次调用返回同一实例")
+    @DisplayName("runs() multiple calls return the same instance")
     void runs_multipleCalls_returnsSameInstance() {
       RunsClient first = hatchetClient.runs();
       RunsClient second = hatchetClient.runs();
@@ -152,7 +152,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("workers() 多次调用返回同一实例")
+    @DisplayName("workers() multiple calls return the same instance")
     void workers_multipleCalls_returnsSameInstance() {
       WorkersClient first = hatchetClient.workers();
       WorkersClient second = hatchetClient.workers();
@@ -160,7 +160,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("workflows() 多次调用返回同一实例")
+    @DisplayName("workflows() multiple calls return the same instance")
     void workflows_multipleCalls_returnsSameInstance() {
       WorkflowsClient first = hatchetClient.workflows();
       WorkflowsClient second = hatchetClient.workflows();
@@ -168,7 +168,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("filters() 多次调用返回同一实例")
+    @DisplayName("filters() multiple calls return the same instance")
     void filters_multipleCalls_returnsSameInstance() {
       FiltersClient first = hatchetClient.filters();
       FiltersClient second = hatchetClient.filters();
@@ -176,7 +176,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("logs() 多次调用返回同一实例")
+    @DisplayName("logs() multiple calls return the same instance")
     void logs_multipleCalls_returnsSameInstance() {
       LogsClient first = hatchetClient.logs();
       LogsClient second = hatchetClient.logs();
@@ -184,7 +184,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("webhooks() 多次调用返回同一实例")
+    @DisplayName("webhooks() multiple calls return the same instance")
     void webhooks_multipleCalls_returnsSameInstance() {
       WebhooksClient first = hatchetClient.webhooks();
       WebhooksClient second = hatchetClient.webhooks();
@@ -192,7 +192,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("metrics() 多次调用返回同一实例")
+    @DisplayName("metrics() multiple calls return the same instance")
     void metrics_multipleCalls_returnsSameInstance() {
       MetricsClient first = hatchetClient.metrics();
       MetricsClient second = hatchetClient.metrics();
@@ -200,7 +200,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("cel() 多次调用返回同一实例")
+    @DisplayName("cel() multiple calls return the same instance")
     void cel_multipleCalls_returnsSameInstance() {
       CelClient first = hatchetClient.cel();
       CelClient second = hatchetClient.cel();
@@ -208,7 +208,7 @@ class HatchetClientFeatureClientTest {
     }
 
     @Test
-    @DisplayName("tenant() 多次调用返回同一实例")
+    @DisplayName("tenant() multiple calls return the same instance")
     void tenant_multipleCalls_returnsSameInstance() {
       TenantClient first = hatchetClient.tenant();
       TenantClient second = hatchetClient.tenant();

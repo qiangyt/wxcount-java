@@ -155,8 +155,8 @@ public class HatchetClientResolver {
 
       throw new InternalErrorException(
           SystemErrorCode.CONFIGURATION_ERROR,
-          "per-tenant hatchet 路由需要 TenantAccessor bean（platform 侧 JpaTenantAccessor，"
-              + "依赖 wxcount.tenant.routing.enabled=true）——当前 context 未装配，无法路由 tenant="
+          "per-tenant hatchet routing requires a TenantAccessor bean (platform-side JpaTenantAccessor,"
+              + " which depends on wxcount.tenant.routing.enabled=true) — not assembled in the current context, cannot route tenant="
               + tenantCode);
     }
     TenantAccessor.TenantInfo tenant =

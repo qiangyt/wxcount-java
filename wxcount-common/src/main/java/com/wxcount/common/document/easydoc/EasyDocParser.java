@@ -57,7 +57,7 @@ public class EasyDocParser implements Parser, EasyDocConstants {
 
     ParseIR processed = postProcess(fileName, nodes, markdown);
     log.info(
-        "[easydoc] parse 完成 format={}, nodes={}, markdownChars={}",
+        "[easydoc] parse completed format={}, nodes={}, markdownChars={}",
         format,
         processed.nodes().size(),
         processed.markdown() == null ? 0 : processed.markdown().length());
@@ -74,12 +74,13 @@ public class EasyDocParser implements Parser, EasyDocConstants {
       }
       if ("FAILED".equals(status)) {
 
-        throw new EasyDocPermanentException("EasyDoc 服务端解析失败（status=FAILED），taskId=" + taskId);
+        throw new EasyDocPermanentException(
+            "EasyDoc server-side parse failed (status=FAILED), taskId=" + taskId);
       }
 
       if (System.nanoTime() >= deadlineNanos) {
         throw new EasyDocException(
-            "EasyDoc 轮询超时（>" + props.getTimeoutSeconds() + "s），taskId=" + taskId);
+            "EasyDoc poll timed out (>" + props.getTimeoutSeconds() + "s), taskId=" + taskId);
       }
       sleepQuietly();
     }
@@ -93,7 +94,7 @@ public class EasyDocParser implements Parser, EasyDocConstants {
       Thread.sleep(pollIntervalMillis);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
-      throw new EasyDocException("EasyDoc 轮询被中断", e);
+      throw new EasyDocException("EasyDoc polling interrupted", e);
     }
   }
 

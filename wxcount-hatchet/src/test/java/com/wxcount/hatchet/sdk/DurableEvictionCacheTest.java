@@ -33,7 +33,7 @@ class DurableEvictionCacheTest {
   }
 
   @Nested
-  @DisplayName("引用计数：markWaiting/markActive 维护 waitCount + waitingSince")
+  @DisplayName("reference counting: markWaiting/markActive maintain waitCount + waitingSince")
   class RefCountGroup {
 
     @Test
@@ -53,7 +53,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("嵌套 markWaiting → waitCount=2, waitingSince 保留首次值不变")
+    @DisplayName("nested markWaiting -> waitCount=2, waitingSince keeps the first value unchanged")
     void markWaiting_nested_incrementsCountKeepsSince() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyA", "stepRunA", 1, clock.instant(), DEFAULT_POLICY);
@@ -70,7 +70,8 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("markActive 减到 0 → isWaiting=false, waitingSince/waitKind/waitResourceId 清空")
+    @DisplayName(
+        "markActive down to 0 -> isWaiting=false, waitingSince/waitKind/waitResourceId cleared")
     void markActive_toZero_clearsWaitingState() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyA", "stepRunA", 1, clock.instant(), DEFAULT_POLICY);
@@ -89,7 +90,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("markActive 过度调用 → waitCount clamp 0 不变负")
+    @DisplayName("excessive markActive -> waitCount clamps to 0, never goes negative")
     void markActive_overZero_clampsToZero() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyA", "stepRunA", 1, clock.instant(), DEFAULT_POLICY);
@@ -102,7 +103,8 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("markWaiting/markActive 未注册 key → silently no-op（Go cache.go 行为）")
+    @DisplayName(
+        "markWaiting/markActive with unregistered key -> silently no-op (Go cache.go behavior)")
     void markWaitingOrActive_unknownKey_silentlyReturns() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
 
@@ -114,7 +116,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("unregisterRun → get/findKeyByDurableTaskExternalId 均返回空")
+    @DisplayName("unregisterRun -> get/findKeyByDurableTaskExternalId both return empty")
     void unregisterRun_removesEntry() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyA", "durableTaskA", 1, clock.instant(), DEFAULT_POLICY);
@@ -127,7 +129,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("getAllWaiting 仅返回 isWaiting() 记录，排除 active")
+    @DisplayName("getAllWaiting returns only isWaiting() records, excluding active")
     void getAllWaiting_returnsOnlyWaitingEntries() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyActive", "stepRunActive", 1, clock.instant(), DEFAULT_POLICY);
@@ -141,11 +143,12 @@ class DurableEvictionCacheTest {
   }
 
   @Nested
-  @DisplayName("候选选择：selectEvictionCandidate（TTL→容量→priority+age）")
+  @DisplayName("candidate selection: selectEvictionCandidate (TTL -> capacity -> priority+age)")
   class CandidateSelectionGroup {
 
     @Test
-    @DisplayName("spec: active 不被驱逐，容量压力下选 waiting 的 B 不选 active 的 A")
+    @DisplayName(
+        "spec: active is never evicted; under capacity pressure pick waiting B over active A")
     void activeRun_neverEvicted_capacityPressurePicksWaiting() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
 
@@ -168,7 +171,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("spec: TTL 到期优先驱逐，即便无容量压力也选出")
+    @DisplayName("spec: TTL expiry is evicted first, picked even without capacity pressure")
     void ttlExpired_pickedEvenWithoutCapacityPressure() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyB", "stepRunB", 1, clock.instant(), DEFAULT_POLICY);
@@ -188,7 +191,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("TTL 未到期 + 无容量压力 → 返回 empty")
+    @DisplayName("TTL not expired + no capacity pressure -> returns empty")
     void noTtlExpired_noCapacityPressure_returnsEmpty() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyB", "stepRunB", 1, clock.instant(), DEFAULT_POLICY);
@@ -205,7 +208,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("容量压力：选 priority 最低的 waiting run")
+    @DisplayName("capacity pressure: pick the waiting run with the lowest priority")
     void capacityPressure_picksLowestPriorityCandidate() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
 
@@ -234,7 +237,8 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("non-evictable：容量压力不选 allowCapacityEviction=false，但 TTL 到期仍可选")
+    @DisplayName(
+        "non-evictable: capacity pressure does not pick allowCapacityEviction=false, but TTL expiry still can")
     void nonEvictable_excludedFromCapacityCandidatesButEligibleForTtl() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
 
@@ -251,7 +255,9 @@ class DurableEvictionCacheTest {
                1,
                0,
               MIN_WAIT_FOR_CAPACITY_EVICTION);
-      assertThat(capacityCandidate).describedAs("non-evictable 不应作为容量候选").isEmpty();
+      assertThat(capacityCandidate)
+          .describedAs("non-evictable should not be a capacity candidate")
+          .isEmpty();
 
       Instant afterTtl = waitStart.plus(TTL).plus(Duration.ofSeconds(1));
       Optional<DurableRunRecord> ttlCandidate =
@@ -260,14 +266,16 @@ class DurableEvictionCacheTest {
                1,
                0,
               MIN_WAIT_FOR_CAPACITY_EVICTION);
-      assertThat(ttlCandidate).describedAs("TTL 到期优先于 allowCapacityEviction").isPresent();
+      assertThat(ttlCandidate)
+          .describedAs("TTL expiry takes precedence over allowCapacityEviction")
+          .isPresent();
       assertThat(ttlCandidate.orElseThrow().key()).isEqualTo("keyNonEvictable");
 
       assertThat(ttlCandidate.orElseThrow().evictionReason()).isNotEmpty();
     }
 
     @Test
-    @DisplayName("priority tie-break：同 priority → waitingSince 老的优先")
+    @DisplayName("priority tie-break: same priority -> older waitingSince wins")
     void samePriority_olderWaitingSinceWins() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyB", "stepRunB", 1, clock.instant(), DEFAULT_POLICY);
@@ -290,7 +298,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("age tie-break：不同 priority → priority 低的优先，即使 age 更新")
+    @DisplayName("age tie-break: different priority -> lower priority wins, even with newer age")
     void differentPriority_lowerPriorityWinsOverOlderAge() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       EvictionPolicy policyLowPriority =
@@ -317,7 +325,7 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("waitingCount < maxWaiting 且无 TTL 到期 → empty（无容量压力）")
+    @DisplayName("waitingCount < maxWaiting and no TTL expiry -> empty (no capacity pressure)")
     void waitingCountBelowMax_noTtlExpired_returnsEmpty() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyB", "stepRunB", 1, clock.instant(), DEFAULT_POLICY);
@@ -334,7 +342,8 @@ class DurableEvictionCacheTest {
     }
 
     @Test
-    @DisplayName("evictionReason：选中 candidate 携带非空 reason（含 waitKind 描述，对齐 Go 不绑定内部常量）")
+    @DisplayName(
+        "evictionReason: selected candidate carries a non-empty reason (with waitKind description, aligned with Go without binding internal constants)")
     void selectedCandidate_carriesNonEmptyEvictionReason() {
       DurableEvictionCache cache = new DurableEvictionCache(clock);
       cache.registerRun("keyB", "stepRunB", 1, clock.instant(), DEFAULT_POLICY);
@@ -350,8 +359,10 @@ class DurableEvictionCacheTest {
               MIN_WAIT_FOR_CAPACITY_EVICTION);
       assertThat(ttlPicked).isPresent();
       String ttlReason = ttlPicked.orElseThrow().evictionReason();
-      assertThat(ttlReason).describedAs("TTL 分支 evictionReason 必须非空").isNotEmpty();
-      assertThat(ttlReason).describedAs("buildEvictionReason 总含 waitKind 描述").contains("sleep");
+      assertThat(ttlReason).describedAs("TTL branch evictionReason must be non-empty").isNotEmpty();
+      assertThat(ttlReason)
+          .describedAs("buildEvictionReason always contains the waitKind description")
+          .contains("sleep");
 
       DurableEvictionCache cache2 = new DurableEvictionCache(clock);
       cache2.registerRun("capRun", "stepRunCap", 1, clock.instant(), DEFAULT_POLICY);
@@ -363,8 +374,12 @@ class DurableEvictionCacheTest {
               capNow,  1,  0, MIN_WAIT_FOR_CAPACITY_EVICTION);
       assertThat(capPicked).isPresent();
       String capReason = capPicked.orElseThrow().evictionReason();
-      assertThat(capReason).describedAs("容量分支 evictionReason 必须非空").isNotEmpty();
-      assertThat(capReason).describedAs("buildEvictionReason 总含 waitKind 描述").contains("sleep");
+      assertThat(capReason)
+          .describedAs("capacity branch evictionReason must be non-empty")
+          .isNotEmpty();
+      assertThat(capReason)
+          .describedAs("buildEvictionReason always contains the waitKind description")
+          .contains("sleep");
     }
   }
 }

@@ -10,7 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("运行时深度限制测试")
+@DisplayName("Runtime chain depth limit tests")
 class ChainDepthLimitTest {
 
   @DomainEvent(key = "test.event", scope = EventScope.IN_PROCESS, cast = EventCast.MULTICAST)
@@ -24,11 +24,11 @@ class ChainDepthLimitTest {
   record TestUnicastEvent(String data) {}
 
   @Nested
-  @DisplayName("深度超限抛出异常")
+  @DisplayName("Depth exceeding the limit throws an exception")
   class DepthExceedsLimitTests {
 
     @Test
-    @DisplayName("depth > maxChainDepth 应抛出 EventHubException(EVENT_CHAIN_TOO_DEEP)")
+    @DisplayName("depth > maxChainDepth should throw EventHubException(EVENT_CHAIN_TOO_DEEP)")
     void shouldThrowEventHubExceptionWhenDepthExceedsMax() {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -58,7 +58,7 @@ class ChainDepthLimitTest {
     }
 
     @Test
-    @DisplayName("异常消息应包含深度信息")
+    @DisplayName("Exception message should include depth info")
     void exceptionMessageShouldIncludeDepthInfo() {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -84,11 +84,13 @@ class ChainDepthLimitTest {
                 dispatchEngine.dispatch(event, def, 15);
               });
 
-      assertTrue(exception.getMessage().contains("15"), "异常消息应包含实际深度值");
+      assertTrue(
+          exception.getMessage().contains("15"),
+          "Exception message should include the actual depth value");
     }
 
     @Test
-    @DisplayName("不同 maxChainDepth 配置应正确生效")
+    @DisplayName("Different maxChainDepth configurations should take effect correctly")
     void differentMaxChainDepthShouldWorkCorrectly() {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -121,11 +123,11 @@ class ChainDepthLimitTest {
   }
 
   @Nested
-  @DisplayName("默认 maxChainDepth=8")
+  @DisplayName("Default maxChainDepth=8")
   class DefaultMaxChainDepthTests {
 
     @Test
-    @DisplayName("使用四参数构造函数时 maxChainDepth 应为传入值")
+    @DisplayName("maxChainDepth should be the provided value when using the four-arg constructor")
     void fourArgConstructorShouldUseProvidedMaxChainDepth() {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -157,7 +159,7 @@ class ChainDepthLimitTest {
     }
 
     @Test
-    @DisplayName("使用五参数构造函数时 maxChainDepth 应为传入值")
+    @DisplayName("maxChainDepth should be the provided value when using the five-arg constructor")
     void fiveArgConstructorShouldUseProvidedMaxChainDepth() {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -191,7 +193,7 @@ class ChainDepthLimitTest {
     }
 
     @Test
-    @DisplayName("使用六参数构造函数时 maxChainDepth 应为传入值")
+    @DisplayName("maxChainDepth should be the provided value when using the six-arg constructor")
     void sixArgConstructorShouldUseProvidedMaxChainDepth() {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -228,11 +230,11 @@ class ChainDepthLimitTest {
   }
 
   @Nested
-  @DisplayName("正常深度不抛异常")
+  @DisplayName("Normal depth does not throw an exception")
   class NormalDepthTests {
 
     @Test
-    @DisplayName("depth=0 应正常派发")
+    @DisplayName("depth=0 should dispatch normally")
     void depthZeroShouldDispatchNormally() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -262,11 +264,11 @@ class ChainDepthLimitTest {
             dispatchEngine.dispatch(event, def, 0);
           });
 
-      assertTrue(subscriber.wasCalled(), "depth=0 时应正常派发");
+      assertTrue(subscriber.wasCalled(), "depth=0 should dispatch normally");
     }
 
     @Test
-    @DisplayName("depth=1 应正常派发")
+    @DisplayName("depth=1 should dispatch normally")
     void depthOneShouldDispatchNormally() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -300,7 +302,7 @@ class ChainDepthLimitTest {
     }
 
     @Test
-    @DisplayName("depth=maxChainDepth 应正常派发（边界值）")
+    @DisplayName("depth=maxChainDepth should dispatch normally (boundary value)")
     void depthEqualToMaxShouldDispatchNormally() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -330,11 +332,11 @@ class ChainDepthLimitTest {
             dispatchEngine.dispatch(event, def, 8);
           });
 
-      assertTrue(subscriber.wasCalled(), "depth=maxChainDepth 时应正常派发");
+      assertTrue(subscriber.wasCalled(), "depth=maxChainDepth should dispatch normally");
     }
 
     @Test
-    @DisplayName("UNICAST 事件正常深度也应正常工作")
+    @DisplayName("UNICAST events with normal depth should also work")
     void unicastEventWithNormalDepthShouldWork() throws Exception {
 
       var springPublisher = mock(ApplicationEventPublisher.class);

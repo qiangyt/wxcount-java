@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-@DisplayName("异常 → ErrorResponse 串联")
+@DisplayName("exception -> ErrorResponse chain")
 class ExceptionToErrorResponseTest {
 
   private static ErrorCode stub(String code, String messageKey, int httpStatus) {
@@ -44,7 +44,7 @@ class ExceptionToErrorResponseTest {
   }
 
   @Test
-  @DisplayName("BusinessException → ErrorResponse 完整映射")
+  @DisplayName("BusinessException -> ErrorResponse full mapping")
   void businessException_mapsToErrorResponse() {
     BusinessException ex =
         new BusinessException(
@@ -67,9 +67,9 @@ class ExceptionToErrorResponseTest {
   @Test
   @DisplayName("SystemException + overrideMessage → ErrorResponse")
   void systemException_overrideMessage() {
-    SystemException ex = new SystemException(SystemErrorCode.INTERNAL_ERROR, "系统异常");
+    SystemException ex = new SystemException(SystemErrorCode.INTERNAL_ERROR, "system failure");
     ErrorResponse resp = ErrorResponse.of(ex);
-    assertEquals("系统异常", resp.message());
+    assertEquals("system failure", resp.message());
   }
 
   @Test

@@ -8,70 +8,72 @@ import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("EventHub 接口和 DefaultEventHub 测试")
+@DisplayName("EventHub interface and DefaultEventHub tests")
 class EventHubTest {
 
   @Nested
-  @DisplayName("EventHub 接口定义")
+  @DisplayName("EventHub interface definition")
   class EventHubInterfaceTests {
 
     @Test
-    @DisplayName("EventHub 应为接口类型")
+    @DisplayName("EventHub should be an interface type")
     void shouldBeInterface() {
       assertTrue(
-          java.lang.reflect.Modifier.isInterface(EventHub.class.getModifiers()), "EventHub 应为接口");
+          java.lang.reflect.Modifier.isInterface(EventHub.class.getModifiers()),
+          "EventHub should be an interface");
     }
 
     @Test
-    @DisplayName("EventHub 应声明 publish 方法")
+    @DisplayName("EventHub should declare the publish method")
     void shouldDeclarePublishMethod() throws NoSuchMethodException {
       var method = EventHub.class.getMethod("publish", Object.class);
-      assertNotNull(method, "EventHub 应声明 publish 方法");
+      assertNotNull(method, "EventHub should declare the publish method");
     }
 
     @Test
-    @DisplayName("publish 方法返回类型应为 void")
+    @DisplayName("The publish method return type should be void")
     void publishShouldReturnVoid() throws NoSuchMethodException {
       var method = EventHub.class.getMethod("publish", Object.class);
-      assertEquals(void.class, method.getReturnType(), "publish 方法应返回 void");
+      assertEquals(void.class, method.getReturnType(), "The publish method should return void");
     }
 
     @Test
-    @DisplayName("publish 方法参数应为 Object 类型")
+    @DisplayName("The publish method parameter should be of type Object")
     void publishShouldAcceptObjectParameter() throws NoSuchMethodException {
       var method = EventHub.class.getMethod("publish", Object.class);
       Class<?>[] paramTypes = method.getParameterTypes();
-      assertEquals(1, paramTypes.length, "publish 方法应有 1 个参数");
-      assertEquals(Object.class, paramTypes[0], "参数类型应为 Object");
+      assertEquals(1, paramTypes.length, "The publish method should have 1 parameter");
+      assertEquals(Object.class, paramTypes[0], "The parameter type should be Object");
     }
   }
 
   @Nested
-  @DisplayName("DefaultEventHub 实现")
+  @DisplayName("DefaultEventHub implementation")
   class DefaultEventHubTests {
 
     @Test
-    @DisplayName("DefaultEventHub 应可实例化")
+    @DisplayName("DefaultEventHub should be instantiable")
     void shouldBeInstantiable() {
 
       var dispatchEngine = mock(DispatchEngine.class);
 
       var eventHub = new DefaultEventHub(dispatchEngine);
 
-      assertNotNull(eventHub, "DefaultEventHub 应可实例化");
+      assertNotNull(eventHub, "DefaultEventHub should be instantiable");
     }
 
     @Test
-    @DisplayName("DefaultEventHub 应实现 EventHub 接口")
+    @DisplayName("DefaultEventHub should implement the EventHub interface")
     void shouldImplementEventHubInterface() {
       var dispatchEngine = mock(DispatchEngine.class);
       var eventHub = new DefaultEventHub(dispatchEngine);
 
-      assertTrue(eventHub instanceof EventHub, "DefaultEventHub 应实现 EventHub 接口");
+      assertTrue(
+          eventHub instanceof EventHub, "DefaultEventHub should implement the EventHub interface");
     }
 
     @Test
-    @DisplayName("publish 应调用 DispatchEngine.publishWithAfterCommit（afterCommit=true）")
+    @DisplayName("publish should call DispatchEngine.publishWithAfterCommit (afterCommit=true)")
     void publishShouldCallDispatchEnginePublishWithAfterCommit() {
 
       var dispatchEngine = mock(DispatchEngine.class);
@@ -84,7 +86,7 @@ class EventHubTest {
     }
 
     @Test
-    @DisplayName("publish 应传递正确的事件对象")
+    @DisplayName("publish should pass the correct event object")
     void publishShouldPassCorrectEvent() {
 
       var dispatchEngine = mock(DispatchEngine.class);
@@ -105,14 +107,16 @@ class EventHubTest {
     }
 
     @Test
-    @DisplayName("publish 不应抛出异常（正常流程）")
+    @DisplayName("publish should not throw an exception (normal flow)")
     void publishShouldNotThrowOnNormalFlow() {
 
       var dispatchEngine = mock(DispatchEngine.class);
       var eventHub = new DefaultEventHub(dispatchEngine);
       var testEvent = new TestEvent("test-data");
 
-      assertDoesNotThrow(() -> eventHub.publish(testEvent), "publish 在正常流程下不应抛出异常");
+      assertDoesNotThrow(
+          () -> eventHub.publish(testEvent),
+          "publish should not throw an exception in the normal flow");
     }
   }
 

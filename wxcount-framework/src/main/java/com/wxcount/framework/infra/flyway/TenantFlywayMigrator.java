@@ -45,7 +45,7 @@ public class TenantFlywayMigrator {
       ensureSchemaExists(dbSchema);
     } catch (SQLException e) {
       throw new TenantMigrationException(
-          "CREATE SCHEMA 失败：tenantCode=" + tenantCode + ", dbSchema=" + dbSchema, e);
+          "CREATE SCHEMA failed: tenantCode=" + tenantCode + ", dbSchema=" + dbSchema, e);
     }
 
     try {
@@ -59,7 +59,7 @@ public class TenantFlywayMigrator {
       return flyway.migrate();
     } catch (FlywayException e) {
       throw new TenantMigrationException(
-          "Flyway 迁移失败：tenantCode=" + tenantCode + ", dbSchema=" + dbSchema, e);
+          "Flyway migration failed: tenantCode=" + tenantCode + ", dbSchema=" + dbSchema, e);
     }
   }
 
@@ -84,7 +84,7 @@ public class TenantFlywayMigrator {
         stmt.executeUpdate();
       }
     } catch (SQLException e) {
-      throw new TenantMigrationException("DROP SCHEMA 失败：dbSchema=" + dbSchema, e);
+      throw new TenantMigrationException("DROP SCHEMA failed: dbSchema=" + dbSchema, e);
     }
   }
 

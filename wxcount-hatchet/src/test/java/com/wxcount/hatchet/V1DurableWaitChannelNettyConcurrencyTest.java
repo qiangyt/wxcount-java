@@ -50,7 +50,7 @@ class V1DurableWaitChannelNettyConcurrencyTest {
       V1DurableWaitChannel waitChannel = new V1DurableWaitChannel(stub, "worker-netty-conc-r" + r);
       waitChannel.start();
       assertThat(fakeServer.awaitRegisterWorker(HANDSHAKE_TIMEOUT_SECONDS))
-          .as("round=%d register_worker 握手应成功", r)
+          .as("round=%d register_worker handshake should succeed", r)
           .isTrue();
 
       try {
@@ -60,27 +60,31 @@ class V1DurableWaitChannelNettyConcurrencyTest {
         try {
           waitChannel.stop();
         } catch (Exception e) {
-          System.err.println("[round=" + r + "] waitChannel.stop() 异常: " + e);
+          System.err.println("[round=" + r + "] waitChannel.stop() error: " + e);
         }
         channel.shutdown();
         if (!channel.awaitTermination(5, TimeUnit.SECONDS)) {
-          System.err.println("[round=" + r + "] channel 未在 5s 内终止");
+          System.err.println("[round=" + r + "] channel did not terminate within 5s");
         }
         server.shutdown();
         if (!server.awaitTermination(5, TimeUnit.SECONDS)) {
-          System.err.println("[round=" + r + "] server 未在 5s 内终止");
+          System.err.println("[round=" + r + "] server did not terminate within 5s");
         }
       }
     }
 
     assertThat(framerRaceErrors)
         .as(
-            "真 netty transport 下应无 MessageFramer 并发竟争异常（Failed to frame message / "
-                + "null frame before EOS / BufferOverflowException）。出现即说明 sendLock 未生效。")
+            "no MessageFramer concurrency race exception should occur on real netty transport (Failed to frame message / "
+                + "null frame before EOS / BufferOverflowException). Any occurrence means sendLock is not effective.")
         .isEmpty();
 
     long elapsed = System.currentTimeMillis() - testStart;
-    assertThat(elapsed).as("整个测试应在 120 秒内完成（未死锁），实际耗时 %d ms", elapsed).isLessThan(120_000L);
+    assertThat(elapsed)
+        .as(
+            "the whole test should complete within 120 seconds (no deadlock), actual elapsed %d ms",
+            elapsed)
+        .isLessThan(120_000L);
   }
 
   private void runOneRound(
@@ -105,7 +109,11 @@ class V1DurableWaitChannelNettyConcurrencyTest {
 
                   synchronized (framerRaceErrors) {
                     framerRaceErrors.add(
-                        "round=" + round + " idx=" + idx + " waitFor 意外返回（应阻塞等 ack）");
+                        "round="
+                            + round
+                            + " idx="
+                            + idx
+                            + " waitFor returned unexpectedly (should block waiting for ack)");
                   }
                 } catch (HatchetStateException e) {
 
@@ -135,7 +143,7 @@ class V1DurableWaitChannelNettyConcurrencyTest {
                                 + round
                                 + " idx="
                                 + idx
-                                + " framer 竟争异常: "
+                                + " framer race exception: "
                                 + cur.getClass().getSimpleName()
                                 + ": "
                                 + msg);
@@ -161,8 +169,8 @@ class V1DurableWaitChannelNettyConcurrencyTest {
     }
     assertThat(fakeServer.waitForRequests.size())
         .as(
-            "round=%d 的 %d 个并发 waitFor 请求应全部入队，无丢失。"
-                + "若 framer 竞争已触发（stream error），请求会发不完——检查 framerRaceErrors=%s",
+            "all %d concurrent waitFor requests of round=%d should be enqueued, none lost. "
+                + "If a framer race already fired (stream error), requests cannot all be sent - check framerRaceErrors=%s",
             round, CONCURRENCY, framerRaceErrors)
         .isEqualTo(CONCURRENCY);
 
@@ -170,12 +178,14 @@ class V1DurableWaitChannelNettyConcurrencyTest {
 
     assertThat(allDone.await(ROUND_DRAIN_TIMEOUT_SECONDS, TimeUnit.SECONDS))
         .as(
-            "round=%d 的 %d 个虚拟线程应在 stop 后 %ds 内全部退出（未死锁）",
+            "the %d virtual threads of round=%d should all exit within %ds after stop (no deadlock)",
             round, CONCURRENCY, ROUND_DRAIN_TIMEOUT_SECONDS)
         .isTrue();
     for (Thread vt : virtualThreads) {
       vt.join(1_000);
-      assertThat(vt.isAlive()).as("round=%d 虚拟线程应在 join 后退出（未死锁）", round).isFalse();
+      assertThat(vt.isAlive())
+          .as("round=%d virtual thread should have exited after join (no deadlock)", round)
+          .isFalse();
     }
   }
 

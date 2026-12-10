@@ -18,7 +18,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-@DisplayName("MULTICAST 经 Spring publishEvent 集成测试")
+@DisplayName("MULTICAST dispatch via Spring publishEvent integration tests")
 class MulticastSpringTest {
 
   @DomainEvent(key = "test.multicast", scope = EventScope.IN_PROCESS, cast = EventCast.MULTICAST)
@@ -70,11 +70,11 @@ class MulticastSpringTest {
   }
 
   @Nested
-  @DisplayName("MULTICAST 经 Spring publishEvent 派发")
+  @DisplayName("MULTICAST dispatched via Spring publishEvent")
   class MulticastViaSpringPublishTests {
 
     @Test
-    @DisplayName("MULTICAST 事件应经 Spring publisher 发布")
+    @DisplayName("MULTICAST events should be published via the Spring publisher")
     void multicastEventShouldPublishViaSpringPublisher() {
 
       var callCount = new AtomicInteger(0);
@@ -110,7 +110,7 @@ class MulticastSpringTest {
     }
 
     @Test
-    @DisplayName("UNICAST 事件不应经 Spring publisher 发布")
+    @DisplayName("UNICAST events should not be published via the Spring publisher")
     void unicastEventShouldNotPublishViaSpringPublisher() throws Exception {
 
       var callCount = new AtomicInteger(0);
@@ -156,11 +156,11 @@ class MulticastSpringTest {
   }
 
   @Nested
-  @DisplayName("@EventListener 零改动接收 MULTICAST 事件")
+  @DisplayName("@EventListener receives MULTICAST events with zero changes")
   class EventListenerIntegrationTests {
 
     @Test
-    @DisplayName("现有 @EventListener 能收到 MULTICAST 事件")
+    @DisplayName("Existing @EventListener beans can receive MULTICAST events")
     void existingEventListenerShouldReceiveMulticastEvent() {
 
       var contextRunner =
@@ -195,7 +195,7 @@ class MulticastSpringTest {
     }
 
     @Test
-    @DisplayName("@EventListener 和 @Subscribe 同时收到 MULTICAST 事件")
+    @DisplayName("@EventListener and @Subscribe both receive MULTICAST events")
     void bothEventListenerAndSubscribeShouldReceiveMulticastEvent() throws Exception {
 
       var subscribeCalled = new AtomicBoolean(false);
@@ -250,11 +250,11 @@ class MulticastSpringTest {
   }
 
   @Nested
-  @DisplayName("@Subscribe handler 接收 MULTICAST 事件")
+  @DisplayName("@Subscribe handler receives MULTICAST events")
   class SubscribeHandlerTests {
 
     @Test
-    @DisplayName("@Subscribe handler 应收到 MULTICAST 事件")
+    @DisplayName("@Subscribe handler should receive MULTICAST events")
     void subscribeHandlerShouldReceiveMulticastEvent() throws Exception {
 
       var called = new AtomicBoolean(false);
@@ -298,7 +298,7 @@ class MulticastSpringTest {
     }
 
     @Test
-    @DisplayName("多个 @Subscribe handler 都应收到 MULTICAST 事件")
+    @DisplayName("Multiple @Subscribe handlers should all receive MULTICAST events")
     void multipleSubscribeHandlersShouldAllReceiveMulticastEvent() throws Exception {
 
       var firstCalled = new AtomicBoolean(false);
@@ -361,11 +361,12 @@ class MulticastSpringTest {
   }
 
   @Nested
-  @DisplayName("事务内 afterCommit 派发 MULTICAST 事件")
+  @DisplayName("afterCommit dispatch of MULTICAST events within a transaction")
   class AfterCommitMulticastTests {
 
     @Test
-    @DisplayName("事务内 publishWithAfterCommit 应注册 afterCommit 回调")
+    @DisplayName(
+        "publishWithAfterCommit within a transaction should register an afterCommit callback")
     void shouldRegisterAfterCommitCallbackForMulticastEvent() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);
@@ -401,7 +402,7 @@ class MulticastSpringTest {
     }
 
     @Test
-    @DisplayName("回滚时不应派发 MULTICAST 事件")
+    @DisplayName("MULTICAST events should not be dispatched on rollback")
     void shouldNotDispatchMulticastEventOnRollback() throws NoSuchMethodException {
 
       var springPublisher = mock(ApplicationEventPublisher.class);

@@ -34,7 +34,7 @@ public class JwtClaimTenantResolver implements TenantResolver {
     if (!TenantCodePattern.matchesCode(code)) {
       throw new BadRequestException(
           TenantErrorCode.INVALID_CODE_FORMAT,
-          "非法 tenant code 格式（JWT claim tenant_code=" + code + "）");
+          "Invalid tenant code format (JWT claim tenant_code=" + code + ")");
     }
     return Optional.of(code);
   }

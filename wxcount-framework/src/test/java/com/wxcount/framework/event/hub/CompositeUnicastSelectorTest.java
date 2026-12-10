@@ -35,7 +35,7 @@ class CompositeUnicastSelectorTest {
   }
 
   @Test
-  @DisplayName("SOLE 委托 SoleSelector，其他两个 Selector 不被调用")
+  @DisplayName("SOLE delegates to SoleSelector; the other two selectors are not invoked")
   void soleDelegatesToSoleSelector() {
     var subs = List.of(subscriberA);
     var def =
@@ -56,7 +56,8 @@ class CompositeUnicastSelectorTest {
   }
 
   @Test
-  @DisplayName("ROUND_ROBIN 委托 RoundRobinSelector，其他两个 Selector 不被调用")
+  @DisplayName(
+      "ROUND_ROBIN delegates to RoundRobinSelector; the other two selectors are not invoked")
   void roundRobinDelegatesToRoundRobinSelector() {
     var subs = List.of(subscriberA, subscriberB);
     var def =
@@ -77,7 +78,7 @@ class CompositeUnicastSelectorTest {
   }
 
   @Test
-  @DisplayName("PRIORITY 委托 PrioritySelector，其他两个 Selector 不被调用")
+  @DisplayName("PRIORITY delegates to PrioritySelector; the other two selectors are not invoked")
   void priorityDelegatesToPrioritySelector() {
     var subs = List.of(subscriberA, subscriberB);
     var def =
@@ -98,7 +99,8 @@ class CompositeUnicastSelectorTest {
   }
 
   @Test
-  @DisplayName("PRIORITY 空列表抛 NoSuchElementException（不缓冲、不降级）")
+  @DisplayName(
+      "PRIORITY with an empty list throws NoSuchElementException (no buffering, no fallback)")
   void priorityEmptyListPropagates() {
     var def = mock(DomainEventDef.class);
     when(def.unicast()).thenReturn(UnicastStrategy.PRIORITY);

@@ -52,7 +52,7 @@ public class HatchetWorkflowAutoRegistrar implements ApplicationRunner {
   public void run(ApplicationArguments args) {
     Map<String, Object> beans = applicationContext.getBeansWithAnnotation(Workflow.class);
     if (beans.isEmpty()) {
-      log.warn("hatchet enabled 但无 @Workflow bean，跳过 worker 注册");
+      log.warn("hatchet enabled but no @Workflow bean found, skipping worker registration");
       return;
     }
     List<Object> workflowBeans = List.copyOf(beans.values());

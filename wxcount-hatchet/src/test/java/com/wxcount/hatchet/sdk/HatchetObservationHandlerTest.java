@@ -23,7 +23,8 @@ class HatchetObservationHandlerTest {
   class SupportsContext {
 
     @Test
-    @DisplayName("对任何 Observation.Context 返 true ——handler 作为注册表全局 handler")
+    @DisplayName(
+        "returns true for any Observation.Context -- handler acts as a registry-global handler")
     void supportsContext_anyContext_shouldReturnTrue() {
       Tracer tracer = Mockito.mock(Tracer.class);
       ObservationRegistry registry = ObservationRegistry.NOOP;
@@ -38,7 +39,7 @@ class HatchetObservationHandlerTest {
   class OnStart {
 
     @Test
-    @DisplayName("调 tracer.spanBuilder() 并把 start() 出的 span 存进 context")
+    @DisplayName("calls tracer.spanBuilder() and stores the span from start() into the context")
     void onStart_shouldCreateAndStoreSpan() {
       Tracer tracer = Mockito.mock(Tracer.class);
       TraceContext extracted = Mockito.mock(TraceContext.class);
@@ -69,7 +70,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("context 缺 parent key 时仍 start span（无 parent）")
+    @DisplayName("still starts a span when the context lacks the parent key (no parent)")
     void onStart_missingParentKey_shouldStillStartSpan() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -94,7 +95,8 @@ class HatchetObservationHandlerTest {
   class OnErrorAndStop {
 
     @Test
-    @DisplayName("onError → 调 span.error(throwable)，不调用 end（end 由 onStop 负责）")
+    @DisplayName(
+        "onError -> calls span.error(throwable), does not call end (end is onStop's responsibility)")
     void onError_shouldRecordErrorButNotEnd() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -115,7 +117,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("onStop → 调 span.end()（一次）")
+    @DisplayName("onStop -> calls span.end() (once)")
     void onStop_shouldEndSpanOnce() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -132,7 +134,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("onStop 但 context 里没 span → 不抛错，直接 return（noOp 路径）")
+    @DisplayName("onStop with no span in context -> no error, returns directly (noOp path)")
     void onStop_withoutStartedSpan_shouldBeNoOp() {
       Tracer tracer = Mockito.mock(Tracer.class);
       ObservationRegistry registry = ObservationRegistry.NOOP;
@@ -146,11 +148,11 @@ class HatchetObservationHandlerTest {
   }
 
   @Nested
-  @DisplayName("noOp 降级")
+  @DisplayName("noOp degradation")
   class NoOp {
 
     @Test
-    @DisplayName("HatchetObservationHandler.noOp() → 所有方法直接 return 不抛错")
+    @DisplayName("HatchetObservationHandler.noOp() -> all methods return directly without error")
     void noOp_allMethods_shouldReturnWithoutError() {
       HatchetObservationHandler handler = HatchetObservationHandler.noOp();
 
@@ -163,7 +165,8 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("构造时 registry/tracer 为 null → handler 仍可用且 no-op 语义")
+    @DisplayName(
+        "when registry/tracer are null at construction -> handler still usable with no-op semantics")
     void constructor_nullDeps_shouldBeNoOpHandler() {
       HatchetObservationHandler handler = new HatchetObservationHandler((Tracer) null);
 
@@ -174,7 +177,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("constructor 接受 null（no-op 降级是默认路径）")
+    @DisplayName("constructor accepts null (no-op degradation is the default path)")
     void constructor_acceptsNullForBothDeps() {
 
       HatchetObservationHandler h1 = new HatchetObservationHandler((Tracer) null);
@@ -184,7 +187,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("tracer 非 null → 非 no-op 路径，onStart 调 tracer.spanBuilder()")
+    @DisplayName("tracer non-null -> non-no-op path, onStart calls tracer.spanBuilder()")
     void constructor_nonNullTracer_shouldInvokeSpanBuilder() {
 
       Tracer tracer = Mockito.mock(Tracer.class);
@@ -193,7 +196,7 @@ class HatchetObservationHandlerTest {
       Mockito.when(builder.start()).thenReturn(Mockito.mock(Span.class));
 
       HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
-      assertThat(handler.isNoOp()).as("tracer 非 null → 非 no-op").isFalse();
+      assertThat(handler.isNoOp()).as("tracer non-null -> not no-op").isFalse();
 
       handler.onStart(new Observation.Context());
       Mockito.verify(tracer, Mockito.times(1)).spanBuilder();
@@ -201,12 +204,12 @@ class HatchetObservationHandlerTest {
   }
 
   @Nested
-  @DisplayName("onStart — hatchet.* 属性装载（Task 5）")
+  @DisplayName("onStart -- hatchet.* attribute attachment (Task 5)")
   class OnStartAttributes {
 
     @Test
     @DisplayName(
-        "onStart 装载 8 个 hatchet.* 属性到 span.tag（workerId/workflowRunId/stepRunId/actionId/jobId/jobRunId/taskId/taskRunExternalId）")
+        "onStart attaches 8 hatchet.* attributes to span.tag (workerId/workflowRunId/stepRunId/actionId/jobId/jobRunId/taskId/taskRunExternalId)")
     void onStart_shouldAttachAllHatchetAttributesToSpan() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -250,7 +253,8 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("onStart 时 workerId 缺失 → 不装载 workerId 属性（不写 null）")
+    @DisplayName(
+        "onStart with missing workerId -> does not attach the workerId attribute (does not write null)")
     void onStart_missingWorkerId_shouldSkipAttribute() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -274,7 +278,8 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("onStart 时 attribute value 为空字符串 → 不装载该属性（OpenTelemetry 不接受 null/empty）")
+    @DisplayName(
+        "onStart with empty attribute value -> does not attach that attribute (OpenTelemetry does not accept null/empty)")
     void onStart_emptyValue_shouldSkipAttribute() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);

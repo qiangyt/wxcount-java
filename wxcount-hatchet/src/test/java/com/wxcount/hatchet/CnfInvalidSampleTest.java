@@ -33,15 +33,15 @@ class CnfInvalidSampleTest {
       Class<? extends Annotation> type = annotation.annotationType();
       assertThat(type)
           .as(
-              "CnfInvalidSample 严禁出现 Spring stereotype（@Component/@Service 等）——"
-                  + "否则启动期被 HatchetWorkflowAutoRegistrar 扫描注册 → 校验失败 → app 起不来。"
-                  + "实际发现注解: %s",
+              "CnfInvalidSample must not carry any Spring stereotype (@Component/@Service etc.) - "
+                  + "otherwise it would be scanned and registered by HatchetWorkflowAutoRegistrar at startup -> validation fails -> app cannot start. "
+                  + "Actual annotation found: %s",
               type.getName())
           .isNotEqualTo(Component.class)
           .isNotEqualTo(Service.class);
       assertThat(type.getPackageName())
           .as(
-              "CnfInvalidSample 不应标注 org.springframework.stereotype 包下的 stereotype: %s",
+              "CnfInvalidSample must not be annotated with a stereotype under org.springframework.stereotype: %s",
               type.getName())
           .doesNotStartWith("org.springframework.stereotype");
     }

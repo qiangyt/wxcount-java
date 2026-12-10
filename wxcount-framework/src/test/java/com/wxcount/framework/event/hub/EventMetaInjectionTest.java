@@ -51,7 +51,8 @@ class EventMetaInjectionTest {
   }
 
   @Test
-  @DisplayName("handler 声明第二参数 EventMeta 时由 hub 注入")
+  @DisplayName(
+      "EventMeta is injected by the hub when the handler declares it as the second parameter")
   void shouldInjectEventMetaWhenHandlerDeclaresSecondParameter() throws Exception {
 
     var handler = new DoubleParamHandler();
@@ -62,12 +63,12 @@ class EventMetaInjectionTest {
 
     registration.invoke(event, createDefaultDef());
 
-    assertNotNull(handler.getCapturedMeta(), "EventMeta 应被注入");
-    assertEquals(event, handler.getCapturedEvent(), "事件对象应正确传递");
+    assertNotNull(handler.getCapturedMeta(), "EventMeta should be injected");
+    assertEquals(event, handler.getCapturedEvent(), "The event object should be passed correctly");
   }
 
   @Test
-  @DisplayName("EventMeta 包含正确的事件 key")
+  @DisplayName("EventMeta contains the correct event key")
   void shouldContainCorrectKey() throws Exception {
 
     var handler = new DoubleParamHandler();
@@ -89,12 +90,12 @@ class EventMetaInjectionTest {
     registration.invoke(event, def);
 
     EventMeta meta = handler.getCapturedMeta();
-    assertNotNull(meta, "EventMeta 不应为 null");
-    assertEquals("test.event", meta.getKey(), "EventMeta 应包含事件 key");
+    assertNotNull(meta, "EventMeta should not be null");
+    assertEquals("test.event", meta.getKey(), "EventMeta should contain the event key");
   }
 
   @Test
-  @DisplayName("EventMeta 包含正确的时间戳")
+  @DisplayName("EventMeta contains the correct timestamp")
   void shouldContainCorrectTimestamp() throws Exception {
 
     var handler = new DoubleParamHandler();
@@ -116,13 +117,17 @@ class EventMetaInjectionTest {
     long afterInvoke = System.currentTimeMillis();
 
     EventMeta meta = handler.getCapturedMeta();
-    assertNotNull(meta, "EventMeta 不应为 null");
-    assertTrue(meta.getTimestamp() >= beforeInvoke, "时间戳应大于等于调用前的时间");
-    assertTrue(meta.getTimestamp() <= afterInvoke, "时间戳应小于等于调用后的时间");
+    assertNotNull(meta, "EventMeta should not be null");
+    assertTrue(
+        meta.getTimestamp() >= beforeInvoke,
+        "The timestamp should be greater than or equal to the time before the invocation");
+    assertTrue(
+        meta.getTimestamp() <= afterInvoke,
+        "The timestamp should be less than or equal to the time after the invocation");
   }
 
   @Test
-  @DisplayName("EventMeta 包含正确的 sourceInstanceId")
+  @DisplayName("EventMeta contains the correct sourceInstanceId")
   void shouldContainCorrectSourceInstanceId() throws Exception {
 
     var handler = new DoubleParamHandler();
@@ -142,13 +147,14 @@ class EventMetaInjectionTest {
     registration.invoke(event, def);
 
     EventMeta meta = handler.getCapturedMeta();
-    assertNotNull(meta, "EventMeta 不应为 null");
-    assertNotNull(meta.getSourceInstanceId(), "sourceInstanceId 不应为 null");
-    assertFalse(meta.getSourceInstanceId().isEmpty(), "sourceInstanceId 不应为空字符串");
+    assertNotNull(meta, "EventMeta should not be null");
+    assertNotNull(meta.getSourceInstanceId(), "sourceInstanceId should not be null");
+    assertFalse(
+        meta.getSourceInstanceId().isEmpty(), "sourceInstanceId should not be an empty string");
   }
 
   @Test
-  @DisplayName("EventMeta 包含正确的 chainDepth")
+  @DisplayName("EventMeta contains the correct chainDepth")
   void shouldContainCorrectChainDepth() throws Exception {
 
     var handler = new DoubleParamHandler();
@@ -168,12 +174,12 @@ class EventMetaInjectionTest {
     registration.invoke(event, def, 3);
 
     EventMeta meta = handler.getCapturedMeta();
-    assertNotNull(meta, "EventMeta 不应为 null");
-    assertEquals(3, meta.getChainDepth(), "EventMeta 应包含正确的链深度");
+    assertNotNull(meta, "EventMeta should not be null");
+    assertEquals(3, meta.getChainDepth(), "EventMeta should contain the correct chain depth");
   }
 
   @Test
-  @DisplayName("无第二参数的 handler 不注入 EventMeta")
+  @DisplayName("Handlers without a second parameter do not get EventMeta injected")
   void shouldNotInjectEventMetaForSingleParameterHandler() throws Exception {
 
     var handler = new SingleParamHandler();
@@ -182,8 +188,10 @@ class EventMetaInjectionTest {
     var registration =
         new SubscriberRegistration(handler, method, TestEvent.class, ExecMode.SYNC, 0);
 
-    assertDoesNotThrow(() -> registration.invoke(event, createDefaultDef()), "单参数 handler 应正常调用");
-    assertEquals(event, handler.getCapturedEvent(), "事件对象应正确传递");
+    assertDoesNotThrow(
+        () -> registration.invoke(event, createDefaultDef()),
+        "A single-parameter handler should be invoked normally");
+    assertEquals(event, handler.getCapturedEvent(), "The event object should be passed correctly");
   }
 
   private DomainEventDef createDefaultDef() {
@@ -191,7 +199,7 @@ class EventMetaInjectionTest {
   }
 
   @Test
-  @DisplayName("EventMeta 构造函数接受所有必要参数")
+  @DisplayName("The EventMeta constructor accepts all required parameters")
   void shouldAcceptAllParametersInConstructor() {
 
     String key = "user.registered";

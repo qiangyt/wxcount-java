@@ -60,7 +60,7 @@ public class EasyDocClient implements EasyDocConstants {
     } catch (EasyDocException e) {
 
       log.warn(
-          "[easydoc] submit 失败 file={}, mode={}, permanent={}, took={}ms, reason={}",
+          "[easydoc] submit failed file={}, mode={}, permanent={}, took={}ms, reason={}",
           fileName,
           mode,
           e.isPermanent(),
@@ -69,12 +69,12 @@ public class EasyDocClient implements EasyDocConstants {
       throw e;
     } catch (IOException e) {
       log.warn(
-          "[easydoc] submit 网络失败 file={}, mode={}, took={}ms, reason={}",
+          "[easydoc] submit network error file={}, mode={}, took={}ms, reason={}",
           fileName,
           mode,
           DurationHelper.elapsedMillis(startNanos),
           e.getMessage());
-      throw new EasyDocException("EasyDoc submit 网络失败: " + e.getMessage(), e);
+      throw new EasyDocException("EasyDoc submit network error: " + e.getMessage(), e);
     }
   }
 
@@ -106,7 +106,7 @@ public class EasyDocClient implements EasyDocConstants {
       return result;
     } catch (EasyDocException e) {
       log.warn(
-          "[easydoc] poll 失败 taskId={}, permanent={}, took={}ms, reason={}",
+          "[easydoc] poll failed taskId={}, permanent={}, took={}ms, reason={}",
           taskId,
           e.isPermanent(),
           DurationHelper.elapsedMillis(startNanos),
@@ -114,11 +114,11 @@ public class EasyDocClient implements EasyDocConstants {
       throw e;
     } catch (IOException e) {
       log.warn(
-          "[easydoc] poll 网络失败 taskId={}, took={}ms, reason={}",
+          "[easydoc] poll network error taskId={}, took={}ms, reason={}",
           taskId,
           DurationHelper.elapsedMillis(startNanos),
           e.getMessage());
-      throw new EasyDocException("EasyDoc poll 网络失败: " + e.getMessage(), e);
+      throw new EasyDocException("EasyDoc poll network error: " + e.getMessage(), e);
     }
   }
 

@@ -31,7 +31,8 @@ class TenantSchemaMigratorTest {
   }
 
   @Test
-  @DisplayName("migrateAllTenants: 多个 schema → 全部迁移, 前缀 tenant_ 正确剥离")
+  @DisplayName(
+      "migrateAllTenants: multiple schemas -> all migrated, tenant_ prefix stripped correctly")
   void migrateAllTenants_callsMigrateForEachSchema_andStripsPrefix() {
     TenantSchemaMigrator migrator =
         newMigratorWithSchemas(Arrays.asList("tenant_guolian", "tenant_minsheng"));
@@ -43,7 +44,8 @@ class TenantSchemaMigratorTest {
   }
 
   @Test
-  @DisplayName("migrateAllTenants: schema 不含 tenant_ 前缀 → tenantCode = 整个 schema 名")
+  @DisplayName(
+      "migrateAllTenants: schema without tenant_ prefix -> tenantCode = entire schema name")
   void migrateAllTenants_schemaWithoutPrefix_usesEntireSchemaAsCode() {
     TenantSchemaMigrator migrator =
         newMigratorWithSchemas(Collections.singletonList("custom_schema"));
@@ -54,7 +56,8 @@ class TenantSchemaMigratorTest {
   }
 
   @Test
-  @DisplayName("migrateAllTenants: 空表 → 不调 TenantFlywayMigrator（迁移幂等空跑）")
+  @DisplayName(
+      "migrateAllTenants: empty table -> TenantFlywayMigrator not invoked (idempotent no-op migration)")
   void migrateAllTenants_emptyList_doesNotInvokeMigrator() {
     TenantSchemaMigrator migrator = newMigratorWithSchemas(Collections.emptyList());
 
@@ -65,7 +68,8 @@ class TenantSchemaMigratorTest {
   }
 
   @Test
-  @DisplayName("migrateAllTenants: 一个 tenant 失败 → 其他 tenant 仍跑，不抛异常阻断启动（fail-soft）")
+  @DisplayName(
+      "migrateAllTenants: one tenant fails -> other tenants still run, no exception blocks startup (fail-soft)")
   void migrateAllTenants_oneFails_otherSucceeds_doesNotThrow() {
     TenantSchemaMigrator migrator = newMigratorWithSchemas(Arrays.asList("tenant_a", "tenant_b"));
     doThrow(new RuntimeException("simulated fail"))

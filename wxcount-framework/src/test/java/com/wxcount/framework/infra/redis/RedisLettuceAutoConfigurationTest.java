@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RedisLettuceAutoConfigurationTest {
 
   @Test
-  @DisplayName("LettuceConnectionFactory 不存在时不创建 BaseRedisAsyncCommands Bean")
+  @DisplayName("does not create BaseRedisAsyncCommands Bean when LettuceConnectionFactory missing")
   void noBean_whenNoConnectionFactory() {
     new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(RedisLettuceAutoConfiguration.class))

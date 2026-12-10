@@ -9,11 +9,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@DisplayName("ParseMode 解析模式枚举")
+@DisplayName("ParseMode parse mode enum")
 class ParseModeTest {
 
   @Test
-  @DisplayName("values 恰好为 FLAT/HIERARCHICAL 两值")
+  @DisplayName("values are exactly FLAT/HIERARCHICAL")
   void values_exactlyTwo() {
     assertEquals(2, ParseMode.values().length);
     assertEquals(ParseMode.FLAT, ParseMode.valueOf("FLAT"));
@@ -21,22 +21,22 @@ class ParseModeTest {
   }
 
   @Test
-  @DisplayName("约定默认值为 FLAT")
+  @DisplayName("conventional default is FLAT")
   void default_isFlat() {
     assertEquals(ParseMode.FLAT, ParseMode.DEFAULT);
   }
 
-  @ParameterizedTest(name = "fromString(\"{0}\") 大小写不敏感解析成功")
+  @ParameterizedTest(name = "fromString(\"{0}\") parses case-insensitively")
   @ValueSource(strings = {"FLAT", "flat", "Flat", "HIERARCHICAL", "hierarchical", "Hierarchical"})
-  @DisplayName("fromString 大小写不敏感")
+  @DisplayName("fromString is case-insensitive")
   void fromString_caseInsensitive(String input) {
     ParseMode expected = input.equalsIgnoreCase("flat") ? ParseMode.FLAT : ParseMode.HIERARCHICAL;
     assertEquals(expected, ParseMode.fromString(input));
   }
 
-  @ParameterizedTest(name = "fromString(\"{0}\") 非法值 fail-fast")
+  @ParameterizedTest(name = "fromString(\"{0}\") illegal value fail-fast")
   @ValueSource(strings = {"tree", "nested", "", "  ", "FLATS"})
-  @DisplayName("fromString 非法值抛 BadRequestException")
+  @DisplayName("fromString illegal value throws BadRequestException")
   void fromString_illegalThrows(String input) {
     assertThrows(BadRequestException.class, () -> ParseMode.fromString(input));
   }

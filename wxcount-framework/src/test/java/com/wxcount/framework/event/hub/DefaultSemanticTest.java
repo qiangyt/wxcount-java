@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("无 @DomainEvent 默认语义测试")
+@DisplayName("Default semantics for events without @DomainEvent tests")
 class DefaultSemanticTest {
 
   record PlainEvent(String data) {}
@@ -19,90 +19,111 @@ class DefaultSemanticTest {
   record AnnotatedEvent(String data) {}
 
   @Nested
-  @DisplayName("默认语义值")
+  @DisplayName("Default semantic values")
   class DefaultSemanticValuesTests {
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应返回默认 key=unknown")
+    @DisplayName("Events without @DomainEvent should return the default key=unknown")
     void shouldReturnDefaultKey() {
 
       var event = new PlainEvent("test");
 
       var def = invokeResolveDomainEventDef(event);
 
-      assertEquals("unknown", def.key(), "无 @DomainEvent 事件的默认 key 应为 'unknown'");
+      assertEquals(
+          "unknown",
+          def.key(),
+          "The default key of an event without @DomainEvent should be 'unknown'");
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应返回默认 scope=IN_PROCESS")
+    @DisplayName("Events without @DomainEvent should return the default scope=IN_PROCESS")
     void shouldReturnDefaultScope() {
       var event = new PlainEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertEquals(EventScope.IN_PROCESS, def.scope(), "无 @DomainEvent 事件的默认 scope 应为 IN_PROCESS");
+      assertEquals(
+          EventScope.IN_PROCESS,
+          def.scope(),
+          "The default scope of an event without @DomainEvent should be IN_PROCESS");
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应返回默认 cast=MULTICAST")
+    @DisplayName("Events without @DomainEvent should return the default cast=MULTICAST")
     void shouldReturnDefaultCast() {
       var event = new PlainEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertEquals(EventCast.MULTICAST, def.cast(), "无 @DomainEvent 事件的默认 cast 应为 MULTICAST");
+      assertEquals(
+          EventCast.MULTICAST,
+          def.cast(),
+          "The default cast of an event without @DomainEvent should be MULTICAST");
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应返回默认 unicast=SOLE")
+    @DisplayName("Events without @DomainEvent should return the default unicast=SOLE")
     void shouldReturnDefaultUnicast() {
       var event = new PlainEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertEquals(UnicastStrategy.SOLE, def.unicast(), "无 @DomainEvent 事件的默认 unicast 应为 SOLE");
+      assertEquals(
+          UnicastStrategy.SOLE,
+          def.unicast(),
+          "The default unicast of an event without @DomainEvent should be SOLE");
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应返回默认 durable=false")
+    @DisplayName("Events without @DomainEvent should return the default durable=false")
     void shouldReturnDefaultDurable() {
       var event = new PlainEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertFalse(def.durable(), "无 @DomainEvent 事件的默认 durable 应为 false");
+      assertFalse(
+          def.durable(), "The default durable of an event without @DomainEvent should be false");
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应返回默认 afterCommit=true")
+    @DisplayName("Events without @DomainEvent should return the default afterCommit=true")
     void shouldReturnDefaultAfterCommit() {
       var event = new PlainEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertTrue(def.afterCommit(), "无 @DomainEvent 事件的默认 afterCommit 应为 true");
+      assertTrue(
+          def.afterCommit(),
+          "The default afterCommit of an event without @DomainEvent should be true");
     }
   }
 
   @Nested
-  @DisplayName("有 @DomainEvent 事件对比")
+  @DisplayName("Comparison with events annotated with @DomainEvent")
   class WithAnnotationComparisonTests {
 
     @Test
-    @DisplayName("有 @DomainEvent 事件应使用注解定义的 key")
+    @DisplayName("Events with @DomainEvent should use the key defined by the annotation")
     void shouldUseAnnotatedKey() {
       var event = new AnnotatedEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertEquals("annotated.event", def.key(), "有 @DomainEvent 事件的 key 应来自注解");
+      assertEquals(
+          "annotated.event",
+          def.key(),
+          "The key of an event with @DomainEvent should come from the annotation");
     }
 
     @Test
-    @DisplayName("有 @DomainEvent 事件应使用注解定义的 cast")
+    @DisplayName("Events with @DomainEvent should use the cast defined by the annotation")
     void shouldUseAnnotatedCast() {
       var event = new AnnotatedEvent("test");
       var def = invokeResolveDomainEventDef(event);
 
-      assertEquals(EventCast.UNICAST, def.cast(), "有 @DomainEvent 事件的 cast 应来自注解");
+      assertEquals(
+          EventCast.UNICAST,
+          def.cast(),
+          "The cast of an event with @DomainEvent should come from the annotation");
     }
 
     @Test
-    @DisplayName("有 @DomainEvent 事件应使用注解默认值")
+    @DisplayName("Events with @DomainEvent should use the annotation default values")
     void shouldUseAnnotatedDefaults() {
       var event = new AnnotatedEvent("test");
       var def = invokeResolveDomainEventDef(event);
@@ -118,11 +139,11 @@ class DefaultSemanticTest {
   }
 
   @Nested
-  @DisplayName("null 事件处理")
+  @DisplayName("null event handling")
   class NullEventTests {
 
     @Test
-    @DisplayName("null 事件应抛出 BusinessException")
+    @DisplayName("A null event should throw BusinessException")
     void shouldThrowOnNullEvent() {
       var eventHub = new DefaultEventHub(new StubDispatchEngine());
 
@@ -130,14 +151,16 @@ class DefaultSemanticTest {
           assertThrows(
               BusinessException.class,
               () -> eventHub.publish(null),
-              "null 事件应抛出 BusinessException");
+              "A null event should throw BusinessException");
 
-      assertTrue(ex.getMessage().contains("event must not be null"), "错误消息应说明 event 不能为 null");
+      assertTrue(
+          ex.getMessage().contains("event must not be null"),
+          "The error message should state that event must not be null");
     }
   }
 
   @Nested
-  @DisplayName("启动期 INFO 提示")
+  @DisplayName("Startup INFO log hint")
   class StartupInfoLogTests {
 
     static class NoAnnotationSubscriber {
@@ -151,7 +174,7 @@ class DefaultSemanticTest {
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应在启动期打印 INFO 提示")
+    @DisplayName("Events without @DomainEvent should log an INFO hint at startup")
     void shouldLogInfoForNoAnnotationEvents() throws Exception {
 
       var registry = new SubscriberRegistry();
@@ -172,11 +195,12 @@ class DefaultSemanticTest {
               annotatedSubscriber, annotatedMethod, AnnotatedEvent.class, ExecMode.ASYNC, 0));
 
       assertDoesNotThrow(
-          registry::afterSingletonsInstantiated, "afterSingletonsInstantiated 不应抛出异常");
+          registry::afterSingletonsInstantiated,
+          "afterSingletonsInstantiated should not throw an exception");
     }
 
     @Test
-    @DisplayName("所有事件都有 @DomainEvent 时不应打印 INFO 提示")
+    @DisplayName("No INFO hint should be logged when all events have @DomainEvent")
     void shouldNotLogInfoWhenAllEventsHaveAnnotation() throws Exception {
 
       var registry = new SubscriberRegistry();
@@ -190,12 +214,13 @@ class DefaultSemanticTest {
               annotatedSubscriber, annotatedMethod, AnnotatedEvent.class, ExecMode.ASYNC, 0));
 
       assertDoesNotThrow(
-          registry::afterSingletonsInstantiated, "afterSingletonsInstantiated 不应抛出异常");
+          registry::afterSingletonsInstantiated,
+          "afterSingletonsInstantiated should not throw an exception");
     }
   }
 
   @Nested
-  @DisplayName("端到端派发验证")
+  @DisplayName("End-to-end dispatch verification")
   class EndToEndDispatchTests {
 
     static class PlainEventSubscriber {
@@ -218,7 +243,7 @@ class DefaultSemanticTest {
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应被 @Subscribe handler 接收")
+    @DisplayName("Events without @DomainEvent should be received by @Subscribe handlers")
     void shouldBeReceivedBySubscribeHandler() throws Exception {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -236,12 +261,16 @@ class DefaultSemanticTest {
       var event = new PlainEvent("e2e-test");
       eventHub.publish(event);
 
-      assertTrue(subscriber.wasCalled(), "@Subscribe handler 应被调用");
-      assertEquals("e2e-test", subscriber.getReceivedData(), "handler 应收到正确的事件数据");
+      assertTrue(subscriber.wasCalled(), "@Subscribe handler should be invoked");
+      assertEquals(
+          "e2e-test",
+          subscriber.getReceivedData(),
+          "The handler should receive the correct event data");
     }
 
     @Test
-    @DisplayName("无 @DomainEvent 事件应按默认语义 MULTICAST 派发")
+    @DisplayName(
+        "Events without @DomainEvent should be dispatched as MULTICAST by default semantics")
     void shouldDispatchAsMulticastByDefault() throws Exception {
 
       var springPublisherCalled = new AtomicBoolean(false);
@@ -268,8 +297,9 @@ class DefaultSemanticTest {
       eventHub.publish(event);
 
       assertTrue(
-          springPublisherCalled.get(), "无 @DomainEvent 事件应按 MULTICAST 语义经 Spring publisher 派发");
-      assertTrue(subscriber.wasCalled(), "@Subscribe handler 也应收到事件");
+          springPublisherCalled.get(),
+          "Events without @DomainEvent should be dispatched via the Spring publisher with MULTICAST semantics");
+      assertTrue(subscriber.wasCalled(), "@Subscribe handler should also receive the event");
     }
   }
 
@@ -282,7 +312,7 @@ class DefaultSemanticTest {
       method.setAccessible(true);
       return (DomainEventDef) method.invoke(eventHub, event);
     } catch (Exception e) {
-      throw new RuntimeException("反射调用 resolveDomainEventDef 失败", e);
+      throw new RuntimeException("Failed to invoke resolveDomainEventDef via reflection", e);
     }
   }
 

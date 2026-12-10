@@ -23,11 +23,13 @@ class WxcountCommonArchitectureTest {
   private static String readModulePom() {
     assertTrue(
         Files.isRegularFile(MODULE_POM),
-        "未找到模块 pom.xml（期望相对 surefire 工作目录定位）: " + MODULE_POM.toAbsolutePath());
+        "Module pom.xml not found (expected to be located relative to the surefire working directory): "
+            + MODULE_POM.toAbsolutePath());
     try {
       return Files.readString(MODULE_POM);
     } catch (IOException e) {
-      throw new UncheckedIOException("读取模块 pom.xml 失败: " + MODULE_POM.toAbsolutePath(), e);
+      throw new UncheckedIOException(
+          "Failed to read module pom.xml: " + MODULE_POM.toAbsolutePath(), e);
     }
   }
 
@@ -40,8 +42,11 @@ class WxcountCommonArchitectureTest {
     while (matcher.find()) {
       String artifactId = matcher.group(1);
       assertFalse(
-          artifactId.startsWith("tangka-"), "wxcount-common 不应依赖 tangka 模块，但发现: " + artifactId);
-      assertFalse("wxcount-framework".equals(artifactId), "wxcount-common 不应依赖 wxcount-framework");
+          artifactId.startsWith("tangka-"),
+          "wxcount-common must not depend on tangka modules, but found: " + artifactId);
+      assertFalse(
+          "wxcount-framework".equals(artifactId),
+          "wxcount-common must not depend on wxcount-framework");
     }
   }
 
@@ -49,6 +54,7 @@ class WxcountCommonArchitectureTest {
   void pomShouldNotContainNativePlugin() {
     String pom = readModulePom();
     assertFalse(
-        pom.contains("native-maven-plugin"), "wxcount-common/pom.xml 不应包含 native-maven-plugin");
+        pom.contains("native-maven-plugin"),
+        "wxcount-common/pom.xml must not contain native-maven-plugin");
   }
 }

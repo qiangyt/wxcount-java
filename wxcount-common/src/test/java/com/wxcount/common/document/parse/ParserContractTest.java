@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-@DisplayName("Parser/ParserFactory 接口契约")
+@DisplayName("Parser/ParserFactory interface contract")
 class ParserContractTest {
 
   private static Parser stubParser(ParseIR result) {
@@ -27,12 +27,20 @@ class ParserContractTest {
   private static ParseIR sampleIr() {
     Node root =
         new Node(
-            BlockType.TITLE, "根", List.of(), 1, -1, new PathInfo("", List.of()), null, null, null);
+            BlockType.TITLE,
+            "root",
+            List.of(),
+            1,
+            -1,
+            new PathInfo("", List.of()),
+            null,
+            null,
+            null);
     return new ParseIR("f.pdf", List.of(root), "markdown");
   }
 
   @Test
-  @DisplayName("Parser.parse(InputStream, format) → ParseIR 契约签名")
+  @DisplayName("Parser.parse(InputStream, format) -> ParseIR contract signature")
   void parser_parseContract() throws Exception {
     ParseIR expected = sampleIr();
     Parser parser = stubParser(expected);
@@ -40,12 +48,12 @@ class ParserContractTest {
     InputStream in = new ByteArrayInputStream("data".getBytes(StandardCharsets.UTF_8));
     ParseIR actual = parser.parse(in, "pdf");
 
-    assertSame(expected, actual, "parse 应返回 ParseIR");
+    assertSame(expected, actual, "parse should return ParseIR");
     assertEquals("f.pdf", actual.fileName());
   }
 
   @Test
-  @DisplayName("ParserFactory.flatParserFor/hierarchicalParserFor 返回对应 Parser")
+  @DisplayName("ParserFactory.flatParserFor/hierarchicalParserFor return corresponding Parser")
   void parserFactory_returnsParsers() {
     ParseIR flatIr = sampleIr();
     ParseIR hierIr = sampleIr();
@@ -58,7 +66,8 @@ class ParserContractTest {
           public Parser flatParserFor(String format) {
             if (!"pdf".equals(format)) {
               throw new BadRequestException(
-                  com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT, "不支持的格式: " + format);
+                  com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT,
+                  "Unsupported document format: " + format);
             }
             return flat;
           }
@@ -67,7 +76,8 @@ class ParserContractTest {
           public Parser hierarchicalParserFor(String format) {
             if (!"pdf".equals(format)) {
               throw new BadRequestException(
-                  com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT, "不支持的格式: " + format);
+                  com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT,
+                  "Unsupported document format: " + format);
             }
             return hierarchical;
           }
@@ -79,20 +89,22 @@ class ParserContractTest {
   }
 
   @Test
-  @DisplayName("ParserFactory 不支持格式 fail-fast 抛异常（no fallback）")
+  @DisplayName("ParserFactory unsupported format fail-fast throws (no fallback)")
   void parserFactory_unsupportedFormatThrows() {
     ParserFactory factory =
         new ParserFactory() {
           @Override
           public Parser flatParserFor(String format) {
             throw new BadRequestException(
-                com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT, "不支持的格式: " + format);
+                com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT,
+                "Unsupported document format: " + format);
           }
 
           @Override
           public Parser hierarchicalParserFor(String format) {
             throw new BadRequestException(
-                com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT, "不支持的格式: " + format);
+                com.wxcount.common.error.SystemErrorCode.INVALID_ARGUMENT,
+                "Unsupported document format: " + format);
           }
         };
 

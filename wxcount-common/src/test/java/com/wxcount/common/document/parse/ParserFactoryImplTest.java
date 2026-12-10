@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("ParserFactoryImpl（format × ParseMode 路由）")
+@DisplayName("ParserFactoryImpl (format x ParseMode routing)")
 class ParserFactoryImplTest {
 
   private final PdfBoxParser pdfBoxParser = new PdfBoxParser();
@@ -46,7 +46,7 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("pdf：FLAT→PdfBoxParser，HIERARCHICAL→EasyDocParser")
+  @DisplayName("pdf: FLAT->PdfBoxParser, HIERARCHICAL->EasyDocParser")
   void shouldRoutePdf() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
@@ -55,7 +55,7 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("md/markdown：FLAT/HIERARCHICAL 均→MarkdownParser")
+  @DisplayName("md/markdown: both FLAT/HIERARCHICAL ->MarkdownParser")
   void shouldRouteMarkdown() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
@@ -66,7 +66,8 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("html/htm：FLAT→HtmlParser(FLAT)，HIERARCHICAL→HtmlParser(HIERARCHICAL)，靠 mode() 区分")
+  @DisplayName(
+      "html/htm: FLAT->HtmlParser(FLAT), HIERARCHICAL->HtmlParser(HIERARCHICAL), distinguished by mode()")
   void shouldRouteHtml() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
@@ -77,7 +78,7 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("txt：FLAT/HIERARCHICAL 均→TxtParser（退化扁平，同一实例）")
+  @DisplayName("txt: both FLAT/HIERARCHICAL ->TxtParser (degenerate flat, same instance)")
   void shouldRouteTxt() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
@@ -86,7 +87,7 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("format 大小写不敏感：PDF/Md/HTML 归一路由")
+  @DisplayName("format case-insensitive: PDF/Md/HTML normalized routing")
   void shouldNormalizeFormatCase() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
@@ -97,19 +98,19 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("不支持格式（docx/unknown）→ BadRequestException（fail-fast）")
+  @DisplayName("unsupported format (docx/unknown) -> BadRequestException (fail-fast)")
   void shouldFailFastOnUnsupportedFormat() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
     BadRequestException flatEx =
         assertThrows(BadRequestException.class, () -> factory.flatParserFor("docx"));
-    assertTrue(flatEx.getMessage().contains("docx"), "错误信息含格式");
+    assertTrue(flatEx.getMessage().contains("docx"), "error message contains format");
 
     assertThrows(BadRequestException.class, () -> factory.hierarchicalParserFor("unknown"));
   }
 
   @Test
-  @DisplayName("null/空白 format → BadRequestException（fail-fast）")
+  @DisplayName("null/blank format -> BadRequestException (fail-fast)")
   void shouldFailFastOnBlankFormat() {
     ParserFactoryImpl factory = new ParserFactoryImpl(allParsers());
 
@@ -118,7 +119,8 @@ class ParserFactoryImplTest {
   }
 
   @Test
-  @DisplayName("缺 parser 实例（bean 没注册）→ BadRequestException（装配错误不静默）")
+  @DisplayName(
+      "missing parser instance (bean not registered) -> BadRequestException (assembly error not silent)")
   void shouldFailFastOnMissingParserInstance() {
 
     List<Parser> partial = new ArrayList<>(allParsers());
@@ -129,11 +131,11 @@ class ParserFactoryImplTest {
 
     BadRequestException ex =
         assertThrows(BadRequestException.class, () -> factory.hierarchicalParserFor("pdf"));
-    assertTrue(ex.getMessage().contains("pdf"), "错误信息含格式");
+    assertTrue(ex.getMessage().contains("pdf"), "error message contains format");
   }
 
   @Test
-  @DisplayName("缺 HtmlParser HIERARCHICAL 实例 → html HIERARCHICAL fail-fast")
+  @DisplayName("missing HtmlParser HIERARCHICAL instance -> html HIERARCHICAL fail-fast")
   void shouldFailFastOnMissingHtmlHierarchicalInstance() {
     List<Parser> partial = new ArrayList<>(allParsers());
     partial.remove(htmlHierarchicalParser);

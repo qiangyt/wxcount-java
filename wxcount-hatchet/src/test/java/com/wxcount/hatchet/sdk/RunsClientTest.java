@@ -24,11 +24,11 @@ class RunsClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取 run 详情")
+  @DisplayName("get - get run details")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 run 详情")
+    @DisplayName("should return the run details for the given ID")
     void shouldReturnRunDetails() throws Exception {
 
       httpClient.setResponse(
@@ -44,7 +44,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"run not found\"}");
@@ -56,11 +56,11 @@ class RunsClientTest {
   }
 
   @Nested
-  @DisplayName("getStatus - 获取 run 状态")
+  @DisplayName("getStatus - get run status")
   class GetStatusTest {
 
     @Test
-    @DisplayName("应返回 QUEUED 状态")
+    @DisplayName("should return QUEUED status")
     void shouldReturnQueuedStatus() throws Exception {
 
       httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"QUEUED\"}");
@@ -71,7 +71,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("应返回 RUNNING 状态")
+    @DisplayName("should return RUNNING status")
     void shouldReturnRunningStatus() throws Exception {
 
       httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"RUNNING\"}");
@@ -82,7 +82,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("应返回 COMPLETED 状态")
+    @DisplayName("should return COMPLETED status")
     void shouldReturnCompletedStatus() throws Exception {
 
       httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"COMPLETED\"}");
@@ -93,7 +93,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("应返回 FAILED 状态")
+    @DisplayName("should return FAILED status")
     void shouldReturnFailedStatus() throws Exception {
 
       httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"FAILED\"}");
@@ -104,7 +104,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("应返回 CANCELLED 状态")
+    @DisplayName("should return CANCELLED status")
     void shouldReturnCancelledStatus() throws Exception {
 
       httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"CANCELLED\"}");
@@ -116,11 +116,11 @@ class RunsClientTest {
   }
 
   @Nested
-  @DisplayName("restore - 恢复被驱逐的 durable task")
+  @DisplayName("restore - restore an evicted durable task")
   class RestoreTest {
 
     @Test
-    @DisplayName("应 POST /api/v1/stable/tasks/{id}/restore 并返回 requeued")
+    @DisplayName("should POST /api/v1/stable/tasks/{id}/restore and return requeued")
     void shouldRestoreEvictedTaskAndReturnRequeued() throws Exception {
 
       httpClient.setResponse(200, "{\"requeued\":true}");
@@ -134,7 +134,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("engine 未重排时返回 requeued=false")
+    @DisplayName("returns requeued=false when the engine did not requeue")
     void shouldReturnRequeuedFalseWhenNotRequeued() throws Exception {
 
       httpClient.setResponse(200, "{\"requeued\":false}");
@@ -146,7 +146,7 @@ class RunsClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出 runs")
+  @DisplayName("list - list runs")
   class ListTest {
 
     @BeforeEach
@@ -156,7 +156,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("应返回所有 runs")
+    @DisplayName("should return all runs")
     void shouldReturnAllRuns() throws Exception {
 
       httpClient.setResponse(
@@ -171,7 +171,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("按 workflow ID 过滤应返回相关 runs")
+    @DisplayName("filtering by workflow ID should return related runs")
     void shouldFilterByWorkflowId() throws Exception {
 
       httpClient.setResponse(
@@ -185,7 +185,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("按 status 过滤应返回匹配 runs")
+    @DisplayName("filtering by status should return matching runs")
     void shouldFilterByStatus() throws Exception {
 
       httpClient.setResponse(
@@ -199,7 +199,7 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("空列表应返回空集合")
+    @DisplayName("empty list should return an empty collection")
     void emptyList_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(
@@ -212,11 +212,11 @@ class RunsClientTest {
   }
 
   @Nested
-  @DisplayName("subscribeToStream - 订阅流事件")
+  @DisplayName("subscribeToStream - subscribe to stream events")
   class SubscribeToStreamTest {
 
     @Test
-    @DisplayName("gRPC streaming 未实现时应抛 HatchetStateException")
+    @DisplayName("should throw HatchetStateException when gRPC streaming is not implemented")
     void grpcNotImplemented_shouldThrowHatchetStateException() {
 
       assertThatThrownBy(() -> runsClient.subscribeToStream("run-001"))
@@ -226,11 +226,12 @@ class RunsClientTest {
   }
 
   @Nested
-  @DisplayName("branchDurableTask - 分支 durable task（tenantId 未配置时 fail-fast）")
+  @DisplayName("branchDurableTask - branch durable task (fail-fast when tenantId not configured)")
   class BranchDurableTaskTest {
 
     @Test
-    @DisplayName("未注入 tenantId 时应抛 HatchetArgumentException（tenant-scoped 端点无法拼 path）")
+    @DisplayName(
+        "should throw HatchetArgumentException when tenantId is not injected (tenant-scoped endpoint cannot build path)")
     void tenantIdNotConfigured_shouldThrowHatchetArgumentException() {
 
       assertThatThrownBy(() -> runsClient.branchDurableTask("task-external-001", 10L, 1L))

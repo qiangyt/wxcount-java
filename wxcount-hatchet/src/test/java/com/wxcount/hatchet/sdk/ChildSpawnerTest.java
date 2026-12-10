@@ -789,7 +789,8 @@ class ChildSpawnerTest {
   }
 
   @Test
-  @DisplayName("spawnChild 含 active span → additionalMetadata = JSON {\"traceparent\":\"00-...\"}")
+  @DisplayName(
+      "spawnChild with active span -> additionalMetadata = JSON {\"traceparent\":\"00-...\"}")
   void spawnChild_withActiveSpan_shouldInjectTraceparentJson() {
     fakeEngine.nextTriggerRunId = "child-tp-001";
     fakeEngine.nextRunDetails = buildDoneResponse("{}", RunStatus.COMPLETED, false);
@@ -813,7 +814,7 @@ class ChildSpawnerTest {
   }
 
   @Test
-  @DisplayName("spawnChild 无 active span → additionalMetadata 为空字符串（no-op）")
+  @DisplayName("spawnChild with no active span -> additionalMetadata is empty string (no-op)")
   void spawnChild_withNoActiveSpan_shouldSetEmptyAdditionalMetadata() {
     fakeEngine.nextTriggerRunId = "child-tp-002";
     fakeEngine.nextRunDetails = buildDoneResponse("{}", RunStatus.COMPLETED, false);

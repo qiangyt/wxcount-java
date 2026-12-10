@@ -9,7 +9,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class DurationHelperTest {
 
   @Test
-  @DisplayName("elapsedMillis：与 nanoTime 起点一致的耗时（>= 0、误差 << 1s）")
+  @DisplayName(
+      "elapsedMillis: elapsed time consistent with the nanoTime start point (>= 0, error << 1s)")
   void testElapsedMillis() {
     long start = System.nanoTime();
 
@@ -19,18 +20,19 @@ class DurationHelperTest {
     }
     long elapsed = DurationHelper.elapsedMillis(start);
 
-    assertTrue(elapsed >= 0, "耗时非负");
-    assertTrue(elapsed < 1000, "5ms 操作不可能过 1s，实测=" + elapsed + "ms");
+    assertTrue(elapsed >= 0, "elapsed must be non-negative");
+    assertTrue(elapsed < 1000, "a 5ms operation cannot exceed 1s, actual=" + elapsed + "ms");
   }
 
   @Test
-  @DisplayName("elapsedMillis:startNanos=0 (unix 起步初值) → 非常大但有限长整数（不抛）")
+  @DisplayName(
+      "elapsedMillis: startNanos=0 (unix epoch initial value) -> a very large but finite long (does not throw)")
   void testElapsedMillis_fromZeroStart() {
     long elapsed = DurationHelper.elapsedMillis(0L);
 
-    assertTrue(elapsed > 0, "从 0 起算耗时很大（自 unix epoch 至今）");
+    assertTrue(elapsed > 0, "elapsed from 0 is very large (from the unix epoch until now)");
 
-    assertTrue(elapsed < 10L * 365 * 86400 * 1000, "10 年内");
+    assertTrue(elapsed < 10L * 365 * 86400 * 1000, "within 10 years");
   }
 
   @Test

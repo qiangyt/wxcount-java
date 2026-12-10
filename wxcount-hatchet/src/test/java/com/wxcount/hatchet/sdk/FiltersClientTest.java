@@ -24,11 +24,11 @@ class FiltersClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出所有 filters")
+  @DisplayName("list - list all filters")
   class ListTest {
 
     @Test
-    @DisplayName("应返回 filter 列表")
+    @DisplayName("should return the filter list")
     void shouldReturnFilterList() throws Exception {
 
       httpClient.setResponse(
@@ -43,7 +43,7 @@ class FiltersClientTest {
     }
 
     @Test
-    @DisplayName("应按 workflow ID 过滤")
+    @DisplayName("should filter by workflow ID")
     void shouldFilterByWorkflowId() throws Exception {
 
       httpClient.setResponse(
@@ -58,11 +58,11 @@ class FiltersClientTest {
   }
 
   @Nested
-  @DisplayName("get - 获取单个 filter")
+  @DisplayName("get - get a single filter")
   class GetTest {
 
     @Test
-    @DisplayName("应返回指定 ID 的 filter 详情")
+    @DisplayName("should return the filter details for the given ID")
     void shouldReturnFilterDetails() throws Exception {
 
       httpClient.setResponse(
@@ -77,7 +77,7 @@ class FiltersClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 ID 应抛异常")
+    @DisplayName("non-existent ID should throw an exception")
     void nonExistentId_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"filter not found\"}");
@@ -89,11 +89,11 @@ class FiltersClientTest {
   }
 
   @Nested
-  @DisplayName("create - 创建 filter")
+  @DisplayName("create - create filter")
   class CreateTest {
 
     @Test
-    @DisplayName("应返回创建的 filter 对象")
+    @DisplayName("should return the created filter object")
     void shouldReturnCreatedFilter() throws Exception {
 
       httpClient.setResponse(
@@ -110,7 +110,7 @@ class FiltersClientTest {
     }
 
     @Test
-    @DisplayName("HTTP 4xx 应抛 HatchetRpcException")
+    @DisplayName("HTTP 4xx should throw HatchetRpcException")
     void http4xx_shouldThrowHatchetRpcException() {
 
       httpClient.setResponse(400, "{\"error\":\"invalid expression syntax\"}");
@@ -123,11 +123,11 @@ class FiltersClientTest {
   }
 
   @Nested
-  @DisplayName("delete - 删除 filter")
+  @DisplayName("delete - delete filter")
   class DeleteTest {
 
     @Test
-    @DisplayName("应成功删除 filter")
+    @DisplayName("should successfully delete the filter")
     void shouldDeleteFilter() throws Exception {
 
       httpClient.setResponse(200, "{\"success\":true}");
@@ -138,7 +138,7 @@ class FiltersClientTest {
     }
 
     @Test
-    @DisplayName("删除后 get 应抛异常")
+    @DisplayName("get after delete should throw an exception")
     void afterDelete_getShouldThrowException() throws Exception {
 
       httpClient.setResponse(200, "{\"success\":true}");
@@ -153,11 +153,11 @@ class FiltersClientTest {
   }
 
   @Nested
-  @DisplayName("update - 更新 filter")
+  @DisplayName("update - update filter")
   class UpdateTest {
 
     @Test
-    @DisplayName("应返回更新后的 filter 对象")
+    @DisplayName("should return the updated filter object")
     void shouldReturnUpdatedFilter() throws Exception {
 
       httpClient.setResponse(
@@ -173,7 +173,7 @@ class FiltersClientTest {
     }
 
     @Test
-    @DisplayName("更新不存在的 filter 应抛异常")
+    @DisplayName("updating a non-existent filter should throw an exception")
     void updateNonExistent_shouldThrowException() {
 
       httpClient.setResponse(404, "{\"error\":\"filter not found\"}");
@@ -186,11 +186,11 @@ class FiltersClientTest {
   }
 
   @Nested
-  @DisplayName("CRUD 流程 - 端到端测试")
+  @DisplayName("CRUD flow - end-to-end test")
   class CrudFlowTest {
 
     @Test
-    @DisplayName("完整 CRUD 流程：create → list → get → update → delete")
+    @DisplayName("full CRUD flow: create -> list -> get -> update -> delete")
     void fullCrudFlow_shouldWorkCorrectly() throws Exception {
 
       httpClient.setResponse(

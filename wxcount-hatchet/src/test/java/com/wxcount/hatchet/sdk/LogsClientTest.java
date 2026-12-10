@@ -23,11 +23,11 @@ class LogsClientTest {
   }
 
   @Nested
-  @DisplayName("list - 列出指定 run 的 audit logs")
+  @DisplayName("list - list audit logs for the given run")
   class ListByRunIdTest {
 
     @Test
-    @DisplayName("应返回指定 run 的所有 audit logs")
+    @DisplayName("should return all audit logs for the given run")
     void shouldReturnAuditLogsForRun() throws Exception {
 
       httpClient.setResponse(
@@ -46,7 +46,7 @@ class LogsClientTest {
     }
 
     @Test
-    @DisplayName("空列表应返回空集合")
+    @DisplayName("empty list should return an empty collection")
     void emptyList_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(200, "[]");
@@ -58,11 +58,11 @@ class LogsClientTest {
   }
 
   @Nested
-  @DisplayName("list - 带过滤条件的 audit logs")
+  @DisplayName("list - audit logs with filter conditions")
   class ListWithFiltersTest {
 
     @Test
-    @DisplayName("按 action 过滤应返回匹配的 logs")
+    @DisplayName("filtering by action should return matching logs")
     void shouldFilterByAction() throws Exception {
 
       httpClient.setResponse(
@@ -76,7 +76,7 @@ class LogsClientTest {
     }
 
     @Test
-    @DisplayName("按 actor 过滤应返回匹配的 logs")
+    @DisplayName("filtering by actor should return matching logs")
     void shouldFilterByActor() throws Exception {
 
       httpClient.setResponse(
@@ -90,7 +90,7 @@ class LogsClientTest {
     }
 
     @Test
-    @DisplayName("不存在的 run ID 应返回空列表")
+    @DisplayName("non-existent run ID should return an empty list")
     void nonExistentRunId_shouldReturnEmptyList() throws Exception {
 
       httpClient.setResponse(200, "[]");

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-@DisplayName("DispatchEngine 异常隔离与可观测性测试")
+@DisplayName("DispatchEngine exception isolation and observability tests")
 class DispatchEngineExceptionHandlingTest {
 
   @DomainEvent(key = "test.event", scope = EventScope.IN_PROCESS, cast = EventCast.MULTICAST)
@@ -43,11 +43,11 @@ class DispatchEngineExceptionHandlingTest {
   }
 
   @Nested
-  @DisplayName("handler 异常隔离")
+  @DisplayName("Handler exception isolation")
   class HandlerExceptionIsolationTests {
 
     @Test
-    @DisplayName("单个 handler 异常不应影响其他 handler")
+    @DisplayName("A single handler exception should not affect other handlers")
     void shouldNotAffectOtherHandlersWhenOneFails() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -79,12 +79,12 @@ class DispatchEngineExceptionHandlingTest {
 
       dispatchEngine.dispatch(event, def);
 
-      assertTrue(successSubscriber.wasCalled(), "成功 handler 应被调用");
-      assertTrue(failingSubscriber.wasCalled(), "失败 handler 也应被调用");
+      assertTrue(successSubscriber.wasCalled(), "The successful handler should be invoked");
+      assertTrue(failingSubscriber.wasCalled(), "The failing handler should also be invoked");
     }
 
     @Test
-    @DisplayName("handler 异常不应传播给发布方")
+    @DisplayName("Handler exceptions should not propagate to the publisher")
     void shouldNotPropagateExceptionToPublisher() throws NoSuchMethodException {
 
       var springPublisher = mock(org.springframework.context.ApplicationEventPublisher.class);
@@ -114,11 +114,11 @@ class DispatchEngineExceptionHandlingTest {
   }
 
   @Nested
-  @DisplayName("handler 异常 metrics")
+  @DisplayName("Handler exception metrics")
   class HandlerExceptionMetricsTests {
 
     @Test
-    @DisplayName("handler 异常时应记录 error outcome metric")
+    @DisplayName("An error outcome metric should be recorded when a handler throws")
     void shouldRecordErrorMetricOnHandlerException() throws NoSuchMethodException {
 
       var meterRegistry = new SimpleMeterRegistry();
@@ -148,12 +148,12 @@ class DispatchEngineExceptionHandlingTest {
       dispatchEngine.dispatch(event, def);
 
       var counter = meterRegistry.find("eventhub.handler.invoke.count").counter();
-      assertNotNull(counter, "应存在 eventhub.handler.invoke.count 指标");
-      assertEquals(1.0, counter.count(), "error outcome 计数应为 1");
+      assertNotNull(counter, "The eventhub.handler.invoke.count metric should exist");
+      assertEquals(1.0, counter.count(), "The error outcome count should be 1");
     }
 
     @Test
-    @DisplayName("handler 成功时不应记录 error outcome metric")
+    @DisplayName("No error outcome metric should be recorded when a handler succeeds")
     void shouldNotRecordErrorMetricOnSuccess() throws NoSuchMethodException {
 
       var meterRegistry = new SimpleMeterRegistry();
@@ -185,7 +185,7 @@ class DispatchEngineExceptionHandlingTest {
       var counter = meterRegistry.find("eventhub.handler.invoke.count").counter();
 
       if (counter != null) {
-        assertEquals(0.0, counter.count(), "成功时 error outcome 计数应为 0");
+        assertEquals(0.0, counter.count(), "The error outcome count should be 0 on success");
       }
     }
   }

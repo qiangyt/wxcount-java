@@ -51,7 +51,7 @@ class NotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new NotFoundException(code);
     new NotFoundException(code, "msg");
@@ -61,7 +61,7 @@ class NotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     NotFoundException ex = new NotFoundException(code);
     assertEquals(404, ex.getHttpStatus());

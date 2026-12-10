@@ -6,15 +6,15 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("@DomainEvent 注解测试")
+@DisplayName("@DomainEvent annotation tests")
 class DomainEventAnnotationTest {
 
   @Nested
-  @DisplayName("EventScope 枚举值")
+  @DisplayName("EventScope enum values")
   class EventScopeTests {
 
     @Test
-    @DisplayName("应包含 IN_PROCESS 和 CROSS_PROCESS 两个值")
+    @DisplayName("Should contain exactly the two values IN_PROCESS and CROSS_PROCESS")
     void shouldHaveAllValues() {
       EventScope[] values = EventScope.values();
       assertEquals(2, values.length);
@@ -22,24 +22,24 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("IN_PROCESS 应为第一个枚举值")
+    @DisplayName("IN_PROCESS should be the first enum value")
     void inProcessShouldBeFirst() {
       assertEquals(0, EventScope.IN_PROCESS.ordinal());
     }
 
     @Test
-    @DisplayName("CROSS_PROCESS 应为第二个枚举值")
+    @DisplayName("CROSS_PROCESS should be the second enum value")
     void crossProcessShouldBeSecond() {
       assertEquals(1, EventScope.CROSS_PROCESS.ordinal());
     }
   }
 
   @Nested
-  @DisplayName("EventCast 枚举值")
+  @DisplayName("EventCast enum values")
   class EventCastTests {
 
     @Test
-    @DisplayName("应包含 MULTICAST 和 UNICAST 两个值")
+    @DisplayName("Should contain exactly the two values MULTICAST and UNICAST")
     void shouldHaveAllValues() {
       EventCast[] values = EventCast.values();
       assertEquals(2, values.length);
@@ -47,24 +47,24 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("MULTICAST 应为第一个枚举值")
+    @DisplayName("MULTICAST should be the first enum value")
     void multicastShouldBeFirst() {
       assertEquals(0, EventCast.MULTICAST.ordinal());
     }
 
     @Test
-    @DisplayName("UNICAST 应为第二个枚举值")
+    @DisplayName("UNICAST should be the second enum value")
     void unicastShouldBeSecond() {
       assertEquals(1, EventCast.UNICAST.ordinal());
     }
   }
 
   @Nested
-  @DisplayName("UnicastStrategy 枚举值")
+  @DisplayName("UnicastStrategy enum values")
   class UnicastStrategyTests {
 
     @Test
-    @DisplayName("应包含 SOLE、ROUND_ROBIN、PRIORITY 三个值")
+    @DisplayName("Should contain exactly the three values SOLE, ROUND_ROBIN, PRIORITY")
     void shouldHaveAllValues() {
       UnicastStrategy[] values = UnicastStrategy.values();
       assertEquals(3, values.length);
@@ -76,30 +76,30 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("SOLE 应为第一个枚举值")
+    @DisplayName("SOLE should be the first enum value")
     void soleShouldBeFirst() {
       assertEquals(0, UnicastStrategy.SOLE.ordinal());
     }
 
     @Test
-    @DisplayName("ROUND_ROBIN 应为第二个枚举值")
+    @DisplayName("ROUND_ROBIN should be the second enum value")
     void roundRobinShouldBeSecond() {
       assertEquals(1, UnicastStrategy.ROUND_ROBIN.ordinal());
     }
 
     @Test
-    @DisplayName("PRIORITY 应为第三个枚举值")
+    @DisplayName("PRIORITY should be the third enum value")
     void priorityShouldBeThird() {
       assertEquals(2, UnicastStrategy.PRIORITY.ordinal());
     }
   }
 
   @Nested
-  @DisplayName("ExecMode 枚举值")
+  @DisplayName("ExecMode enum values")
   class ExecModeTests {
 
     @Test
-    @DisplayName("应包含 SYNC 和 ASYNC 两个值")
+    @DisplayName("Should contain exactly the two values SYNC and ASYNC")
     void shouldHaveAllValues() {
       ExecMode[] values = ExecMode.values();
       assertEquals(2, values.length);
@@ -107,13 +107,13 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("SYNC 应为第一个枚举值")
+    @DisplayName("SYNC should be the first enum value")
     void syncShouldBeFirst() {
       assertEquals(0, ExecMode.SYNC.ordinal());
     }
 
     @Test
-    @DisplayName("ASYNC 应为第二个枚举值")
+    @DisplayName("ASYNC should be the second enum value")
     void asyncShouldBeSecond() {
       assertEquals(1, ExecMode.ASYNC.ordinal());
     }
@@ -135,71 +135,73 @@ class DomainEventAnnotationTest {
   record TestEventWithPartial() {}
 
   @Nested
-  @DisplayName("注解属性解析")
+  @DisplayName("Annotation attribute resolution")
   class AnnotationAttributeTests {
 
     @Test
-    @DisplayName("key 属性必须存在且正确返回")
+    @DisplayName("The key attribute must exist and return the correct value")
     void keyShouldReturnCorrectValue() throws NoSuchMethodException {
       Class<TestEventWithDefaults> clazz = TestEventWithDefaults.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertNotNull(annotation, "注解应存在");
-      assertEquals("test.default", annotation.key(), "key 应匹配");
+      assertNotNull(annotation, "The annotation should be present");
+      assertEquals("test.default", annotation.key(), "key should match");
     }
 
     @Test
-    @DisplayName("默认值: scope=IN_PROCESS")
+    @DisplayName("Default value: scope=IN_PROCESS")
     void defaultScopeShouldBeInProcess() throws NoSuchMethodException {
       Class<TestEventWithDefaults> clazz = TestEventWithDefaults.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertEquals(EventScope.IN_PROCESS, annotation.scope(), "默认 scope 应为 IN_PROCESS");
+      assertEquals(
+          EventScope.IN_PROCESS, annotation.scope(), "The default scope should be IN_PROCESS");
     }
 
     @Test
-    @DisplayName("默认值: cast=MULTICAST")
+    @DisplayName("Default value: cast=MULTICAST")
     void defaultCastShouldBeMulticast() throws NoSuchMethodException {
       Class<TestEventWithDefaults> clazz = TestEventWithDefaults.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertEquals(EventCast.MULTICAST, annotation.cast(), "默认 cast 应为 MULTICAST");
+      assertEquals(EventCast.MULTICAST, annotation.cast(), "The default cast should be MULTICAST");
     }
 
     @Test
-    @DisplayName("默认值: unicast=SOLE")
+    @DisplayName("Default value: unicast=SOLE")
     void defaultUnicastShouldBeSole() throws NoSuchMethodException {
       Class<TestEventWithDefaults> clazz = TestEventWithDefaults.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertEquals(UnicastStrategy.SOLE, annotation.unicast(), "默认 unicast 应为 SOLE");
+      assertEquals(
+          UnicastStrategy.SOLE, annotation.unicast(), "The default unicast should be SOLE");
     }
 
     @Test
-    @DisplayName("默认值: durable=false")
+    @DisplayName("Default value: durable=false")
     void defaultDurableShouldBeFalse() throws NoSuchMethodException {
       Class<TestEventWithDefaults> clazz = TestEventWithDefaults.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertFalse(annotation.durable(), "默认 durable 应为 false");
+      assertFalse(annotation.durable(), "The default durable should be false");
     }
 
     @Test
-    @DisplayName("默认值: afterCommit=true")
+    @DisplayName("Default value: afterCommit=true")
     void defaultAfterCommitShouldBeTrue() throws NoSuchMethodException {
       Class<TestEventWithDefaults> clazz = TestEventWithDefaults.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertTrue(annotation.afterCommit(), "默认 afterCommit 应为 true");
+      assertTrue(annotation.afterCommit(), "The default afterCommit should be true");
     }
 
     @Test
-    @DisplayName("自定义值应正确解析")
+    @DisplayName("Custom values should be resolved correctly")
     void customValuesShouldParseCorrectly() throws NoSuchMethodException {
       Class<TestEventWithCustom> clazz = TestEventWithCustom.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertNotNull(annotation, "注解应存在");
+      assertNotNull(annotation, "The annotation should be present");
       assertEquals("test.custom", annotation.key());
       assertEquals(EventScope.CROSS_PROCESS, annotation.scope());
       assertEquals(EventCast.UNICAST, annotation.cast());
@@ -209,12 +211,12 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("部分自定义值应正确解析，其余使用默认值")
+    @DisplayName("Partially customized values should be resolved correctly; the rest use defaults")
     void partialCustomValuesShouldParseCorrectly() throws NoSuchMethodException {
       Class<TestEventWithPartial> clazz = TestEventWithPartial.class;
       DomainEvent annotation = clazz.getAnnotation(DomainEvent.class);
 
-      assertNotNull(annotation, "注解应存在");
+      assertNotNull(annotation, "The annotation should be present");
       assertEquals("test.partial", annotation.key());
       assertEquals(EventScope.CROSS_PROCESS, annotation.scope());
 
@@ -226,11 +228,11 @@ class DomainEventAnnotationTest {
   }
 
   @Nested
-  @DisplayName("注解元数据")
+  @DisplayName("Annotation metadata")
   class AnnotationMetadataTests {
 
     @Test
-    @DisplayName("注解应标注在 TYPE 上")
+    @DisplayName("The annotation should be targeted at TYPE")
     void annotationTargetShouldBeType() {
       DomainEvent annotation = TestEventWithDefaults.class.getAnnotation(DomainEvent.class);
       assertNotNull(annotation);
@@ -244,7 +246,7 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("注解应保留到运行时")
+    @DisplayName("The annotation should be retained at runtime")
     void annotationRetentionShouldBeRuntime() {
       java.lang.annotation.Retention retention =
           DomainEvent.class.getAnnotation(java.lang.annotation.Retention.class);
@@ -254,25 +256,25 @@ class DomainEventAnnotationTest {
   }
 
   @Nested
-  @DisplayName("枚举名称一致性")
+  @DisplayName("Enum name consistency")
   class EnumNameTests {
 
     @Test
-    @DisplayName("EventScope 枚举名应与设计文档一致")
+    @DisplayName("EventScope enum names should match the design document")
     void eventScopeNamesShouldMatchDesign() {
       assertEquals("IN_PROCESS", EventScope.IN_PROCESS.name());
       assertEquals("CROSS_PROCESS", EventScope.CROSS_PROCESS.name());
     }
 
     @Test
-    @DisplayName("EventCast 枚举名应与设计文档一致")
+    @DisplayName("EventCast enum names should match the design document")
     void eventCastNamesShouldMatchDesign() {
       assertEquals("MULTICAST", EventCast.MULTICAST.name());
       assertEquals("UNICAST", EventCast.UNICAST.name());
     }
 
     @Test
-    @DisplayName("UnicastStrategy 枚举名应与设计文档一致")
+    @DisplayName("UnicastStrategy enum names should match the design document")
     void unicastStrategyNamesShouldMatchDesign() {
       assertEquals("SOLE", UnicastStrategy.SOLE.name());
       assertEquals("ROUND_ROBIN", UnicastStrategy.ROUND_ROBIN.name());
@@ -280,7 +282,7 @@ class DomainEventAnnotationTest {
     }
 
     @Test
-    @DisplayName("ExecMode 枚举名应与设计文档一致")
+    @DisplayName("ExecMode enum names should match the design document")
     void execModeNamesShouldMatchDesign() {
       assertEquals("SYNC", ExecMode.SYNC.name());
       assertEquals("ASYNC", ExecMode.ASYNC.name());

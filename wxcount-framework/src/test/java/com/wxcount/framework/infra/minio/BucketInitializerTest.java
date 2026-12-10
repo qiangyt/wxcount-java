@@ -35,7 +35,7 @@ class BucketInitializerTest {
   }
 
   @Test
-  @DisplayName("createBucket: bucketName=null → 400 INVALID_ARGUMENT")
+  @DisplayName("createBucket: bucketName=null -> 400 INVALID_ARGUMENT")
   void createBucket_blankBucketName_throws() throws Exception {
     assertThrows(BadRequestException.class, () -> initializer.createBucket(null));
     assertThrows(BadRequestException.class, () -> initializer.createBucket(""));
@@ -43,7 +43,7 @@ class BucketInitializerTest {
   }
 
   @Test
-  @DisplayName("createBucket: bucket 已存在 → 幂等跳过")
+  @DisplayName("createBucket: bucket already exists -> idempotent skip")
   void createBucket_alreadyExists_skips() throws Exception {
     when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(true);
     initializer.createBucket("existing-bucket");
@@ -52,7 +52,7 @@ class BucketInitializerTest {
   }
 
   @Test
-  @DisplayName("deleteBucket: bucketName=null → 400 INVALID_ARGUMENT")
+  @DisplayName("deleteBucket: bucketName=null -> 400 INVALID_ARGUMENT")
   void deleteBucket_blankBucketName_throws() throws Exception {
     assertThrows(BadRequestException.class, () -> initializer.deleteBucket(null));
     assertThrows(BadRequestException.class, () -> initializer.deleteBucket(""));
@@ -60,7 +60,7 @@ class BucketInitializerTest {
   }
 
   @Test
-  @DisplayName("deleteBucket: NoSuchBucket 视为成功（幂等）")
+  @DisplayName("deleteBucket: NoSuchBucket treated as success (idempotent)")
   void deleteBucket_noSuchBucket_isIdempotent() throws Exception {
     ErrorResponseException noSuchBucket = mock(ErrorResponseException.class);
     when(noSuchBucket.getMessage()).thenReturn("NoSuchBucket: The specified bucket does not exist");
@@ -71,7 +71,7 @@ class BucketInitializerTest {
   }
 
   @Test
-  @DisplayName("deleteBucket: 其他异常 → SystemException (INFRA-5001)")
+  @DisplayName("deleteBucket: other exception -> SystemException (INFRA-5001)")
   void deleteBucket_otherException_throws() throws Exception {
     ErrorResponseException otherError = mock(ErrorResponseException.class);
     when(otherError.getMessage()).thenReturn("SomeOtherError: internal error");
@@ -83,7 +83,7 @@ class BucketInitializerTest {
   }
 
   @Test
-  @DisplayName("deleteBucket: 成功删除 → 调用 removeBucket")
+  @DisplayName("deleteBucket: successful delete -> calls removeBucket")
   void deleteBucket_success() throws Exception {
     initializer.deleteBucket("test-bucket");
     verify(minioClient).removeBucket(any(RemoveBucketArgs.class));

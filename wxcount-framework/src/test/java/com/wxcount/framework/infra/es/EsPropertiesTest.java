@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class EsPropertiesTest {
 
   @Test
-  @DisplayName("默认线程池大小 = min(CPU×2, 32)")
+  @DisplayName("default thread pool size = min(CPU*2, 32)")
   void defaultThreadPoolSize() {
     var props = new EsProperties();
     int expected = Math.min(Runtime.getRuntime().availableProcessors() * 2, 32);
@@ -16,7 +16,7 @@ class EsPropertiesTest {
   }
 
   @Test
-  @DisplayName("自定义线程池大小")
+  @DisplayName("custom thread pool size")
   void customThreadPoolSize() {
     var props = new EsProperties();
     props.setThreadPoolSize(16);

@@ -47,7 +47,7 @@ public final class HatchetManagementClient implements AutoCloseable {
     this.http = http;
     String url = props.getRestApiUrl();
     if (url == null || url.isBlank()) {
-      throw new HatchetArgumentException("hatchet restApiUrl 不得为空");
+      throw new HatchetArgumentException("hatchet restApiUrl must not be empty");
     }
     this.baseUrl = url.endsWith("/") ? url.substring(0, url.length() - 1) : url;
   }
@@ -82,7 +82,7 @@ public final class HatchetManagementClient implements AutoCloseable {
             .orElseThrow(
                 () ->
                     new HatchetManagementException(
-                        "tenant slug 冲突但 memberships 查不到既有: " + slug, e));
+                        "tenant slug conflicts but no existing membership found: " + slug, e));
       }
       throw e;
     }
@@ -137,7 +137,9 @@ public final class HatchetManagementClient implements AutoCloseable {
       process = new ProcessBuilder(command).start();
     } catch (IOException e) {
       throw new HatchetManagementException(
-          "hatchet mint 失败（CLI 通道）：docker 执行 IO 异常（docker 不在 PATH）: container=" + containerName, e);
+          "hatchet mint failed (CLI channel): docker exec IO error (docker not on PATH): container="
+              + containerName,
+          e);
     }
     String stdout;
     String stderr;
@@ -148,15 +150,17 @@ public final class HatchetManagementClient implements AutoCloseable {
       exitCode = process.waitFor();
     } catch (IOException e) {
       process.destroyForcibly();
-      throw new HatchetManagementException("hatchet mint 失败（CLI 通道）：读取输出 IO 异常", e);
+      throw new HatchetManagementException(
+          "hatchet mint failed (CLI channel): IO error reading output", e);
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
       process.destroyForcibly();
-      throw new HatchetManagementException("hatchet mint 失败（CLI 通道）：执行被中断", e);
+      throw new HatchetManagementException(
+          "hatchet mint failed (CLI channel): execution interrupted", e);
     }
     if (exitCode != 0) {
       throw new HatchetManagementException(
-          "hatchet mint 失败（CLI 通道）: container="
+          "hatchet mint failed (CLI channel): container="
               + containerName
               + " exitCode="
               + exitCode
@@ -174,7 +178,8 @@ public final class HatchetManagementClient implements AutoCloseable {
       }
     }
     throw new HatchetManagementException(
-        "hatchet mint 失败（CLI 通道）：输出不含 token（首行非 JWT）: container=" + containerName);
+        "hatchet mint failed (CLI channel): output contains no token (first line is not a JWT): container="
+            + containerName);
   }
 
   @Override
@@ -195,7 +200,8 @@ public final class HatchetManagementClient implements AutoCloseable {
       try {
         return action.get();
       } catch (HatchetUnauthorizedException e2) {
-        throw new HatchetManagementException("hatchet 管理面会话失效且重登后仍 401: " + path, e2);
+        throw new HatchetManagementException(
+            "hatchet management session expired and still 401 after re-login: " + path, e2);
       }
     }
   }
@@ -217,11 +223,15 @@ public final class HatchetManagementClient implements AutoCloseable {
         int status = resp.getCode();
         if (status == 401 || status == 403) {
           throw new HatchetManagementException(
-              "hatchet 管理面 login 被拒（凭证无效）: status=" + status + " path=" + LOGIN_PATH, status);
+              "hatchet management login rejected (invalid credentials): status="
+                  + status
+                  + " path="
+                  + LOGIN_PATH,
+              status);
         }
         if (status >= 400) {
           throw new HatchetManagementException(
-              "hatchet 管理面 login 失败: status=" + status + " path=" + LOGIN_PATH, status);
+              "hatchet management login failed: status=" + status + " path=" + LOGIN_PATH, status);
         }
         sessionCookie = extractSessionCookie(resp);
         readJson(resp.getEntity());
@@ -229,7 +239,8 @@ public final class HatchetManagementClient implements AutoCloseable {
         resp.close();
       }
     } catch (IOException e) {
-      throw new HatchetManagementException("hatchet 管理面 login IO 失败: path=" + LOGIN_PATH, e);
+      throw new HatchetManagementException(
+          "hatchet management login IO error: path=" + LOGIN_PATH, e);
     }
     log.info("[hatchet-mgmt] login ok: path={} status=200", LOGIN_PATH);
   }
@@ -243,7 +254,9 @@ public final class HatchetManagementClient implements AutoCloseable {
       }
     }
     throw new HatchetManagementException(
-        "hatchet 管理面 login 响应缺 Set-Cookie: " + COOKIE_NAME + "（引擎行为漂移）");
+        "hatchet management login response missing Set-Cookie: "
+            + COOKIE_NAME
+            + " (engine behavior drift)");
   }
 
   private JsonNode doPost(String path, Map<String, Object> payload) {
@@ -268,11 +281,12 @@ public final class HatchetManagementClient implements AutoCloseable {
       try {
         int status = resp.getCode();
         if (status == 401) {
-          throw new HatchetUnauthorizedException("hatchet 管理面会话失效: status=401 path=" + path);
+          throw new HatchetUnauthorizedException(
+              "hatchet management session expired: status=401 path=" + path);
         }
         if (status >= 400) {
           throw new HatchetManagementException(
-              "hatchet 管理面调用失败: status=" + status + " path=" + path, status);
+              "hatchet management call failed: status=" + status + " path=" + path, status);
         }
         log.debug("[hatchet-mgmt] {} ok: status={}", path, status);
         return readJson(resp.getEntity());
@@ -280,7 +294,7 @@ public final class HatchetManagementClient implements AutoCloseable {
         resp.close();
       }
     } catch (IOException e) {
-      throw new HatchetManagementException("hatchet 管理面调用 IO 失败: path=" + path, e);
+      throw new HatchetManagementException("hatchet management call IO error: path=" + path, e);
     }
   }
 
@@ -288,7 +302,7 @@ public final class HatchetManagementClient implements AutoCloseable {
     try {
       return mapper.writeValueAsString(payload);
     } catch (Exception e) {
-      throw new HatchetManagementException("JSON 序列化失败", e);
+      throw new HatchetManagementException("JSON serialization failed", e);
     }
   }
 
@@ -297,7 +311,7 @@ public final class HatchetManagementClient implements AutoCloseable {
     try {
       body = readBody(entity);
     } catch (IOException e) {
-      throw new HatchetManagementException("读取响应体失败", e);
+      throw new HatchetManagementException("Failed to read response body", e);
     }
     if (body.isBlank()) {
       return mapper.createObjectNode();
@@ -305,7 +319,7 @@ public final class HatchetManagementClient implements AutoCloseable {
     try {
       return mapper.readTree(body);
     } catch (Exception e) {
-      throw new HatchetManagementException("JSON 反序列化失败: " + truncate(body), e);
+      throw new HatchetManagementException("JSON deserialization failed: " + truncate(body), e);
     }
   }
 

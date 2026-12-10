@@ -10,7 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@DisplayName("双层异常结构协同测试")
+@DisplayName("two-layer exception hierarchy integration test")
 class HttpCodeSubclassTest {
 
   private static final List<Class<? extends BaseException>> FOUR_XX =
@@ -31,7 +31,7 @@ class HttpCodeSubclassTest {
           GatewayTimeoutException.class);
 
   @Test
-  @DisplayName("4xx 子类继承 BusinessException 或 AuthException")
+  @DisplayName("4xx subclasses extend BusinessException or AuthException")
   void four_xx_subclasses_extend_business_or_auth() {
     for (Class<? extends BaseException> cls : FOUR_XX) {
       assertTrue(
@@ -46,7 +46,7 @@ class HttpCodeSubclassTest {
   }
 
   @Test
-  @DisplayName("5xx 子类继承 SystemException")
+  @DisplayName("5xx subclasses extend SystemException")
   void five_xx_subclasses_extend_system() {
     for (Class<? extends BaseException> cls : FIVE_XX) {
       assertTrue(
@@ -59,7 +59,8 @@ class HttpCodeSubclassTest {
   }
 
   @Test
-  @DisplayName("子类精确校验：httpStatus 与类名不匹配抛 IllegalArgumentException")
+  @DisplayName(
+      "subclass strict validation: mismatched httpStatus and class name throws IllegalArgumentException")
   void subclass_rejects_mismatched_http_status() {
 
     assertThrows(AssertionError.class, () -> new NotFoundException(SystemErrorCode.INTERNAL_ERROR));
@@ -68,7 +69,7 @@ class HttpCodeSubclassTest {
   }
 
   @Test
-  @DisplayName("11 个子类不引入新字段")
+  @DisplayName("the 11 subclasses introduce no new fields")
   void subclass_introduces_no_new_fields() {
     List<Class<? extends BaseException>> all =
         java.util.stream.Stream.concat(FOUR_XX.stream(), FIVE_XX.stream()).toList();

@@ -41,7 +41,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("BucketResolver：当前 code → tenant-<code>（S3 合法命名）")
+  @DisplayName("BucketResolver: current code → tenant-<code> (S3-legal naming)")
   void bucket_resolver_returns_tenant_prefixed() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     BucketResolver resolver = new BucketResolver(tenantContext, new MinioProperties());
@@ -50,7 +50,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("BucketResolver：显式 code 重载（下划线转连字符）")
+  @DisplayName("BucketResolver: explicit code overload (underscores converted to hyphens)")
   void bucket_resolver_explicit_code() {
     BucketResolver resolver = new BucketResolver(tenantContext, new MinioProperties());
 
@@ -60,7 +60,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("EsClientResolver：logical index → tenant_<code>_<logical>")
+  @DisplayName("EsClientResolver: logical index → tenant_<code>_<logical>")
   void es_resolver_returns_tenant_logical_index() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     EsClientResolver resolver = new EsClientResolver(tenantContext);
@@ -70,7 +70,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("EsClientResolver：非法 logical 抛 BadRequestException")
+  @DisplayName("EsClientResolver: invalid logical throws BadRequestException")
   void es_resolver_rejects_invalid_logical() {
     EsClientResolver resolver = new EsClientResolver(tenantContext);
 
@@ -80,7 +80,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("TenantAwareRedisTemplate：key 自动加 t:<code>: 前缀")
+  @DisplayName("TenantAwareRedisTemplate: key automatically prefixed with t:<code>:")
   void redis_template_prefixed_key() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
@@ -97,7 +97,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("TenantAwareRedisTemplate：带 TTL 的 set 透传 ttl 参数")
+  @DisplayName("TenantAwareRedisTemplate: set with TTL passes the ttl parameter through")
   void redis_template_set_with_ttl() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
@@ -114,7 +114,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("TenantAwareRedisTemplate：批量 delete 全部加前缀")
+  @DisplayName("TenantAwareRedisTemplate: batch delete prefixes all keys")
   void redis_template_batch_delete_prefixed() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
@@ -127,7 +127,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("TenantAwareRedisTemplate：multiSet 全部 key 加前缀")
+  @DisplayName("TenantAwareRedisTemplate: multiSet prefixes all keys")
   void redis_template_multi_set_prefixed() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("minsheng");
     StringRedisTemplate delegate = mock(StringRedisTemplate.class);
@@ -210,7 +210,8 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver：resolveTenantKey 命中 → 返回 plt_tenant.hatchet_tenant_key")
+  @DisplayName(
+      "HatchetClientResolver: resolveTenantKey hit → returns plt_tenant.hatchet_tenant_key")
   void hatchet_resolver_returns_tenant_key() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     HatchetClientResolver resolver =
@@ -225,7 +226,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver：上下文 code 为 null → TenantContextNotSetException")
+  @DisplayName("HatchetClientResolver: context code is null → TenantContextNotSetException")
   void hatchet_resolver_no_context_throws() {
     when(tenantContext.getCurrentTenantCode()).thenReturn(null);
     HatchetClientResolver resolver =
@@ -236,7 +237,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver：上下文 code 为 blank → TenantContextNotSetException")
+  @DisplayName("HatchetClientResolver: context code is blank → TenantContextNotSetException")
   void hatchet_resolver_blank_context_throws() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("   ");
     HatchetClientResolver resolver =
@@ -247,7 +248,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver：plt_tenant 无 active 行 → TenantNotFoundException")
+  @DisplayName("HatchetClientResolver: no active row in plt_tenant → TenantNotFoundException")
   void hatchet_resolver_unknown_tenant_throws() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("ghost");
     HatchetClientResolver resolver =
@@ -263,7 +264,7 @@ class FourPieceResolversTest {
 
   @Test
   @DisplayName(
-      "HatchetClientResolver：triggerWorkflow 委托 HatchetClient.trigger(name).withInput(input).run()")
+      "HatchetClientResolver: triggerWorkflow delegates to HatchetClient.trigger(name).withInput(input).run()")
   void hatchet_resolver_trigger_delegates_to_hatchet_client() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     HatchetClient client = mock(HatchetClient.class);
@@ -293,7 +294,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver：triggerWorkflow 在 tenant 未注册时 fail-fast")
+  @DisplayName("HatchetClientResolver: triggerWorkflow fails fast when tenant is not registered")
   void hatchet_resolver_trigger_fails_fast_when_tenant_unknown() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("ghost");
     HatchetClient client = mock(HatchetClient.class);
@@ -318,7 +319,7 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver：构造参数 null → IllegalArgumentException")
+  @DisplayName("HatchetClientResolver: null constructor args → IllegalArgumentException")
   void hatchet_resolver_constructor_null_args() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     assertThrows(

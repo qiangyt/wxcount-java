@@ -50,7 +50,7 @@ class HatchetWorkflowAutoRegistrarTest {
 
   @Test
   @DisplayName(
-      "run() 编排：发现 bean → registerWorkflows → register → heartbeat → 逐 bean registerWorkflow → listen")
+      "run() orchestration: discover beans -> registerWorkflows -> register -> heartbeat -> registerWorkflow per bean -> listen")
   void run_orchestratesRegistrationLifecycle() {
     FakeStepWorkflow stepBean = new FakeStepWorkflow();
     FakeDurableWorkflow durableBean = new FakeDurableWorkflow();
@@ -76,7 +76,7 @@ class HatchetWorkflowAutoRegistrarTest {
   }
 
   @Test
-  @DisplayName("无 @Workflow bean 时跳过注册（不 register / 不 listen）")
+  @DisplayName("skip registration when there is no @Workflow bean (no register / no listen)")
   void run_noWorkflowBeans_skipsRegistration() {
     when(applicationContext.getBeansWithAnnotation(Workflow.class)).thenReturn(Map.of());
 

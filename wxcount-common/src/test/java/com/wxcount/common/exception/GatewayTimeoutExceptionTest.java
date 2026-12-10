@@ -51,7 +51,7 @@ class GatewayTimeoutExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器签名可用")
+  @DisplayName("5 constructor signatures are available")
   void fiveConstructors_available() {
     new GatewayTimeoutException(code);
     new GatewayTimeoutException(code, "msg");
@@ -61,7 +61,7 @@ class GatewayTimeoutExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     GatewayTimeoutException ex = new GatewayTimeoutException(code);
     assertEquals(504, ex.getHttpStatus());

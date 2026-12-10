@@ -15,7 +15,7 @@ public final class HtmlTextStripper {
     if (html == null || html.isBlank()) {
       throw new BadRequestException(
           SystemErrorCode.INVALID_ARGUMENT,
-          "HtmlTextStripper.strip 入参不能为 null/blank（调用方应先判 blank 跳过）");
+          "HtmlTextStripper.strip argument must not be null/blank (caller should skip blank input first)");
     }
     return Jsoup.parse(html).text();
   }

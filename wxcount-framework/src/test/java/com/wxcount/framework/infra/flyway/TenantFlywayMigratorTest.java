@@ -32,7 +32,7 @@ class TenantFlywayMigratorTest {
   }
 
   @Test
-  @DisplayName("migrate: tenantCode=null/blank → 400 TENANT_CODE_REQUIRED")
+  @DisplayName("migrate: tenantCode=null/blank -> 400 TENANT_CODE_REQUIRED")
   void migrate_blankTenantCode_throws() throws SQLException {
     BadRequestException ex =
         assertThrows(BadRequestException.class, () -> migrator.migrate(null, "tenant_x"));
@@ -43,21 +43,22 @@ class TenantFlywayMigratorTest {
   }
 
   @Test
-  @DisplayName("migrate: dbSchema=blank → 400 DB_SCHEMA_REQUIRED（覆盖 dbSchema null + blank）")
+  @DisplayName("migrate: dbSchema=blank -> 400 DB_SCHEMA_REQUIRED (covers dbSchema null + blank)")
   void migrate_blankDbSchema_throws() {
     assertThrows(BadRequestException.class, () -> migrator.migrate("x", null));
     assertThrows(BadRequestException.class, () -> migrator.migrate("x", ""));
   }
 
   @Test
-  @DisplayName("migrate: dbSchema 含非法字符（短横线） → 400 INVALID_SCHEMA_IDENTIFIER")
+  @DisplayName("migrate: dbSchema contains illegal char (hyphen) -> 400 INVALID_SCHEMA_IDENTIFIER")
   void migrate_invalidSchemaIdentifier_throws() {
     assertThrows(BadRequestException.class, () -> migrator.migrate("x", "bad-name"));
     assertThrows(BadRequestException.class, () -> migrator.migrate("x", "123abc"));
   }
 
   @Test
-  @DisplayName("ensureSchemaExists: CREATE SCHEMA 抛 SQLException → 包 TenantMigrationException")
+  @DisplayName(
+      "ensureSchemaExists: CREATE SCHEMA throws SQLException -> wrapped in TenantMigrationException")
   void ensureSchemaExists_swingSqlException_throwsTenantMigration() throws SQLException {
     Connection conn = mock(Connection.class);
     PreparedStatement stmt = mock(PreparedStatement.class);
@@ -66,13 +67,14 @@ class TenantFlywayMigratorTest {
     when(stmt.executeUpdate()).thenThrow(new SQLException("permission denied"));
     TenantMigrationException ex =
         assertThrows(TenantMigrationException.class, () -> migrator.migrate("x", "valid_name"));
-    assertTrue(ex.getMessage().contains("CREATE SCHEMA 失败"));
+    assertTrue(ex.getMessage().contains("CREATE SCHEMA failed"));
     assertTrue(ex.getMessage().contains("tenantCode=x"));
     assertTrue(ex.getCause() instanceof SQLException);
   }
 
   @Test
-  @DisplayName("ensureSchemaExists: CREATE SCHEMA 成功 → 产生正确 SQL（schema 用 \"…\" 包裹）")
+  @DisplayName(
+      "ensureSchemaExists: CREATE SCHEMA succeeds -> produces correct SQL (schema wrapped in \"…\")")
   void ensureSchemaExists_success() throws Exception {
     Connection conn = mock(Connection.class);
     PreparedStatement stmt = mock(PreparedStatement.class);
@@ -91,7 +93,8 @@ class TenantFlywayMigratorTest {
   }
 
   @Test
-  @DisplayName("quoteIdentifier: 通过反射验证 private static 方法（合法 + 非法标识符）")
+  @DisplayName(
+      "quoteIdentifier: verify private static method via reflection (valid + invalid identifiers)")
   void quoteIdentifier_validAndInvalid() throws Exception {
     java.lang.reflect.Method m =
         TenantFlywayMigrator.class.getDeclaredMethod("quoteIdentifier", String.class);
@@ -111,7 +114,8 @@ class TenantFlywayMigratorTest {
   }
 
   @Test
-  @DisplayName("migrate: ensureSchemaExists 后 Flyway.migrate 抛 → 包 TenantMigrationException")
+  @DisplayName(
+      "migrate: Flyway.migrate throws after ensureSchemaExists -> wrapped in TenantMigrationException")
   void migrate_flywayFailure_throwsTenantMigration() throws SQLException {
     Connection conn = mock(Connection.class);
     PreparedStatement stmt = mock(PreparedStatement.class);
@@ -122,11 +126,11 @@ class TenantFlywayMigratorTest {
     when(conn.prepareStatement(anyString())).thenReturn(stmt);
     TenantMigrationException ex =
         assertThrows(TenantMigrationException.class, () -> migrator.migrate("x", "valid_name"));
-    assertTrue(ex.getMessage().contains("Flyway 迁移失败"));
+    assertTrue(ex.getMessage().contains("Flyway migration failed"));
   }
 
   @Test
-  @DisplayName("dropSchema: dbSchema=null → 400 DB_SCHEMA_REQUIRED")
+  @DisplayName("dropSchema: dbSchema=null -> 400 DB_SCHEMA_REQUIRED")
   void dropSchema_blankDbSchema_throws() throws SQLException {
     assertThrows(BadRequestException.class, () -> migrator.dropSchema(null));
     assertThrows(BadRequestException.class, () -> migrator.dropSchema(""));
@@ -134,14 +138,15 @@ class TenantFlywayMigratorTest {
   }
 
   @Test
-  @DisplayName("dropSchema: dbSchema 含非法字符（短横线） → 400 INVALID_SCHEMA_IDENTIFIER")
+  @DisplayName(
+      "dropSchema: dbSchema contains illegal char (hyphen) -> 400 INVALID_SCHEMA_IDENTIFIER")
   void dropSchema_invalidSchemaIdentifier_throws() throws SQLException {
     assertThrows(BadRequestException.class, () -> migrator.dropSchema("bad-name"));
     assertThrows(BadRequestException.class, () -> migrator.dropSchema("123abc"));
   }
 
   @Test
-  @DisplayName("dropSchema: DROP SCHEMA 成功 → 产生正确 SQL（CASCADE 级联删除）")
+  @DisplayName("dropSchema: DROP SCHEMA succeeds -> produces correct SQL (CASCADE cascade delete)")
   void dropSchema_success() throws Exception {
     Connection conn = mock(Connection.class);
     PreparedStatement stmt = mock(PreparedStatement.class);
@@ -158,7 +163,7 @@ class TenantFlywayMigratorTest {
   }
 
   @Test
-  @DisplayName("dropSchema: DROP SCHEMA 抛 SQLException → 包 TenantMigrationException")
+  @DisplayName("dropSchema: DROP SCHEMA throws SQLException -> wrapped in TenantMigrationException")
   void dropSchema_sqlException_throwsTenantMigration() throws SQLException {
     Connection conn = mock(Connection.class);
     PreparedStatement stmt = mock(PreparedStatement.class);
@@ -168,7 +173,7 @@ class TenantFlywayMigratorTest {
 
     TenantMigrationException ex =
         assertThrows(TenantMigrationException.class, () -> migrator.dropSchema("tenant_test"));
-    assertTrue(ex.getMessage().contains("DROP SCHEMA 失败"));
+    assertTrue(ex.getMessage().contains("DROP SCHEMA failed"));
     assertTrue(ex.getCause() instanceof SQLException);
   }
 }

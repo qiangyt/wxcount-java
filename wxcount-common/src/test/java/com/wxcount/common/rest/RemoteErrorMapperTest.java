@@ -48,7 +48,7 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("404 -> NotFoundException，errorCode 复用远端 code/messageKey")
+  @DisplayName("404 -> NotFoundException, errorCode reuses the remote code/messageKey")
   void map_404_returnsNotFoundExceptionWithRemoteCode() {
     BaseException ex = mapper.map(404, remoteBody("IAM-1001", "iam.not_found", null), "GET /x");
     assertInstanceOf(NotFoundException.class, ex);
@@ -130,7 +130,7 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("args 复刻远端的 args")
+  @DisplayName("args are cloned from the remote args")
   void map_argsClonedFromRemote() {
     BaseException ex =
         mapper.map(404, remoteBody("IAM-1001", "iam.not_found", new Object[] {"foo"}), "GET /x");
@@ -139,7 +139,7 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("4xx 未识别 status -> BusinessException（区间 fallback）")
+  @DisplayName("4xx unrecognized status -> BusinessException (range fallback)")
   void map_unknown4xx_returnsBusinessException() {
 
     assertInstanceOf(
@@ -147,7 +147,7 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("5xx 未识别 status -> SystemException（区间 fallback）")
+  @DisplayName("5xx unrecognized status -> SystemException (range fallback)")
   void map_unknown5xx_returnsSystemException() {
 
     assertInstanceOf(
@@ -155,7 +155,8 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("body 非 ErrorResponse 格式 + 4xx -> BusinessException + 本地 INVALID_ARGUMENT")
+  @DisplayName(
+      "body not in ErrorResponse format + 4xx -> BusinessException + local INVALID_ARGUMENT")
   void map_nonErrorResponseBody4xx_fallsBackToBusinessException() {
     BaseException ex = mapper.map(400, "<html>Bad Gateway</html>", "GET /x");
     assertInstanceOf(BusinessException.class, ex);
@@ -163,7 +164,7 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("body 非 ErrorResponse 格式 + 5xx -> SystemException + 本地 INTERNAL_ERROR")
+  @DisplayName("body not in ErrorResponse format + 5xx -> SystemException + local INTERNAL_ERROR")
   void map_nonErrorResponseBody5xx_fallsBackToSystemException() {
     BaseException ex = mapper.map(502, "<html>Bad Gateway</html>", "GET /x");
     assertInstanceOf(SystemException.class, ex);
@@ -171,7 +172,7 @@ class RemoteErrorMapperTest {
   }
 
   @Test
-  @DisplayName("body 为空 -> 兜底本地错误码")
+  @DisplayName("empty body -> falls back to the local error code")
   void map_emptyBody_fallsBack() {
     BaseException ex = mapper.map(500, "", "GET /x");
     assertInstanceOf(SystemException.class, ex);

@@ -28,7 +28,7 @@ class ElasticsearchHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("ES 连接正常时返回 UP 状态")
+  @DisplayName("returns UP status when ES connection is healthy")
   void healthUp_whenConnected() throws Exception {
     when(elasticsearchClient.ping()).thenReturn(new BooleanResponse(true));
 
@@ -38,7 +38,7 @@ class ElasticsearchHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("ES 连接失败时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when ES connection fails")
   void healthDown_whenConnectionFails() throws Exception {
     doThrow(new RuntimeException("connection refused")).when(elasticsearchClient).ping();
 
@@ -49,7 +49,7 @@ class ElasticsearchHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("ES ping 异常时返回 DOWN 状态并包含错误信息")
+  @DisplayName("returns DOWN status with error info when ES ping throws")
   void healthDown_withErrorDetails() throws Exception {
     doThrow(new RuntimeException("timeout")).when(elasticsearchClient).ping();
 
@@ -60,7 +60,7 @@ class ElasticsearchHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("ES 健康检查超时时返回 DOWN 状态")
+  @DisplayName("returns DOWN status when ES health check times out")
   void healthDown_whenTimeout() throws Exception {
     healthIndicator = new ElasticsearchHealthIndicator(elasticsearchClient, Duration.ofMillis(50));
     when(elasticsearchClient.ping())

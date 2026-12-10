@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("BusinessException 业务错误")
+@DisplayName("BusinessException business error")
 class BusinessExceptionTest {
 
   private com.wxcount.common.error.ErrorCode code;
@@ -51,7 +51,7 @@ class BusinessExceptionTest {
   }
 
   @Test
-  @DisplayName("7 个构造器签名可用")
+  @DisplayName("7 constructor signatures are available")
   void sevenConstructors_available() {
     new BusinessException(code);
     new BusinessException(code, "msg");
@@ -63,7 +63,7 @@ class BusinessExceptionTest {
   }
 
   @Test
-  @DisplayName("getHttpStatus 委托 errorCode")
+  @DisplayName("getHttpStatus delegates to errorCode")
   void getHttpStatus_delegates() {
     BusinessException ex = new BusinessException(code);
     assertEquals(400, ex.getHttpStatus());

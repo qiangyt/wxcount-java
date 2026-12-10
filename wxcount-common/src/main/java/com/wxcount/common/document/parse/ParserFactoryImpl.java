@@ -75,7 +75,8 @@ public class ParserFactoryImpl implements ParserFactory {
 
   private static String normalize(String format) {
     if (format == null || format.isBlank()) {
-      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "文档格式不能为 null/空白");
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "Document format must not be null/blank");
     }
     return format.trim().toLowerCase(Locale.ROOT);
   }
@@ -83,12 +84,14 @@ public class ParserFactoryImpl implements ParserFactory {
   private static Parser require(Parser parser, String format, String mode) {
     if (parser == null) {
       throw new BadRequestException(
-          SystemErrorCode.INVALID_ARGUMENT, "格式 " + format + " 的 " + mode + " 解析器未注册（装配错误）");
+          SystemErrorCode.INVALID_ARGUMENT,
+          "Parser not registered (assembly error): format=" + format + ", mode=" + mode);
     }
     return parser;
   }
 
   private static BadRequestException unsupported(String format) {
-    return new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "不支持的文档格式: " + format);
+    return new BadRequestException(
+        SystemErrorCode.INVALID_ARGUMENT, "Unsupported document format: " + format);
   }
 }

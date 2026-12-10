@@ -32,7 +32,7 @@ class GlobalExceptionHandlerMessageNotReadableTest {
   }
 
   @Test
-  @DisplayName("POST 不带 body → 400 + code=SYS-3007")
+  @DisplayName("POST without body → 400 + code=SYS-3007")
   void missingBody_returnsInvalidArgument() throws Exception {
     mockMvc
         .perform(post("/stub/echo").contentType(MediaType.APPLICATION_JSON))
