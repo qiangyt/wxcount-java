@@ -31,6 +31,7 @@ import tools.jackson.databind.ObjectMapper;
 public final class HatchetManagementClient implements AutoCloseable {
 
   private static final String LOGIN_PATH = "/api/v1/users/login";
+  private static final String LOGOUT_PATH = "/api/v1/users/logout";
   private static final String TENANTS_PATH = "/api/v1/tenants";
 
   private static final String MEMBERSHIPS_PATH = "/api/v1/users/memberships";
@@ -117,7 +118,50 @@ public final class HatchetManagementClient implements AutoCloseable {
 
   @Override
   public void close() throws IOException {
+    logoutQuiet();
     http.close();
+  }
+
+  @SuppressWarnings("PMD.NullAssignment")
+  private void logoutQuiet() {
+    String cookie = sessionCookie;
+    if (cookie == null) {
+      return;
+    }
+    HttpPost req = new HttpPost(baseUrl + LOGOUT_PATH);
+    req.addHeader("Cookie", COOKIE_NAME + "=" + cookie);
+    try {
+      ClassicHttpResponse resp = http.execute(req);
+      try {
+        int status = resp.getCode();
+        if (status == 401 || status == 403) {
+          sessionCookie = null;
+          log.info(
+              "[hatchet-mgmt] logout skipped: session already invalid on engine, no row to delete:"
+                  + " status={} path={}",
+              status,
+              LOGOUT_PATH);
+        } else if (status >= 400) {
+          log.warn(
+              "[hatchet-mgmt] logout rejected, session row stays until engine expiry cleanup:"
+                  + " status={} path={}",
+              status,
+              LOGOUT_PATH);
+        } else {
+          sessionCookie = null;
+          if (log.isDebugEnabled()) {
+            log.debug("[hatchet-mgmt] {} ok: status={}", LOGOUT_PATH, status);
+          }
+        }
+      } finally {
+        resp.close();
+      }
+    } catch (IOException | RuntimeException e) {
+      log.warn(
+          "[hatchet-mgmt] logout failed, session row stays until engine expiry cleanup: path="
+              + LOGOUT_PATH,
+          e);
+    }
   }
 
   private JsonNode postWithAuth(String path, Map<String, Object> payload) {

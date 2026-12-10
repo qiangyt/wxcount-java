@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet;
 
+import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -325,6 +327,215 @@ class HatchetManagementClientTest {
       assertThat(msg).doesNotContain(ADMIN_PASSWORD);
       assertThat(msg).doesNotContain(SESSION_JWT);
       assertThat(msg).doesNotContain(MINTED_TOKEN);
+    }
+  }
+
+  @Test
+  void close_issuesLogoutWithSessionCookie_thenClosesHttp() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+        new ResponseStub(
+            "/api/v1/users/logout", response(200, "{\"metadata\":{\"id\":\"user-1\"}}")));
+
+    client.createTenant("tenant-abc", "n");
+    client.close();
+
+    verify(http, times(1))
+        .execute(
+            argThat(
+                (ClassicHttpRequest r) ->
+                    "POST".equals(r.getMethod())
+                        && r.getPath().endsWith("/api/v1/users/logout")
+                        && cookieHeader(r) != null
+                        && cookieHeader(r).contains("hatchet=" + SESSION_JWT)));
+    verify(http).close();
+  }
+
+  @Test
+  void close_logoutIoFailure_swallowed_stillClosesHttp() throws Exception {
+    java.util.concurrent.atomic.AtomicBoolean loggedIn =
+        new java.util.concurrent.atomic.AtomicBoolean();
+    when(http.execute(any(ClassicHttpRequest.class)))
+        .thenAnswer(
+            inv -> {
+              ClassicHttpRequest req = inv.getArgument(0);
+              if (req.getPath().endsWith("/api/v1/users/login")) {
+                loggedIn.set(true);
+                return loginOkResponse();
+              }
+              if (req.getPath().endsWith("/api/v1/tenants")) {
+                return response(
+                    200,
+                    "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}");
+              }
+              assertThat(req.getPath()).endsWith("/api/v1/users/logout");
+              throw new IOException("connection reset by peer");
+            });
+
+    client.createTenant("tenant-abc", "n");
+    assertThatCode(client::close).doesNotThrowAnyException();
+
+    assertThat(
+            logEvents.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .anyMatch(e -> e.getFormattedMessage().contains("logout failed")))
+        .as("logout IO failure should leave a warn log")
+        .isTrue();
+    verify(http).close();
+  }
+
+  @Test
+  void close_logout403_skippedWithInfoLog_withoutRelogin() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+        new ResponseStub("/api/v1/users/logout", response(403, "{\"errors\":[\"forbidden\"]}")));
+
+    client.createTenant("tenant-abc", "n");
+    assertThatCode(client::close).doesNotThrowAnyException();
+
+    assertThat(
+            logEvents.list.stream()
+                .filter(e -> e.getLevel() == Level.INFO)
+                .anyMatch(e -> e.getFormattedMessage().contains("already invalid")))
+        .as("logout 403 should leave an info log (session already invalid)")
+        .isTrue();
+
+    verify(http, times(1))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/login")));
+  }
+
+  @Test
+  void close_logout500_rejectedWithWarnLog() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+        new ResponseStub("/api/v1/users/logout", response(500, "{\"errors\":[\"boom\"]}")));
+
+    client.createTenant("tenant-abc", "n");
+    assertThatCode(client::close).doesNotThrowAnyException();
+
+    assertThat(
+            logEvents.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .anyMatch(e -> e.getFormattedMessage().contains("status=500")))
+        .as("logout 500 should leave a warn log with status")
+        .isTrue();
+  }
+
+  @Test
+  void close_withoutAnyLogin_skipsLogout() throws Exception {
+    assertThatCode(client::close).doesNotThrowAnyException();
+
+    assertThat(logEvents.list.stream().anyMatch(e -> e.getFormattedMessage().contains("logout")))
+        .as("no login happened, close should not log anything logout-related")
+        .isFalse();
+    verify(http).close();
+  }
+
+  @Test
+  void close_clearsCookie_nextBusinessCallRelogins() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+        new ResponseStub("/api/v1/users/logout", response(200, "{}")),
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-2\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")));
+
+    client.createTenant("tenant-abc", "n");
+    client.close();
+    String id = client.createTenant("tenant-abc", "n");
+
+    assertThat(id).isEqualTo("uuid-2");
+
+    verify(http, times(2))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/login")));
+  }
+
+  @Test
+  void closeTwice_noSecondLogout() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+        new ResponseStub("/api/v1/users/logout", response(200, "{}")));
+
+    client.createTenant("tenant-abc", "n");
+    client.close();
+    assertThatCode(client::close).doesNotThrowAnyException();
+
+    verify(http, times(1))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/logout")));
+  }
+
+  @Test
+  void logoutLogs_neverContainCookie() throws Exception {
+    for (ResponseStub logoutStub :
+        new ResponseStub[] {
+          new ResponseStub("/api/v1/users/logout", response(200, "{}")),
+          new ResponseStub("/api/v1/users/logout", response(403, "{}")),
+          new ResponseStub("/api/v1/users/logout", response(500, "{}")),
+        }) {
+      logEvents.list.clear();
+      stubSequence(
+          new ResponseStub("/api/v1/users/login", loginOkResponse()),
+          new ResponseStub(
+              "/api/v1/tenants",
+              response(
+                  200,
+                  "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+          logoutStub);
+      client.createTenant("tenant-abc", "n");
+      client.close();
+
+      assertThat(logEvents.list.stream().anyMatch(e -> e.getFormattedMessage().contains("logout")))
+          .as("logout stub=%s should leave a log", logoutStub.pathSuffix)
+          .isTrue();
+      for (ILoggingEvent e : logEvents.list) {
+        assertThat(e.getFormattedMessage()).doesNotContain(SESSION_JWT);
+      }
+    }
+
+    logEvents.list.clear();
+    when(http.execute(any(ClassicHttpRequest.class)))
+        .thenAnswer(
+            inv -> {
+              ClassicHttpRequest req = inv.getArgument(0);
+              if (req.getPath().endsWith("/api/v1/users/login")) {
+                return loginOkResponse();
+              }
+              if (req.getPath().endsWith("/api/v1/tenants")) {
+                return response(
+                    200,
+                    "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}");
+              }
+              throw new IOException("connection reset by peer");
+            });
+    client.createTenant("tenant-abc", "n");
+    client.close();
+    for (ILoggingEvent e : logEvents.list) {
+      String text =
+          e.getFormattedMessage()
+              + (e.getThrowableProxy() == null ? "" : e.getThrowableProxy().getMessage());
+      assertThat(text).doesNotContain(SESSION_JWT);
     }
   }
 }
