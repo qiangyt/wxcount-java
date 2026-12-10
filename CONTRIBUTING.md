@@ -54,3 +54,9 @@ Dependency direction: `common` ← `hatchet` ← `framework`.
 
 By contributing, you agree that your contributions are licensed under the
 [MIT License](LICENSE).
+
+In addition, all contributions are subject to the [Contributor License Agreement](CLA.md)
+(贡献者许可协议，工程草案): you retain copyright, grant the Maintainer the right to
+sublicense your contributions (including commercial dual licensing), grant a patent
+license, and the Maintainer commits to releasing contributions under the Repository's
+existing open-source license. By submitting a pull request you agree to the CLA.
