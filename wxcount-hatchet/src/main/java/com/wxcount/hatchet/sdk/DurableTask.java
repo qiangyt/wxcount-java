@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import com.wxcount.hatchet.sdk.internal.DurableDispatcher;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;

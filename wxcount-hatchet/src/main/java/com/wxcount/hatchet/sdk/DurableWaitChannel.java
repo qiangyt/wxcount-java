@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import java.time.Instant;
 import java.util.List;
 
 public interface DurableWaitChannel {

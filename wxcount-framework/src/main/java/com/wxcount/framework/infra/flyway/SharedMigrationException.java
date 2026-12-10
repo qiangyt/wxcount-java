@@ -6,6 +6,7 @@ package com.wxcount.framework.infra.flyway;
 
 import com.wxcount.common.exception.SystemException;
 import com.wxcount.framework.tenant.TenantErrorCode;
+import com.wxcount.framework.tenant.routing.SharedDataSourceConfig;
 
 public class SharedMigrationException extends SystemException {
 

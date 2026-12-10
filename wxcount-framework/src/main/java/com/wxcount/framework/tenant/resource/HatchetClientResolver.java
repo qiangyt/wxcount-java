@@ -14,6 +14,7 @@ import com.wxcount.framework.tenant.TenantErrorCode;
 import com.wxcount.framework.tenant.TenantNotFoundException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
 import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
+import com.wxcount.hatchet.HatchetAutoConfiguration;
 import com.wxcount.hatchet.HatchetProperties;
 import com.wxcount.hatchet.HatchetTenantChannelFactory;
 import com.wxcount.hatchet.TenantAccessor;

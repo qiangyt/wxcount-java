@@ -8,6 +8,7 @@ import com.wxcount.hatchet.sdk.DurableContext;
 import com.wxcount.hatchet.sdk.DurableTask;
 import com.wxcount.hatchet.sdk.EvictionPolicy;
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
+import com.wxcount.hatchet.sdk.HatchetErrorCode;
 import com.wxcount.hatchet.sdk.HatchetStateException;
 import com.wxcount.hatchet.sdk.Workflow;
 import com.wxcount.hatchet.sdk.WorkflowBuilder;

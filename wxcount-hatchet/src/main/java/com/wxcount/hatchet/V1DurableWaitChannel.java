@@ -7,6 +7,7 @@ package com.wxcount.hatchet;
 import com.hatchet.v1.dispatcher.V1DispatcherGrpc;
 import com.hatchet.v1.dispatcher.V1DispatcherProto;
 import com.hatchet.v1.shared.condition.ConditionProto;
+import com.wxcount.hatchet.sdk.DurableContext;
 import com.wxcount.hatchet.sdk.DurableWaitChannel;
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import com.wxcount.hatchet.sdk.HatchetRpcException;

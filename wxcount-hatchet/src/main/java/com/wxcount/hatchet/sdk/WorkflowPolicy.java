@@ -4,6 +4,8 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import com.wxcount.hatchet.sdk.internal.PolicyTranslator;
+
 public record WorkflowPolicy(
     RetryPolicy retryPolicy, Timeout timeout, Priority priority, Concurrency concurrency) {
 

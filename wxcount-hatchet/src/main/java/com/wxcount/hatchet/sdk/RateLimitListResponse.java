@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import com.wxcount.hatchet.sdk.internal.HatchetDurations;
 import java.util.List;
 
 public record RateLimitListResponse(List<RateLimit> rows, PaginationMetadata pagination) {

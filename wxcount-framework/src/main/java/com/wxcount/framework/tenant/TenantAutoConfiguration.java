@@ -7,6 +7,7 @@ package com.wxcount.framework.tenant;
 import com.wxcount.framework.tenant.resolver.TenantResolverChain;
 import com.wxcount.framework.tenant.resolver.TenantResolverFilter;
 import com.wxcount.framework.tenant.routing.SharedDataSourceConfig;
+import com.wxcount.framework.tenant.routing.TenantDataSourceLookup;
 import jakarta.servlet.DispatcherType;
 import java.util.EnumSet;
 import org.springframework.boot.autoconfigure.AutoConfiguration;

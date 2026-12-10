@@ -4,6 +4,7 @@
  */
 package com.wxcount.framework.infra.flyway;
 
+import com.wxcount.framework.tenant.routing.SharedDataSourceConfig;
 import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
 import jakarta.annotation.PostConstruct;
 import java.util.ArrayList;

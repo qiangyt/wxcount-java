@@ -11,6 +11,7 @@ import com.wxcount.hatchet.sdk.EventPublisher;
 import com.wxcount.hatchet.sdk.HatchetClient;
 import com.wxcount.hatchet.sdk.PojoStructMapper;
 import com.wxcount.hatchet.sdk.TraceContextPropagator;
+import com.wxcount.hatchet.sdk.TriggerBuilder;
 import com.wxcount.hatchet.sdk.internal.HatchetMetrics;
 import com.wxcount.hatchet.sdk.internal.HatchetObservationHandler;
 import com.wxcount.hatchet.sdk.internal.HatchetRestTransport;

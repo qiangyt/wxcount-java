@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet;
 
+import com.wxcount.hatchet.sdk.HatchetClient;
 import java.time.Duration;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;

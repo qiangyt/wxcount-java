@@ -4,6 +4,7 @@
  */
 package com.wxcount.framework.web;
 
+import com.wxcount.common.error.ErrorResponse;
 import com.wxcount.common.json.Jackson;
 import com.wxcount.framework.tenant.TenantContext;
 import org.springframework.beans.factory.ObjectProvider;

@@ -5,6 +5,7 @@
 package com.wxcount.hatchet.sdk.internal;
 
 import com.wxcount.hatchet.sdk.EvictionPolicy;
+import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

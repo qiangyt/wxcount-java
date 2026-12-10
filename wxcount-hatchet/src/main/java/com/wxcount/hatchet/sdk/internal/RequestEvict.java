@@ -4,6 +4,8 @@
  */
 package com.wxcount.hatchet.sdk.internal;
 
+import com.wxcount.hatchet.sdk.HatchetRpcException;
+
 @FunctionalInterface
 public interface RequestEvict {
 

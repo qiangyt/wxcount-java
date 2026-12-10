@@ -6,6 +6,7 @@ package com.wxcount.hatchet.sdk;
 
 import com.wxcount.common.error.ErrorCode;
 import com.wxcount.common.error.StandardErrorCode;
+import com.wxcount.common.exception.BaseException;
 import com.wxcount.common.exception.InternalErrorException;
 
 public final class HatchetStateException extends InternalErrorException {

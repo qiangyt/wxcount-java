@@ -15,6 +15,7 @@ import com.hatchet.workflows.WorkflowsProto.BulkTriggerWorkflowResponse;
 import com.hatchet.workflows.WorkflowsProto.TriggerWorkflowResponse;
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import com.wxcount.hatchet.sdk.HatchetChildAggregateException;
+import com.wxcount.hatchet.sdk.HatchetMappingException;
 import com.wxcount.hatchet.sdk.HatchetRpcException;
 import com.wxcount.hatchet.sdk.HatchetStateException;
 import com.wxcount.hatchet.sdk.PojoStructMapper;

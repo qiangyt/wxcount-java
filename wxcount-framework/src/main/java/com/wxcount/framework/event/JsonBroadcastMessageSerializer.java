@@ -8,6 +8,7 @@ import com.wxcount.common.exception.SystemException;
 import com.wxcount.common.json.Jackson;
 import com.wxcount.common.json.JacksonHelper;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 public class JsonBroadcastMessageSerializer implements BroadcastMessageSerializer {
 

@@ -4,6 +4,8 @@
  */
 package com.wxcount.hatchet.sdk.internal;
 
+import com.wxcount.hatchet.HatchetWorkerBootstrap;
+import com.wxcount.hatchet.sdk.TraceContextPropagator;
 import io.micrometer.common.KeyValue;
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationHandler;
