@@ -43,7 +43,7 @@ public class SharedDataSourceConfig {
           "shared migration skipped (wxcount.datasource.shared.skip-migration=true), schema={}",
           props.getSchema());
     } else {
-      runSharedMigration(ds, props.getSchema());
+      runSharedMigration(ds, props.getSchema(), props.isBaselineOnMigrate());
     }
 
     log.info(
@@ -72,14 +72,15 @@ public class SharedDataSourceConfig {
     return routingDs;
   }
 
-  private static void runSharedMigration(DataSource ds, String schema) {
+  private static void runSharedMigration(DataSource ds, String schema, boolean baselineOnMigrate) {
     try {
 
       Flyway.configure()
           .dataSource(ds)
           .locations(SHARED_MIGRATION_LOCATION)
           .defaultSchema(schema)
-          .baselineOnMigrate(false)
+
+          .baselineOnMigrate(baselineOnMigrate)
           .load()
           .migrate();
     } catch (FlywayException e) {

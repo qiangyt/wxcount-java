@@ -32,4 +32,6 @@ public class SharedDataSourceProperties {
   private boolean skipMigration;
 
   private String schema = "shared";
+
+  private boolean baselineOnMigrate;
 }
