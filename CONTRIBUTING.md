@@ -12,21 +12,23 @@ Thanks for your interest in improving the wxcount shared Java libraries!
 
 ## Building from source
 
-Prerequisites: JDK 25 and Maven 3.9+ (`mvnw`/`mvnd` work as well).
+Prerequisites: JDK 25. The bundled Maven wrapper (`./mvnw`) provides Maven itself;
+a local Maven 3.9+ (`mvn`/`mvnd`) works as well.
 
 ```bash
 git clone https://github.com/wxcount/wxcount-java.git
 cd wxcount-java
-mvn install
+./mvnw install
 ```
 
 The project is a single multi-module Maven reactor. Every commit must keep
-`mvn install` green — continuous integration runs exactly this build plus the
+`./mvnw install` green — continuous integration runs exactly this build plus the
 license header check.
 
 ## Modules
 
 - `wxcount-common` — JSON/REST primitives, error model
+- `wxcount-common-test` — infra image tag single source for test-scope consumers
 - `wxcount-hatchet` — Hatchet workflow SDK + Spring Boot auto-configuration
 - `wxcount-framework` — tenant routing, event hub, i18n, web exception handling
 - `wxcount-framework-test` — test-scope IT support for framework consumers
@@ -39,8 +41,7 @@ Dependency direction: `common` ← `hatchet` ← `framework`.
   `SPDX-License-Identifier: MIT`); `mvn license:check` enforces it.
 - Java follows the existing formatting in each module; keep diff noise low.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/)
-  (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:` …), which is what the changelog is
-  built from.
+  (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:` …).
 
 ## Pull requests
 

@@ -108,13 +108,13 @@ class GroupBootstrapStaticsTest {
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("KAILASH_HOST")
         .hasMessageContaining("build.py");
-    assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("192.168.6.143", null))
+    assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("10.255.0.1", null))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("KAILASH_API_PORT");
     assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("   ", "48080"))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("KAILASH_API_PORT");
-    assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("192.168.6.143", "  "))
+    assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("10.255.0.1", "  "))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("KAILASH_API_PORT");
   }
@@ -122,8 +122,8 @@ class GroupBootstrapStaticsTest {
   @Test
   @DisplayName("resolveKailashBaseUrl：host+port 合法 → 组装 http://host:port")
   void resolveKailashBaseUrl_valid_composesUrl() {
-    assertThat(GroupBootstrap.resolveKailashBaseUrl("192.168.6.143", "48080"))
-        .isEqualTo("http://192.168.6.143:48080");
+    assertThat(GroupBootstrap.resolveKailashBaseUrl("10.255.0.1", "48080"))
+        .isEqualTo("http://10.255.0.1:48080");
   }
 
   @Test
@@ -198,11 +198,10 @@ class GroupBootstrapStaticsTest {
   void rabbitUri_composesAmqpUri() {
     String uri =
         GroupBootstrap.rabbitUri(
-            "amqp://192.168.6.143:15672",
+            "amqp://10.255.0.1:15672",
             new SlotCredentials("ku_ab12cd34", "pw123456", null),
             "kg_87e4aac9_it_suffix");
-    assertThat(uri)
-        .isEqualTo("amqp://ku_ab12cd34:pw123456@192.168.6.143:15672/kg_87e4aac9_it_suffix");
+    assertThat(uri).isEqualTo("amqp://ku_ab12cd34:pw123456@10.255.0.1:15672/kg_87e4aac9_it_suffix");
   }
 
   @Test

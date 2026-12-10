@@ -54,7 +54,7 @@ class GroupBootstrapRegisterPropertiesTest {
     assertThat(props)
         .containsEntry("wxcount.broadcast.global-channel-prefix", "kg_1a2b3c4d")
         .containsEntry("wxcount.it.group.redis-slot", "redis-ut")
-        .containsEntry("spring.data.redis.host", "192.168.6.143")
+        .containsEntry("spring.data.redis.host", "10.255.0.1")
         .containsEntry("spring.data.redis.port", "16379")
         .containsEntry("spring.data.redis.username", "slot-abc")
         .containsEntry("spring.data.redis.password", "slot-pass")
@@ -92,7 +92,7 @@ class GroupBootstrapRegisterPropertiesTest {
     register(redisSlot("kg_1a2b3c4d", new SlotCredentials("u", "p", null), "5"));
 
     assertThat(props)
-        .containsEntry("wxcount.datasource.shared.url", "jdbc:postgresql://192.168.6.143:15432/kg")
+        .containsEntry("wxcount.datasource.shared.url", "jdbc:postgresql://10.255.0.1:15432/kg")
         .containsEntry("wxcount.datasource.shared.username", "pg-user")
         .containsEntry("wxcount.datasource.shared.password", "pg-pass")
         .containsEntry("wxcount.datasource.shared.schema", SHARED_SCHEMA)
@@ -123,7 +123,7 @@ class GroupBootstrapRegisterPropertiesTest {
 
   private KailashSlotExtension pgSlot() {
     KailashSlotExtension pg = mock(KailashSlotExtension.class);
-    when(pg.endpoint()).thenReturn("jdbc:postgresql://192.168.6.143:15432/kg");
+    when(pg.endpoint()).thenReturn("jdbc:postgresql://10.255.0.1:15432/kg");
     when(pg.credentials()).thenReturn(new SlotCredentials("pg-user", "pg-pass", null));
     return pg;
   }
@@ -135,7 +135,7 @@ class GroupBootstrapRegisterPropertiesTest {
     when(ext.slot()).thenReturn(slot);
     when(slot.channelPrefix()).thenReturn(channelPrefix);
     when(slot.resourceName()).thenReturn(resourceName);
-    when(ext.endpoint()).thenReturn("redis://192.168.6.143:16379");
+    when(ext.endpoint()).thenReturn("redis://10.255.0.1:16379");
     when(ext.credentials()).thenReturn(credentials);
     return ext;
   }
