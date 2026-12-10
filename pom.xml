@@ -414,6 +414,8 @@
                                 <exclude>**/build/**</exclude>
                                 <exclude>**/venv/**</exclude>
                                 <exclude>**/__pycache__/**</exclude>
+
+                                <exclude>env.py</exclude>
                             </excludes>
                         </licenseSet>
                     </licenseSets>
@@ -421,6 +423,14 @@
                         <vue>XML_STYLE</vue>
                     </mapping>
                 </configuration>
+                <executions>
+
+                    <execution>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
 
             <plugin>
