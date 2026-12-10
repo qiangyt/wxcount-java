@@ -14,7 +14,6 @@ import com.zaxxer.hikari.HikariDataSource;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collections;
 import java.util.HashSet;
@@ -30,9 +29,9 @@ import java.util.concurrent.TimeUnit;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -50,12 +49,10 @@ import org.springframework.stereotype.Component;
 })
 public class TenantDataSourceLookup implements DisposableBean {
 
-  private static final String TENANT_STATUS_ACTIVE = "active";
-
   private static final String TENANT_CHANGED_CHANNEL = "tenant.changed";
 
-  private final JdbcTemplate sharedJdbcTemplate;
   private final DataSource sharedDataSource;
+  private final TenantDirectoryPort tenantDirectoryPort;
   private final Optional<EventBroadcaster> eventBroadcaster;
 
   private final String sharedSchema;
@@ -68,10 +65,18 @@ public class TenantDataSourceLookup implements DisposableBean {
 
   public TenantDataSourceLookup(
       @Qualifier("sharedDataSource") DataSource sharedDataSource,
+      ObjectProvider<TenantDirectoryPort> tenantDirectoryPort,
       Optional<EventBroadcaster> eventBroadcaster,
       SharedDataSourceProperties sharedProps) {
     this.sharedDataSource = sharedDataSource;
-    this.sharedJdbcTemplate = new JdbcTemplate(sharedDataSource);
+    TenantDirectoryPort port = tenantDirectoryPort.getIfAvailable();
+    if (port == null) {
+      throw new IllegalStateException(
+          "routing enabled requires TenantDirectoryPort bean"
+              + " (wxcount.tenant.routing.enabled=true): register a TenantDirectoryPort"
+              + " implementation supplying the routable tenant directory");
+    }
+    this.tenantDirectoryPort = port;
     this.eventBroadcaster = eventBroadcaster;
     this.sharedSchema = sharedProps.getSchema();
   }
@@ -92,25 +97,22 @@ public class TenantDataSourceLookup implements DisposableBean {
   public synchronized void loadAll() {
     log.info("[TenantDataSourceLookup] loadAll() called, sharedSchema={}", sharedSchema);
     Map<String, String> schemas = new LinkedHashMap<>();
+    for (TenantDirectoryPort.RoutableTenant tenant : tenantDirectoryPort.listRoutableTenants()) {
+      String code = tenant.code();
+      String dbSchema = tenant.dbSchema();
+      if (code == null || code.isBlank() || dbSchema == null || dbSchema.isBlank()) {
 
-    sharedJdbcTemplate.query(
-        "SELECT t.code, i.db_schema FROM "
-            + sharedSchema
-            + ".plt_tenant t "
-            + "JOIN "
-            + sharedSchema
-            + ".tangka_infra_location i ON i.tenant_id = t.code "
-            + "WHERE t.status = ? AND t.deleted_at IS NULL",
-        ps -> ps.setString(1, TENANT_STATUS_ACTIVE),
-        rs -> {
-          while (rs.next()) {
-            readTenantRow(rs, schemas);
-          }
-          return null;
-        });
+        log.warn(
+            "[TenantDataSourceLookup] skip routable tenant with blank code/dbSchema: code={}, dbSchema={}",
+            code,
+            dbSchema);
+        continue;
+      }
+      schemas.put(code, dbSchema);
+    }
 
     log.info(
-        "[TenantDataSourceLookup] found {} tenants (plt_tenant ⋈ tangka_infra_location): {}",
+        "[TenantDataSourceLookup] found {} tenants (TenantDirectoryPort): {}",
         schemas.size(),
         schemas.keySet());
 
@@ -268,24 +270,6 @@ public class TenantDataSourceLookup implements DisposableBean {
           log.warn("Failed synchronous close of tenant DataSource", ce);
         }
       }
-    }
-  }
-
-  @SuppressFBWarnings("NP_LOAD_OF_KNOWN_NULL_VALUE")
-  private void readTenantRow(ResultSet rs, Map<String, String> sink) {
-    String code = null;
-    String schema = null;
-    try {
-      code = rs.getString("code");
-      schema = rs.getString("db_schema");
-      if (code != null && schema != null && !code.isBlank() && !schema.isBlank()) {
-        sink.put(code, schema);
-      }
-    } catch (SQLException e) {
-      throw new InternalErrorException(
-          TenantErrorCode.DATASOURCE_NOT_READY,
-          "Invalid plt_tenant row (code=" + code + ", db_schema=" + schema + ")",
-          e);
     }
   }
 

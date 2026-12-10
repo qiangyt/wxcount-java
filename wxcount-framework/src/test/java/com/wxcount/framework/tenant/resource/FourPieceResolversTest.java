@@ -11,6 +11,7 @@ import com.wxcount.framework.tenant.TenantContext;
 import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.TenantNotFoundException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
 import com.wxcount.hatchet.HatchetProperties;
 import com.wxcount.hatchet.HatchetTenantChannelFactory;
 import com.wxcount.hatchet.TenantAccessor;
@@ -159,6 +160,8 @@ class FourPieceResolversTest {
           client,
           stubChannelFactory(),
           providerOf(mock(TenantAccessor.class)),
+
+          portProviderOf(() -> List.of()),
           mock(com.wxcount.hatchet.HatchetProperties.class),
           mock(org.apache.hc.client5.http.impl.classic.CloseableHttpClient.class),
           new SharedDataSourceProperties());
@@ -215,7 +218,7 @@ class FourPieceResolversTest {
 
   @Test
   @DisplayName(
-      "HatchetClientResolver: resolveTenantKey hit → returns plt_tenant.hatchet_tenant_key")
+      "HatchetClientResolver: resolveTenantKey hit → returns tangka_infra_location.hatchet_tenant_key")
   void hatchet_resolver_returns_tenant_key() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
     HatchetClientResolver resolver =
@@ -252,7 +255,8 @@ class FourPieceResolversTest {
   }
 
   @Test
-  @DisplayName("HatchetClientResolver: no active row in plt_tenant → TenantNotFoundException")
+  @DisplayName(
+      "HatchetClientResolver: 无可路由租户行（port 清单不含 / tangka_infra_location 无行）→ TenantNotFoundException")
   void hatchet_resolver_unknown_tenant_throws() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("ghost");
     HatchetClientResolver resolver =
@@ -261,7 +265,7 @@ class FourPieceResolversTest {
             mock(DataSource.class),
             mock(HatchetClient.class),
             null,
-            new TenantNotFoundException("not in plt_tenant"));
+            new TenantNotFoundException("not routable"));
 
     assertThrows(TenantNotFoundException.class, resolver::resolveTenantKey);
   }
@@ -312,7 +316,7 @@ class FourPieceResolversTest {
             mock(DataSource.class),
             client,
             null,
-            new TenantNotFoundException("not in plt_tenant"));
+            new TenantNotFoundException("not routable"));
     resolver.setTenantAccessorMock(accessorMock);
 
     assertThrows(
@@ -335,6 +339,7 @@ class FourPieceResolversTest {
                 mock(HatchetClient.class),
                 mock(HatchetTenantChannelFactory.class),
                 providerOf(mock(TenantAccessor.class)),
+                portProviderOf(() -> List.of()),
                 mock(HatchetProperties.class),
                 mock(CloseableHttpClient.class),
                 new SharedDataSourceProperties()));
@@ -347,6 +352,7 @@ class FourPieceResolversTest {
                 mock(HatchetClient.class),
                 mock(HatchetTenantChannelFactory.class),
                 providerOf(mock(TenantAccessor.class)),
+                portProviderOf(() -> List.of()),
                 mock(HatchetProperties.class),
                 mock(CloseableHttpClient.class),
                 new SharedDataSourceProperties()));
@@ -359,6 +365,7 @@ class FourPieceResolversTest {
                 null,
                 mock(HatchetTenantChannelFactory.class),
                 providerOf(mock(TenantAccessor.class)),
+                portProviderOf(() -> List.of()),
                 mock(HatchetProperties.class),
                 mock(CloseableHttpClient.class),
                 new SharedDataSourceProperties()));
@@ -371,6 +378,7 @@ class FourPieceResolversTest {
                 mock(HatchetClient.class),
                 null,
                 providerOf(mock(TenantAccessor.class)),
+                portProviderOf(() -> List.of()),
                 mock(HatchetProperties.class),
                 mock(CloseableHttpClient.class),
                 new SharedDataSourceProperties()));
@@ -380,6 +388,7 @@ class FourPieceResolversTest {
         mock(DataSource.class),
         mock(HatchetClient.class),
         mock(HatchetTenantChannelFactory.class),
+        null,
         null,
         mock(HatchetProperties.class),
         mock(CloseableHttpClient.class),
@@ -394,6 +403,7 @@ class FourPieceResolversTest {
                 mock(HatchetClient.class),
                 mock(HatchetTenantChannelFactory.class),
                 providerOf(mock(TenantAccessor.class)),
+                portProviderOf(() -> List.of()),
                 mock(HatchetProperties.class),
                 mock(CloseableHttpClient.class),
                 null));
@@ -404,6 +414,15 @@ class FourPieceResolversTest {
       @Override
       public TenantAccessor getIfAvailable() {
         return accessor;
+      }
+    };
+  }
+
+  private static ObjectProvider<TenantDirectoryPort> portProviderOf(TenantDirectoryPort port) {
+    return new ObjectProvider<>() {
+      @Override
+      public TenantDirectoryPort getIfAvailable() {
+        return port;
       }
     };
   }

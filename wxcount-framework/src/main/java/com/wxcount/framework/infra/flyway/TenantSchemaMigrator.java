@@ -4,17 +4,17 @@
  */
 package com.wxcount.framework.infra.flyway;
 
-import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
 import jakarta.annotation.PostConstruct;
+import java.util.ArrayList;
 import java.util.List;
-import javax.sql.DataSource;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.flywaydb.core.Flyway;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.DependsOn;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -29,23 +29,19 @@ import org.springframework.stereotype.Component;
 @Slf4j
 public class TenantSchemaMigrator {
 
-  private final String selectActiveTenantSchemasSql;
-
-  private final JdbcTemplate sharedJdbc;
   private final TenantFlywayMigrator tenantFlywayMigrator;
 
+  private final TenantDirectoryPort tenantDirectoryPort;
+
   public TenantSchemaMigrator(
-      @Qualifier("sharedDataSource") DataSource sharedDataSource,
       TenantFlywayMigrator tenantFlywayMigrator,
-      SharedDataSourceProperties sharedProps) {
-    this.sharedJdbc = new JdbcTemplate(sharedDataSource);
+      ObjectProvider<TenantDirectoryPort> tenantDirectoryPortProvider) {
     this.tenantFlywayMigrator = tenantFlywayMigrator;
-    this.selectActiveTenantSchemasSql =
-        "SELECT i.db_schema FROM "
-            + sharedProps.getSchema()
-            + ".plt_tenant t JOIN "
-            + sharedProps.getSchema()
-            + ".tangka_infra_location i ON i.tenant_id = t.code WHERE t.status = 'active'";
+
+    this.tenantDirectoryPort =
+        Optional.ofNullable(tenantDirectoryPortProvider)
+            .map(ObjectProvider::getIfAvailable)
+            .orElse(null);
   }
 
   @PostConstruct
@@ -79,6 +75,24 @@ public class TenantSchemaMigrator {
   }
 
   protected List<String> loadActiveTenantSchemas() {
-    return sharedJdbc.queryForList(selectActiveTenantSchemasSql, String.class);
+    if (tenantDirectoryPort == null) {
+      log.warn(
+          "TenantSchemaMigrator: TenantDirectoryPort bean absent — no tenant schema will be"
+              + " migrated on startup (register a TenantDirectoryPort implementation supplying the"
+              + " routable tenant directory)");
+      return List.of();
+    }
+    List<String> schemas = new ArrayList<>();
+    for (TenantDirectoryPort.RoutableTenant tenant : tenantDirectoryPort.listRoutableTenants()) {
+
+      if (tenant.dbSchema() == null) {
+        log.warn(
+            "TenantSchemaMigrator: skip routable tenant with null db_schema: code={}",
+            tenant.code());
+        continue;
+      }
+      schemas.add(tenant.dbSchema());
+    }
+    return List.copyOf(schemas);
   }
 }

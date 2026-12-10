@@ -1,0 +1,167 @@
+/*
+ * Copyright (c) 2026 Yiting Qiang
+ * SPDX-License-Identifier: MIT
+ */
+package com.wxcount.framework.tenant.routing;
+
+import com.wxcount.common.exception.InternalErrorException;
+import com.wxcount.framework.event.EventBroadcaster;
+import com.zaxxer.hikari.HikariConfig;
+import com.zaxxer.hikari.HikariDataSource;
+import java.util.List;
+import java.util.Optional;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+@DisplayName("TenantDataSourceLookup - TenantDirectoryPort 供给（提案 2 黑盒化）")
+class TenantDataSourceLookupPortTest {
+
+  private HikariDataSource sharedDataSource;
+  private SharedDataSourceProperties sharedProps;
+
+  @BeforeEach
+  void setUp() {
+    sharedProps = new SharedDataSourceProperties();
+    sharedProps.setSchema("ut_shared");
+    HikariConfig config = new HikariConfig();
+    config.setPoolName("shared-port-ut");
+    config.setJdbcUrl("jdbc:fake:port-ut");
+    config.setUsername("u");
+    config.setPassword("p");
+    config.setDriverClassName(SharedDataSourceConfigBeanTest.FakeDriver.class.getName());
+    config.setMaximumPoolSize(2);
+    config.setMinimumIdle(1);
+    sharedDataSource = new HikariDataSource(config);
+  }
+
+  @AfterEach
+  void tearDown() {
+    if (sharedDataSource != null && !sharedDataSource.isClosed()) {
+      sharedDataSource.close();
+    }
+  }
+
+  @Test
+  @DisplayName("port 供给两个租户 → loadAll 后 getDataSource/getDbSchema 可路由")
+  void portSuppliesTenants_routable() {
+    TenantDirectoryPort port =
+        () ->
+            List.of(
+                new TenantDirectoryPort.RoutableTenant("acme", "tenant_acme"),
+                new TenantDirectoryPort.RoutableTenant("beta", "tenant_beta"));
+
+    TenantDataSourceLookup lookup = newLookup(providerOf(port));
+    try {
+      lookup.loadAll();
+
+      assertThat(lookup.getCodeToSchemaView()).containsOnlyKeys("acme", "beta");
+      assertThat(lookup.getDbSchema("acme")).isEqualTo("tenant_acme");
+      assertThat(lookup.getDbSchema("beta")).isEqualTo("tenant_beta");
+      assertThat(lookup.isRegistered("acme")).isTrue();
+      assertThat(lookup.getDataSource("acme")).isNotNull();
+      assertThat(lookup.getDataSource("beta")).isNotNull();
+    } finally {
+      lookup.closeAll();
+    }
+  }
+
+  @Test
+  @DisplayName("port 缺席 → 构造期 fail-fast（routing enabled requires TenantDirectoryPort bean）")
+  void portAbsent_failFastAtConstruction() {
+
+    @SuppressWarnings("unchecked")
+    ObjectProvider<TenantDirectoryPort> absent = mock(ObjectProvider.class);
+
+    assertThatThrownBy(
+            () ->
+                new TenantDataSourceLookup(
+                    sharedDataSource, absent, Optional.<EventBroadcaster>empty(), sharedProps))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("routing enabled requires TenantDirectoryPort bean");
+  }
+
+  @Test
+  @DisplayName("增量：port 第二次少返回一个租户 → 未变租户池不重建、减少的租户 unregister")
+  void portSecondCallFewerTenants_unregisterTakesEffect() {
+    StubPort port =
+        new StubPort(
+            List.of(
+                new TenantDirectoryPort.RoutableTenant("acme", "tenant_acme"),
+                new TenantDirectoryPort.RoutableTenant("beta", "tenant_beta")));
+
+    TenantDataSourceLookup lookup = newLookup(providerOf(port));
+    try {
+      lookup.loadAll();
+      DataSource acmeDs = lookup.getDataSource("acme");
+
+      port.set(List.of(new TenantDirectoryPort.RoutableTenant("acme", "tenant_acme")));
+      lookup.loadAll();
+
+      assertThat(lookup.getDataSource("acme")).isSameAs(acmeDs);
+      assertThat(lookup.getCodeToSchemaView()).containsOnlyKeys("acme");
+      assertThatThrownBy(() -> lookup.getDataSource("beta"))
+          .isInstanceOf(InternalErrorException.class);
+    } finally {
+      lookup.closeAll();
+    }
+  }
+
+  @Test
+  @DisplayName("port 返回 blank dbSchema 的条目 → 跳过（warn），合法租户不受影响")
+  void blankDbSchemaEntry_skipped() {
+    TenantDirectoryPort port =
+        () ->
+            List.of(
+                new TenantDirectoryPort.RoutableTenant("acme", "tenant_acme"),
+                new TenantDirectoryPort.RoutableTenant("bad", "   "));
+
+    TenantDataSourceLookup lookup = newLookup(providerOf(port));
+    try {
+      lookup.loadAll();
+
+      assertThat(lookup.getCodeToSchemaView()).containsOnlyKeys("acme");
+      assertThat(lookup.isRegistered("bad")).isFalse();
+    } finally {
+      lookup.closeAll();
+    }
+  }
+
+  private TenantDataSourceLookup newLookup(ObjectProvider<TenantDirectoryPort> provider) {
+    return new TenantDataSourceLookup(
+        sharedDataSource, provider, Optional.<EventBroadcaster>empty(), sharedProps);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static ObjectProvider<TenantDirectoryPort> providerOf(TenantDirectoryPort port) {
+    ObjectProvider<TenantDirectoryPort> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(port);
+    return provider;
+  }
+
+  private static final class StubPort implements TenantDirectoryPort {
+
+    private List<TenantDirectoryPort.RoutableTenant> tenants;
+
+    private StubPort(List<TenantDirectoryPort.RoutableTenant> tenants) {
+      this.tenants = tenants;
+    }
+
+    private void set(List<TenantDirectoryPort.RoutableTenant> tenants) {
+      this.tenants = tenants;
+    }
+
+    @Override
+    public List<TenantDirectoryPort.RoutableTenant> listRoutableTenants() {
+      return tenants;
+    }
+  }
+}

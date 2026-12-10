@@ -13,6 +13,7 @@ import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.TenantErrorCode;
 import com.wxcount.framework.tenant.TenantNotFoundException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
 import com.wxcount.hatchet.HatchetProperties;
 import com.wxcount.hatchet.HatchetTenantChannelFactory;
 import com.wxcount.hatchet.TenantAccessor;
@@ -21,6 +22,7 @@ import com.wxcount.hatchet.sdk.PojoStructMapper;
 import com.wxcount.hatchet.sdk.internal.HatchetRestTransport;
 import io.grpc.ManagedChannel;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,8 @@ public class HatchetClientResolver {
 
   private final String selectTenantKeySql;
 
+  private final TenantDirectoryPort tenantDirectoryPort;
+
   private static final String PLATFORM_TENANT_CODE = "default";
 
   private final TenantContext tenantContext;
@@ -61,6 +65,7 @@ public class HatchetClientResolver {
       HatchetClient defaultHatchetClient,
       HatchetTenantChannelFactory channelFactory,
       ObjectProvider<TenantAccessor> tenantAccessorProvider,
+      ObjectProvider<TenantDirectoryPort> tenantDirectoryPortProvider,
       HatchetProperties hatchetProperties,
       CloseableHttpClient httpClient,
       SharedDataSourceProperties sharedProps) {
@@ -90,18 +95,19 @@ public class HatchetClientResolver {
     this.channelFactory = channelFactory;
 
     this.tenantAccessor =
-        java.util.Optional.ofNullable(tenantAccessorProvider)
+        Optional.ofNullable(tenantAccessorProvider)
+            .map(ObjectProvider::getIfAvailable)
+            .orElse(null);
+    this.tenantDirectoryPort =
+        Optional.ofNullable(tenantDirectoryPortProvider)
             .map(ObjectProvider::getIfAvailable)
             .orElse(null);
     this.hatchetProperties = hatchetProperties;
     this.httpClient = httpClient;
     this.selectTenantKeySql =
-        "SELECT i.hatchet_tenant_key FROM "
+        "SELECT hatchet_tenant_key FROM "
             + sharedProps.getSchema()
-            + ".plt_tenant t JOIN "
-            + sharedProps.getSchema()
-            + ".tangka_infra_location i ON i.tenant_id = t.code"
-            + " WHERE t.code = ? AND t.status = 'active'";
+            + ".tangka_infra_location WHERE tenant_id = ?";
   }
 
   public String resolveTenantKey() {
@@ -113,10 +119,29 @@ public class HatchetClientResolver {
   }
 
   protected String loadTenantKeyFromDb(String code) {
+    requireRoutableTenant(code);
     try {
       return jdbcTemplate.queryForObject(selectTenantKeySql, String.class, code);
     } catch (EmptyResultDataAccessException e) {
       throw new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND, new Object[] {code}, e);
+    }
+  }
+
+  private void requireRoutableTenant(String code) {
+    if (tenantDirectoryPort == null) {
+      throw new InternalErrorException(
+          SystemErrorCode.CONFIGURATION_ERROR,
+          "per-tenant hatchet tenant-key resolution requires a TenantDirectoryPort bean (which"
+              + " depends on wxcount.tenant.routing.enabled=true) — not assembled in the current"
+              + " context, cannot verify tenant="
+              + code
+              + " is routable");
+    }
+    boolean routable =
+        tenantDirectoryPort.listRoutableTenants().stream()
+            .anyMatch(tenant -> code.equals(tenant.code()));
+    if (!routable) {
+      throw new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND, new Object[] {code});
     }
   }
 

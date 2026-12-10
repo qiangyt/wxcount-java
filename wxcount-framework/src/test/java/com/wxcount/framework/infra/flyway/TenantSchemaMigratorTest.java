@@ -7,18 +7,19 @@ package com.wxcount.framework.infra.flyway;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
-import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -31,12 +32,10 @@ import static org.mockito.Mockito.when;
 
 class TenantSchemaMigratorTest {
 
-  private DataSource sharedDataSource;
   private TenantFlywayMigrator tenantFlywayMigrator;
 
   @BeforeEach
   void setUp() {
-    sharedDataSource = mock(DataSource.class);
     tenantFlywayMigrator = mock(TenantFlywayMigrator.class);
   }
 
@@ -127,12 +126,76 @@ class TenantSchemaMigratorTest {
     }
   }
 
+  @Test
+  @DisplayName("loadActiveTenantSchemas: port 供给可路由租户 -> 取 db_schema 列，NULL 元素被跳过并 warn 留痕")
+  void loadActiveTenantSchemas_portSuppliesTenants_mapsDbSchemaFiltersNull() {
+    Logger logger = (Logger) LoggerFactory.getLogger(TenantSchemaMigrator.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      TenantSchemaMigrator migrator =
+          new TenantSchemaMigrator(
+              tenantFlywayMigrator,
+              providerOf(
+                  () ->
+                      List.of(
+                          new TenantDirectoryPort.RoutableTenant("acme", "tenant_acme"),
+                          new TenantDirectoryPort.RoutableTenant("guolian", "tenant_guolian"),
+                          new TenantDirectoryPort.RoutableTenant("nulled", null))));
+
+      List<String> schemas = migrator.loadActiveTenantSchemas();
+
+      assertEquals(List.of("tenant_acme", "tenant_guolian"), schemas);
+      assertTrue(
+          appender.list.stream()
+              .map(ILoggingEvent::getFormattedMessage)
+              .anyMatch(m -> m.contains("null db_schema") && m.contains("nulled")),
+          "NULL db_schema 行应 warn 留痕并带 tenant code，不静默: "
+              + appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+    } finally {
+      logger.detachAppender(appender);
+    }
+  }
+
+  @Test
+  @DisplayName("loadActiveTenantSchemas: port 缺席 -> 空清单 + warn 留痕（不 fail-fast，启动不阻断）")
+  void loadActiveTenantSchemas_portAbsent_returnsEmptyAndWarns() {
+    Logger logger = (Logger) LoggerFactory.getLogger(TenantSchemaMigrator.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+      TenantSchemaMigrator migrator =
+          new TenantSchemaMigrator(tenantFlywayMigrator, providerOf(null));
+
+      List<String> schemas = migrator.loadActiveTenantSchemas();
+
+      assertTrue(schemas.isEmpty(), "port 缺席应按空清单处理");
+      verify(tenantFlywayMigrator, never())
+          .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+      assertTrue(
+          appender.list.stream()
+              .map(ILoggingEvent::getFormattedMessage)
+              .anyMatch(m -> m.contains("TenantDirectoryPort") && m.contains("absent")),
+          "port 缺席应 warn 留痕，不静默: "
+              + appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+    } finally {
+      logger.detachAppender(appender);
+    }
+  }
+
   private TenantSchemaMigrator newMigratorWithSchemas(List<String> schemas) {
     TenantSchemaMigrator base =
-        new TenantSchemaMigrator(
-            sharedDataSource, tenantFlywayMigrator, new SharedDataSourceProperties());
+        new TenantSchemaMigrator(tenantFlywayMigrator, providerOf(List::of));
     TenantSchemaMigrator spyMigrator = spy(base);
     doReturn(schemas).when(spyMigrator).loadActiveTenantSchemas();
     return spyMigrator;
+  }
+
+  private static ObjectProvider<TenantDirectoryPort> providerOf(TenantDirectoryPort port) {
+    ObjectProvider<TenantDirectoryPort> provider = mock(ObjectProvider.class);
+    when(provider.getIfAvailable()).thenReturn(port);
+    return provider;
   }
 }

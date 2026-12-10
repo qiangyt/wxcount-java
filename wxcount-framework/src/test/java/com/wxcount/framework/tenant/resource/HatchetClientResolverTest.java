@@ -7,12 +7,14 @@ package com.wxcount.framework.tenant.resource;
 import com.wxcount.framework.tenant.TenantContext;
 import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.framework.tenant.routing.TenantDirectoryPort;
 import com.wxcount.hatchet.HatchetProperties;
 import com.wxcount.hatchet.HatchetTenantChannelFactory;
 import com.wxcount.hatchet.TenantAccessor;
 import com.wxcount.hatchet.sdk.HatchetClient;
 import com.wxcount.hatchet.sdk.TriggerBuilder;
 import io.grpc.ManagedChannel;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
@@ -241,6 +243,7 @@ class HatchetClientResolverTest {
         defaultHatchetClient,
         channelFactory,
         providerOf(tenantAccessor),
+        portProviderOf(() -> List.of()),
         hatchetProperties,
         httpClient,
         new SharedDataSourceProperties()) {
@@ -262,6 +265,15 @@ class HatchetClientResolverTest {
       @Override
       public TenantAccessor getIfAvailable() {
         return accessor;
+      }
+    };
+  }
+
+  private static ObjectProvider<TenantDirectoryPort> portProviderOf(TenantDirectoryPort port) {
+    return new ObjectProvider<>() {
+      @Override
+      public TenantDirectoryPort getIfAvailable() {
+        return port;
       }
     };
   }

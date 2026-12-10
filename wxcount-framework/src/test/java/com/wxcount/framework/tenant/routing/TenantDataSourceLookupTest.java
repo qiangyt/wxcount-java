@@ -7,16 +7,19 @@ package com.wxcount.framework.tenant.routing;
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.framework.event.EventBroadcaster;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.ObjectProvider;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @DisplayName("TenantDataSourceLookup - 纯逻辑分支")
 class TenantDataSourceLookupTest {
@@ -30,9 +33,13 @@ class TenantDataSourceLookupTest {
     sharedDataSource = mock(DataSource.class);
     sharedProps = new SharedDataSourceProperties();
     sharedProps.setSchema("shared");
+
+    @SuppressWarnings("unchecked")
+    ObjectProvider<TenantDirectoryPort> portProvider = mock(ObjectProvider.class);
+    when(portProvider.getIfAvailable()).thenReturn(List::of);
     lookup =
         new TenantDataSourceLookup(
-            sharedDataSource, Optional.<EventBroadcaster>empty(), sharedProps);
+            sharedDataSource, portProvider, Optional.<EventBroadcaster>empty(), sharedProps);
   }
 
   @Test
