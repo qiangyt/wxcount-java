@@ -235,7 +235,7 @@ class V1DurableWaitChannelTest {
   }
 
   @Test
-  void waitFor_serverEvict_shouldThrowHatchetStateException() throws Exception {
+  void waitFor_serverEvict_shouldThrowHatchetRunEvictedException() throws Exception {
     String taskId = "task-evict-1";
     int invocationCount = 1;
 
@@ -251,7 +251,7 @@ class V1DurableWaitChannelTest {
     fakeServer.sendServerEvict(taskId, invocationCount, "stale invocation");
 
     assertThatThrownBy(() -> future.get(2, TimeUnit.SECONDS))
-        .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetStateException.class)
+        .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetRunEvictedException.class)
         .hasMessageContaining("stale invocation");
   }
 

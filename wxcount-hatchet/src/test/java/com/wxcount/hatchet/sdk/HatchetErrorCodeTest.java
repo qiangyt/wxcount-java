@@ -73,6 +73,24 @@ class HatchetErrorCodeTest {
   }
 
   @Test
+  void runEvicted_shouldHaveStableCodeAttributes() {
+    assertThat(HatchetErrorCode.RUN_EVICTED.modulePrefix()).isEqualTo("HATCHET");
+    assertThat(HatchetErrorCode.RUN_EVICTED.sequence()).isEqualTo(5016);
+    assertThat(HatchetErrorCode.RUN_EVICTED.messageKey()).isEqualTo("hatchet.run_evicted");
+    assertThat(HatchetErrorCode.RUN_EVICTED.httpStatus()).isEqualTo(409);
+    assertThat(HatchetErrorCode.RUN_EVICTED.code()).isEqualTo("HATCHET-5016");
+  }
+
+  @Test
+  void runEvictedException_shouldCarryRunEvictedCode() {
+    HatchetRunEvictedException e =
+        new HatchetRunEvictedException("v1 server evict: taskId=t reason=r");
+    assertThat(e.getErrorCode()).isEqualTo(HatchetErrorCode.RUN_EVICTED);
+    assertThat(e.getHttpStatus()).isEqualTo(409);
+    assertThat(e.getMessage()).isEqualTo("v1 server evict: taskId=t reason=r");
+  }
+
+  @Test
   void from_cyclicWorkflow_shouldThrowStateExceptionWithCycleDetectedCode() {
     assertThatThrownBy(() -> WorkflowBuilder.from(CyclicWorkflowFixture.class))
         .isInstanceOf(HatchetStateException.class)

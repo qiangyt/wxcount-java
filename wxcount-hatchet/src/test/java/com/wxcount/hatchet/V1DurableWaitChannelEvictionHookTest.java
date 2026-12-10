@@ -169,7 +169,7 @@ class V1DurableWaitChannelEvictionHookTest {
       fakeServer.sendServerEvict(taskId, 1, "stale invocation");
 
       assertThatThrownBy(() -> future.get(2, TimeUnit.SECONDS))
-          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetStateException.class);
+          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetRunEvictedException.class);
 
       hook.awaitEnd(2, TimeUnit.SECONDS);
     }
@@ -194,7 +194,7 @@ class V1DurableWaitChannelEvictionHookTest {
       fakeServer.sendServerEvict(taskId, invocationCount, "ttl expired");
 
       assertThatThrownBy(() -> future.get(2, TimeUnit.SECONDS))
-          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetStateException.class);
+          .hasCauseInstanceOf(com.wxcount.hatchet.sdk.HatchetRunEvictedException.class);
 
       DurableWaitEvent evictEvent = hook.awaitServerEvict(2, TimeUnit.SECONDS);
       assertThat(evictEvent.taskId())

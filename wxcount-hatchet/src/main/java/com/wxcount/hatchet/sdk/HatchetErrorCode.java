@@ -31,7 +31,9 @@ public enum HatchetErrorCode implements StandardErrorCode {
 
   NON_DETERMINISM("HATCHET", 5014, "hatchet.non_determinism", 400),
 
-  EVICTION_POLICY_INVALID("HATCHET", 5015, "hatchet.eviction_policy_invalid", 400);
+  EVICTION_POLICY_INVALID("HATCHET", 5015, "hatchet.eviction_policy_invalid", 400),
+
+  RUN_EVICTED("HATCHET", 5016, "hatchet.run_evicted", 409);
 
   private final String modulePrefix;
   private final int sequence;

@@ -17,6 +17,7 @@ import com.wxcount.hatchet.sdk.DurableTask;
 import com.wxcount.hatchet.sdk.EvictionPolicy;
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import com.wxcount.hatchet.sdk.HatchetRpcException;
+import com.wxcount.hatchet.sdk.HatchetRunEvictedException;
 import com.wxcount.hatchet.sdk.HatchetStateException;
 import com.wxcount.hatchet.sdk.PojoStructMapper;
 import com.wxcount.hatchet.sdk.Step;
@@ -48,6 +49,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -112,8 +114,7 @@ public class HatchetWorkerBootstrap {
 
   private volatile DurableEvictionManager durableEvictionManager;
 
-  private final Map<String, Thread> durableRunThreads =
-      new java.util.concurrent.ConcurrentHashMap<>();
+  private final Map<String, DurableRunThread> durableRunThreads = new ConcurrentHashMap<>();
 
   private volatile int durableSlots = 100;
 
@@ -433,7 +434,8 @@ public class HatchetWorkerBootstrap {
       EvictionPolicy policy = dd.evictionPolicy(action.getActionId());
       manager.registerRun(evictionKey, stepCtx.taskRunExternalId(), invocationCount, policy);
     }
-    durableRunThreads.put(evictionKey, Thread.currentThread());
+    DurableRunThread run = new DurableRunThread(Thread.currentThread());
+    durableRunThreads.put(evictionKey, run);
     try {
       Object result = dd.dispatchWithResult(ctx);
       String resultJson = result != null ? mapper.toJson(result) : null;
@@ -444,6 +446,15 @@ public class HatchetWorkerBootstrap {
           resultJson,
           false);
     } catch (RuntimeException e) {
+      if (run.evicted() || carriesEviction(e)) {
+
+        log.info(
+            "durable run exited by eviction, failure report skipped: key={} actionId={} cause={}",
+            evictionKey,
+            action.getActionId(),
+            e.getMessage());
+        return;
+      }
       sendStepEvent(
           action,
           DispatcherProto.StepActionEventType.STEP_EVENT_TYPE_FAILED,
@@ -781,12 +792,16 @@ public class HatchetWorkerBootstrap {
   }
 
   private void cancelDurableRun(String key) {
-    Thread t = durableRunThreads.get(key);
-    if (t != null) {
-      t.interrupt();
+    DurableRunThread run = durableRunThreads.get(key);
+    if (run != null) {
+      run.evict();
       log.info("durable run cancelled (evicted): key={}", key);
     }
 
+  }
+
+  private static boolean carriesEviction(Throwable t) {
+    return findInChain(t, HatchetRunEvictedException.class) != null;
   }
 
   private void requestEvictFromEngine(String key, DurableRunRecord record) {
@@ -834,10 +849,14 @@ public class HatchetWorkerBootstrap {
   }
 
   private static StatusRuntimeException findStatusRuntimeExceptionInChain(Throwable t) {
+    return findInChain(t, StatusRuntimeException.class);
+  }
+
+  private static <T extends Throwable> T findInChain(Throwable t, Class<T> type) {
     Throwable current = t;
     while (current != null) {
-      if (current instanceof StatusRuntimeException sre) {
-        return sre;
+      if (type.isInstance(current)) {
+        return type.cast(current);
       }
       current = current.getCause();
     }
@@ -1000,6 +1019,25 @@ public class HatchetWorkerBootstrap {
 
   DispatcherGrpc.DispatcherBlockingStub getBlockingStubForTesting() {
     return blockingStub;
+  }
+
+  private static final class DurableRunThread {
+
+    private final Thread thread;
+    private final AtomicBoolean evicted = new AtomicBoolean(false);
+
+    private DurableRunThread(Thread thread) {
+      this.thread = thread;
+    }
+
+    private void evict() {
+      evicted.set(true);
+      thread.interrupt();
+    }
+
+    private boolean evicted() {
+      return evicted.get();
+    }
   }
 
   public record RegisterResult(String workerId, String tenantId, String workerName) {}

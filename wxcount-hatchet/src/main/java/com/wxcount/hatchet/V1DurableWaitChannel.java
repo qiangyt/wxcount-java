@@ -11,6 +11,7 @@ import com.wxcount.hatchet.sdk.DurableContext;
 import com.wxcount.hatchet.sdk.DurableWaitChannel;
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import com.wxcount.hatchet.sdk.HatchetRpcException;
+import com.wxcount.hatchet.sdk.HatchetRunEvictedException;
 import com.wxcount.hatchet.sdk.HatchetStateException;
 import com.wxcount.hatchet.sdk.PojoStructMapper;
 import com.wxcount.hatchet.sdk.WaitCondition;
@@ -373,18 +374,18 @@ public class V1DurableWaitChannel implements DurableWaitChannel {
     String taskId = evict.getDurableTaskExternalId();
     int invocationCount = evict.getInvocationCount();
     String key = refKey(taskId, invocationCount);
-    HatchetStateException ex =
-        new HatchetStateException(
-            "v1 server evict: taskId=" + taskId + " reason=" + evict.getReason());
 
-    failPending(key, ex);
+    failPending(
+        key,
+        new HatchetRunEvictedException(
+            "v1 server evict: taskId=" + taskId + " reason=" + evict.getReason()));
 
     if (hook != null) {
       hook.onServerEvict(taskId, invocationCount);
     }
   }
 
-  private void failPending(String key, HatchetStateException ex) {
+  private void failPending(String key, RuntimeException ex) {
     PendingWait pending = pendingWaits.get(key);
     if (pending != null) {
       pending.ackFuture().completeExceptionally(ex);
