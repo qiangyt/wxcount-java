@@ -4,9 +4,12 @@
  */
 package com.wxcount.ijsonrpc;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.annotation.JsonSerialize;
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
+@JsonSerialize(using = JsonRpcResponse.WireSerializer.class)
 public record JsonRpcResponse(Object result, JsonRpcError error, Long id) {
 
   public static JsonRpcResponse success(long id, Object result) {
@@ -15,5 +18,28 @@ public record JsonRpcResponse(Object result, JsonRpcError error, Long id) {
 
   public static JsonRpcResponse failure(long id, JsonRpcError error) {
     return new JsonRpcResponse(null, error, id);
+  }
+
+  static final class WireSerializer extends ValueSerializer<JsonRpcResponse> {
+
+    @Override
+    public void serialize(JsonRpcResponse value, JsonGenerator gen, SerializationContext ctxt) {
+      gen.writeStartObject();
+      if (value.error() != null) {
+        gen.writeName("error");
+        ctxt.writeValue(gen, value.error());
+      } else {
+        gen.writeName("result");
+        if (value.result() == null) {
+          gen.writeNull();
+        } else {
+          ctxt.writeValue(gen, value.result());
+        }
+      }
+      if (value.id() != null) {
+        gen.writeNumberProperty("id", value.id());
+      }
+      gen.writeEndObject();
+    }
   }
 }

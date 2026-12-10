@@ -27,6 +27,9 @@ public class JsonRpcDispatcher {
       if (result instanceof CompletableFuture<?> future) {
         result = future.join();
       }
+      if (result instanceof JsonRpcResponse response) {
+        return response;
+      }
       return JsonRpcResponse.success(id, result);
     } catch (Exception e) {
 

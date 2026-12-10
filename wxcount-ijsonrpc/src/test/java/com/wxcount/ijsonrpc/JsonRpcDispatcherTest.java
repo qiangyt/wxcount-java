@@ -73,4 +73,39 @@ class JsonRpcDispatcherTest {
     assertThat(resp.error().code()).isEqualTo(JsonRpcError.INTERNAL_ERROR);
     assertThat(resp.error().message()).contains("bad");
   }
+
+  @Test
+  void handlerReturningResponsePassesThroughWithStructuredErrorData() {
+    JsonRpcDispatcher d = new JsonRpcDispatcher();
+
+    d.register(
+        "x.appFail",
+        req ->
+            JsonRpcResponse.failure(
+                req.id(),
+                new JsonRpcError(
+                    -32_000,
+                    "app failure",
+                    java.util.Map.of("httpStatus", 503, "messageKey", "kailash.agent.down"))));
+    JsonRpcResponse resp = d.dispatch(JsonRpcRequest.call("x.appFail", null, 7L));
+    assertThat(resp.result()).isNull();
+    assertThat(resp.error().code()).isEqualTo(-32_000);
+    assertThat(resp.error().data())
+        .isEqualTo(java.util.Map.of("httpStatus", 503, "messageKey", "kailash.agent.down"));
+    assertThat(resp.id()).isEqualTo(7L);
+  }
+
+  @Test
+  void handlerReturningResponseViaFuturePassesThrough() {
+    JsonRpcDispatcher d = new JsonRpcDispatcher();
+    d.register(
+        "x.asyncResponse",
+        req ->
+            CompletableFuture.completedFuture(
+                JsonRpcResponse.success(req.id(), java.util.Map.of("resourceName", "kg-1"))));
+    JsonRpcResponse resp = d.dispatch(JsonRpcRequest.call("x.asyncResponse", null, 8L));
+    assertThat(resp.error()).isNull();
+    assertThat(resp.result()).isEqualTo(java.util.Map.of("resourceName", "kg-1"));
+    assertThat(resp.id()).isEqualTo(8L);
+  }
 }

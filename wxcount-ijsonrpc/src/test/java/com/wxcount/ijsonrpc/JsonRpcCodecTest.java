@@ -97,6 +97,32 @@ class JsonRpcCodecTest {
   }
 
   @Test
+  void nullResultSuccessResponseKeepsResultMemberOnWire() {
+
+    String wire = codec.encodeResponse(JsonRpcResponse.success(7L, null));
+    assertThat(wire).contains("\"result\":null");
+    assertThat(codec.isResponse(wire)).isTrue();
+    JsonRpcResponse back = codec.decodeResponse(wire);
+    assertThat(back.result()).isNull();
+    assertThat(back.error()).isNull();
+    assertThat(back.id()).isEqualTo(7L);
+  }
+
+  @Test
+  void failureResponseOmitsResultMemberOnWire() {
+
+    String wire =
+        codec.encodeResponse(JsonRpcResponse.failure(9L, JsonRpcError.methodNotFound("x.y")));
+    assertThat(wire).doesNotContain("\"result\"");
+    assertThat(codec.isResponse(wire)).isTrue();
+
+    JsonRpcResponse back = codec.decodeResponse(wire);
+    assertThat(back.result()).isNull();
+    assertThat(back.error().code()).isEqualTo(JsonRpcError.METHOD_NOT_FOUND);
+    assertThat(back.id()).isEqualTo(9L);
+  }
+
+  @Test
   void blankOrNullResponseThrowsEmptyResponse() {
     for (String blank : new String[] {null, "   "}) {
       assertThatThrownBy(() -> codec.decodeResponse(blank))
