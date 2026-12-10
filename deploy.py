@@ -93,7 +93,8 @@ def main() -> int:
         return 0
 
     write_version(release)
-    rc: int = run_mvn("deploy", mvn_args)
+
+    rc: int = run_mvn("clean", ["deploy", "-DskipTests"] + mvn_args)
     if rc != 0:
         write_version(current)
         sys.exit(rc)

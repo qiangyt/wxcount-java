@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -93,11 +95,43 @@ def require_gitea_server_configured() -> None:
         )
     sys.exit(_GITEA_SETUP_HINT)
 
+_ANSI_ESCAPE: re.Pattern[str] = re.compile(r"\x1b\[[0-9;]*m")
+
+def _strip_ansi(text: str) -> str:
+
+    return _ANSI_ESCAPE.sub("", text)
+
 def run_mvn(action: str, args: list[str] | None = None) -> int:
 
     cmd: list[str] = mvn_cmd() + [action] + (args or [])
+
+    if "--color" not in cmd:
+        cmd.append("--color=always")
     log.info("[%s] %s", action, " ".join(cmd))
-    return subprocess.run(cmd).returncode
+
+    log_file: str | None = None
+    for handler in log.handlers:
+        if isinstance(handler, logging.FileHandler):
+            log_file = handler.baseFilename
+            break
+
+    process: subprocess.Popen[str] = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    assert process.stdout is not None
+
+    with open(log_file, "a", encoding="utf-8") if log_file else open(os.devnull, "w") as f:
+        for line in process.stdout:
+            print(line, end="")
+
+            ts: str = time.strftime("%H:%M:%S")
+            f.write(f"{ts} {_strip_ansi(line)}")
+    return process.wait()
 
 def mvn_cmd() -> list[str]:
 
