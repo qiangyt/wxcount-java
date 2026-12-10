@@ -13,13 +13,27 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedConstruction;
+import org.mockito.Mockito;
+import org.springframework.amqp.core.AcknowledgeMode;
+import org.springframework.amqp.core.Binding;
+import org.springframework.amqp.core.DirectExchange;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.rabbit.connection.ConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
+import org.springframework.amqp.rabbit.listener.SimpleMessageListenerContainer;
+import org.springframework.amqp.rabbit.listener.api.ChannelAwareMessageListener;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class RabbitTransportSubscriberTest {
 
@@ -149,6 +163,115 @@ class RabbitTransportSubscriberTest {
     assertThat(queue.getArguments())
         .containsEntry("x-dead-letter-exchange", "wxcount-iam.events.dlx")
         .containsEntry("x-dead-letter-routing-key", "dispatch.s1.dlq");
+  }
+
+  @Test
+  @DisplayName("subscribe：容器串行配置（手动 ACK/prefetch 1/单消费者）+ 启动")
+  void subscribe_configuresSerialManualAckContainerAndStartsIt() throws Exception {
+    RabbitAdmin admin = mock(RabbitAdmin.class);
+    try (MockedConstruction<SimpleMessageListenerContainer> constructed =
+        Mockito.mockConstruction(SimpleMessageListenerContainer.class)) {
+      RabbitTransportSubscriber subscriber =
+          new RabbitTransportSubscriber(
+              mock(ConnectionFactory.class), admin, new RabbitTransportProperties());
+
+      subscriber.subscribe("dispatch.s1", env -> {});
+
+      assertThat(constructed.constructed()).hasSize(1);
+      SimpleMessageListenerContainer container = constructed.constructed().get(0);
+      verify(container).setQueueNames("dispatch.s1");
+      verify(container).setAcknowledgeMode(AcknowledgeMode.MANUAL);
+      verify(container).setPrefetchCount(1);
+      verify(container).setConcurrentConsumers(1);
+      ArgumentCaptor<ChannelAwareMessageListener> listener =
+          ArgumentCaptor.forClass(ChannelAwareMessageListener.class);
+      verify(container).setMessageListener(listener.capture());
+      verify(container).start();
+
+      listener.getValue().onMessage(envelopeMessage("evt-wire", false, 11L), channel);
+      verify(channel).basicAck(11L, false);
+    }
+  }
+
+  @Test
+  @DisplayName("subscribe：拓扑声明——DLX/死信队列先行，主队列死信参数 + evt.# 绑定收尾")
+  void subscribe_declaresDeadLetterTopologyBeforeMainQueue() {
+    RabbitAdmin admin = mock(RabbitAdmin.class);
+    try (MockedConstruction<SimpleMessageListenerContainer> constructed =
+        Mockito.mockConstruction(SimpleMessageListenerContainer.class)) {
+      new RabbitTransportSubscriber(
+              mock(ConnectionFactory.class), admin, new RabbitTransportProperties())
+          .subscribe("dispatch.s1", env -> {});
+
+      verify(admin).initialize();
+      ArgumentCaptor<DirectExchange> dlxCaptor = ArgumentCaptor.forClass(DirectExchange.class);
+      verify(admin).declareExchange(dlxCaptor.capture());
+      assertThat(dlxCaptor.getValue().getName()).isEqualTo("wxcount-iam.events.dlx");
+      assertThat(dlxCaptor.getValue().isDurable()).isTrue();
+
+      ArgumentCaptor<Queue> queues = ArgumentCaptor.forClass(Queue.class);
+      verify(admin, times(2)).declareQueue(queues.capture());
+      Queue deadLetterQueue = queues.getAllValues().get(0);
+      Queue mainQueue = queues.getAllValues().get(1);
+      assertThat(deadLetterQueue.getName()).isEqualTo("dispatch.s1.dlq");
+      assertThat(mainQueue.getName()).isEqualTo("dispatch.s1");
+      assertThat(mainQueue.getArguments())
+          .containsEntry("x-dead-letter-exchange", "wxcount-iam.events.dlx")
+          .containsEntry("x-dead-letter-routing-key", "dispatch.s1.dlq");
+
+      ArgumentCaptor<Binding> bindings = ArgumentCaptor.forClass(Binding.class);
+      verify(admin, times(2)).declareBinding(bindings.capture());
+      Binding deadLetterBinding = bindings.getAllValues().get(0);
+      Binding eventBinding = bindings.getAllValues().get(1);
+      assertThat(deadLetterBinding.getExchange()).isEqualTo("wxcount-iam.events.dlx");
+      assertThat(deadLetterBinding.getDestination()).isEqualTo("dispatch.s1.dlq");
+      assertThat(deadLetterBinding.getRoutingKey()).isEqualTo("dispatch.s1.dlq");
+      assertThat(eventBinding.getExchange()).isEqualTo("wxcount-iam.events");
+      assertThat(eventBinding.getDestination()).isEqualTo("dispatch.s1");
+      assertThat(eventBinding.getRoutingKey()).isEqualTo("evt.#");
+    }
+  }
+
+  @Test
+  @DisplayName("destroy：逐容器停止全部登记的容器")
+  void destroy_stopsAllRegisteredContainers() {
+    RabbitAdmin admin = mock(RabbitAdmin.class);
+    try (MockedConstruction<SimpleMessageListenerContainer> constructed =
+        Mockito.mockConstruction(SimpleMessageListenerContainer.class)) {
+      RabbitTransportSubscriber subscriber =
+          new RabbitTransportSubscriber(
+              mock(ConnectionFactory.class), admin, new RabbitTransportProperties());
+      subscriber.subscribe("q1", env -> {});
+      subscriber.subscribe("q2", env -> {});
+      assertThat(constructed.constructed()).hasSize(2);
+
+      subscriber.destroy();
+
+      verify(constructed.constructed().get(0)).stop();
+      verify(constructed.constructed().get(1)).stop();
+    }
+  }
+
+  @Test
+  @DisplayName("destroy：单个容器停止失败不中断其余清理（warn 留痕）")
+  void destroy_containerStopFails_continuesRemainingContainers() {
+    RabbitAdmin admin = mock(RabbitAdmin.class);
+    try (MockedConstruction<SimpleMessageListenerContainer> constructed =
+        Mockito.mockConstruction(SimpleMessageListenerContainer.class)) {
+      RabbitTransportSubscriber subscriber =
+          new RabbitTransportSubscriber(
+              mock(ConnectionFactory.class), admin, new RabbitTransportProperties());
+      subscriber.subscribe("q1", env -> {});
+      subscriber.subscribe("q2", env -> {});
+      SimpleMessageListenerContainer first = constructed.constructed().get(0);
+      SimpleMessageListenerContainer second = constructed.constructed().get(1);
+      doThrow(new IllegalStateException("stop failed")).when(first).stop();
+      when(first.getQueueNames()).thenReturn(new String[] {"q1"});
+
+      subscriber.destroy();
+
+      verify(second).stop();
+    }
   }
 
   private static Message envelopeMessage(String eventId, boolean redelivered, long deliveryTag) {
