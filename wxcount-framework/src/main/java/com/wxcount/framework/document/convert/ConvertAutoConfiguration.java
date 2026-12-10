@@ -10,7 +10,7 @@ import org.springframework.web.client.RestClient;
 
 @AutoConfiguration
 @ConditionalOnClass(RestClient.class)
-@ConditionalOnProperty(prefix = "wxcount.framework.convert", name = "base-url")
+@ConditionalOnProperty(prefix = "wxcount.document.convert", name = "base-url")
 @EnableConfigurationProperties(ConvertProperties.class)
 public class ConvertAutoConfiguration {
 

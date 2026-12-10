@@ -4,7 +4,7 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @Data
-@ConfigurationProperties(prefix = "wxcount.framework.convert")
+@ConfigurationProperties(prefix = "wxcount.document.convert")
 public class ConvertProperties {
 
   private String baseUrl;
