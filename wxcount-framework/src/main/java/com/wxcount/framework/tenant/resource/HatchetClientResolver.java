@@ -4,17 +4,17 @@ import com.hatchet.v1.workflows.AdminServiceGrpc;
 import com.hatchet.workflows.WorkflowServiceGrpc;
 import com.wxcount.common.error.SystemErrorCode;
 import com.wxcount.common.exception.InternalErrorException;
-import com.wxcount.framework.hatchet.HatchetProperties;
-import com.wxcount.framework.hatchet.HatchetTenantChannelFactory;
-import com.wxcount.framework.hatchet.TenantAccessor;
-import com.wxcount.framework.hatchet.sdk.HatchetClient;
-import com.wxcount.framework.hatchet.sdk.HatchetRestTransport;
-import com.wxcount.framework.hatchet.sdk.PojoStructMapper;
 import com.wxcount.framework.tenant.TenantContext;
 import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.TenantErrorCode;
 import com.wxcount.framework.tenant.TenantNotFoundException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.hatchet.HatchetProperties;
+import com.wxcount.hatchet.HatchetTenantChannelFactory;
+import com.wxcount.hatchet.TenantAccessor;
+import com.wxcount.hatchet.sdk.HatchetClient;
+import com.wxcount.hatchet.sdk.HatchetRestTransport;
+import com.wxcount.hatchet.sdk.PojoStructMapper;
 import io.grpc.ManagedChannel;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,7 +31,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 @ConditionalOnProperty(
-    prefix = "wxcount.framework.hatchet",
+    prefix = "wxcount.hatchet",
     name = "enabled",
     havingValue = "true",
     matchIfMissing = false)

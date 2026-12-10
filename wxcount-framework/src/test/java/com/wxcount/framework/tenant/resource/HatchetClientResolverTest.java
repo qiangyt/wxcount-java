@@ -1,13 +1,13 @@
 package com.wxcount.framework.tenant.resource;
 
-import com.wxcount.framework.hatchet.HatchetProperties;
-import com.wxcount.framework.hatchet.HatchetTenantChannelFactory;
-import com.wxcount.framework.hatchet.TenantAccessor;
-import com.wxcount.framework.hatchet.sdk.HatchetClient;
-import com.wxcount.framework.hatchet.sdk.TriggerBuilder;
 import com.wxcount.framework.tenant.TenantContext;
 import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.hatchet.HatchetProperties;
+import com.wxcount.hatchet.HatchetTenantChannelFactory;
+import com.wxcount.hatchet.TenantAccessor;
+import com.wxcount.hatchet.sdk.HatchetClient;
+import com.wxcount.hatchet.sdk.TriggerBuilder;
 import io.grpc.ManagedChannel;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;

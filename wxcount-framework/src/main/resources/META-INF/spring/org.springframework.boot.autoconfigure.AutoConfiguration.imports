@@ -2,7 +2,6 @@ com.wxcount.framework.infra.es.ElasticsearchAutoConfiguration
 com.wxcount.framework.infra.llm.LlmAutoConfiguration
 com.wxcount.framework.infra.minio.MinioAutoConfiguration
 com.wxcount.framework.infra.redis.RedisLettuceAutoConfiguration
-com.wxcount.framework.hatchet.HatchetAutoConfiguration
 com.wxcount.framework.web.GlobalExceptionAutoConfiguration
 com.wxcount.framework.web.TraceParentAutoConfiguration
 com.wxcount.framework.tenant.TenantAutoConfiguration

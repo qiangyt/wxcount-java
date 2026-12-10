@@ -53,6 +53,7 @@
 
     <modules>
         <module>wxcount-common</module>
+        <module>wxcount-hatchet</module>
         <module>wxcount-framework</module>
     </modules>
 

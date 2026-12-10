@@ -2,15 +2,15 @@ package com.wxcount.framework.tenant.resource;
 
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.InternalErrorException;
-import com.wxcount.framework.hatchet.HatchetProperties;
-import com.wxcount.framework.hatchet.HatchetTenantChannelFactory;
-import com.wxcount.framework.hatchet.TenantAccessor;
-import com.wxcount.framework.hatchet.sdk.HatchetClient;
-import com.wxcount.framework.hatchet.sdk.TriggerBuilder;
 import com.wxcount.framework.tenant.TenantContext;
 import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.TenantNotFoundException;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
+import com.wxcount.hatchet.HatchetProperties;
+import com.wxcount.hatchet.HatchetTenantChannelFactory;
+import com.wxcount.hatchet.TenantAccessor;
+import com.wxcount.hatchet.sdk.HatchetClient;
+import com.wxcount.hatchet.sdk.TriggerBuilder;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -154,7 +154,7 @@ class FourPieceResolversTest {
           client,
           stubChannelFactory(),
           providerOf(mock(TenantAccessor.class)),
-          mock(com.wxcount.framework.hatchet.HatchetProperties.class),
+          mock(com.wxcount.hatchet.HatchetProperties.class),
           mock(org.apache.hc.client5.http.impl.classic.CloseableHttpClient.class),
           new SharedDataSourceProperties());
       this.stubKey = key;
