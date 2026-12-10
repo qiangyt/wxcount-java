@@ -1,5 +1,6 @@
 package com.wxcount.common.document.parse;
 
+import com.wxcount.common.document.parse.ir.ParseIR;
 import com.wxcount.common.error.SystemErrorCode;
 import com.wxcount.common.exception.BadRequestException;
 import java.util.Locale;

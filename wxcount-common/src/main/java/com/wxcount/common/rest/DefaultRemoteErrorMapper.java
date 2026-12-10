@@ -1,6 +1,6 @@
 package com.wxcount.common.rest;
 
-import com.wxcount.common.dto.ErrorResponse;
+import com.wxcount.common.error.ErrorResponse;
 import com.wxcount.common.error.SystemErrorCode;
 import com.wxcount.common.exception.BadGatewayException;
 import com.wxcount.common.exception.BadRequestException;

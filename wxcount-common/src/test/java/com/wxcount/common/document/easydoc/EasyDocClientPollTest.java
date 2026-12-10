@@ -34,7 +34,7 @@ class EasyDocClientPollTest {
     httpClient.setResponse(
         200, "{\"success\":true,\"data\":{\"task_id\":\"t1\",\"status\":\"PROCESSING\"}}");
 
-    EasyDocClient.EasyDocPollResult result = client.poll("t1");
+    EasyDocPollResult result = client.poll("t1");
 
     assertEquals("PROCESSING", result.status());
     assertNull(result.results(), "PROCESSING 无 results");
@@ -54,7 +54,7 @@ class EasyDocClientPollTest {
         "{\"success\":true,\"data\":{\"task_id\":\"t1\",\"status\":\"SUCCESS\","
             + "\"results\":[{\"file_name\":\"env_cookbook.pdf\",\"nodes\":[],\"markdown\":\"# x\"}]}}");
 
-    EasyDocClient.EasyDocPollResult result = client.poll("t1");
+    EasyDocPollResult result = client.poll("t1");
 
     assertEquals("SUCCESS", result.status());
     assertNotNull(result.results(), "SUCCESS 应带 results");
@@ -69,7 +69,7 @@ class EasyDocClientPollTest {
     httpClient.setResponse(
         200, "{\"success\":true,\"data\":{\"task_id\":\"t1\",\"status\":\"FAILED\"}}");
 
-    EasyDocClient.EasyDocPollResult result = client.poll("t1");
+    EasyDocPollResult result = client.poll("t1");
 
     assertEquals("FAILED", result.status(), "client 层如实返回 FAILED 状态");
     assertNull(result.results(), "FAILED 无 results");
@@ -82,7 +82,7 @@ class EasyDocClientPollTest {
     assertTrue(body.length() > 8 * 1024, "样本应大于 8 KiB 才能暴露截断缺陷，实际=" + body.length());
     httpClient.setResponse(200, body);
 
-    EasyDocClient.EasyDocPollResult result = client.poll("t1");
+    EasyDocPollResult result = client.poll("t1");
 
     assertEquals("SUCCESS", result.status());
     assertNotNull(result.results(), "SUCCESS 应带 results");

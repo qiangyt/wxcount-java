@@ -1,9 +1,9 @@
 package com.wxcount.common.document.easydoc;
 
-import com.wxcount.common.document.parse.BlockType;
-import com.wxcount.common.document.parse.Node;
-import com.wxcount.common.document.parse.ParseIR;
-import com.wxcount.common.document.parse.PathEntry;
+import com.wxcount.common.document.parse.ir.BlockType;
+import com.wxcount.common.document.parse.ir.Node;
+import com.wxcount.common.document.parse.ir.ParseIR;
+import com.wxcount.common.document.parse.ir.PathEntry;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -40,7 +40,8 @@ class EasyDocParserD9Test {
     EasyDocProperties props = new EasyDocProperties();
     props.setParseMode("pro");
     props.setTimeoutSeconds(300);
-    parser = new EasyDocParser(new SuccessFakeClient(sampleResults), props, 0L);
+    parser =
+        new EasyDocParser(new SuccessFakeClient(sampleResults), JacksonHelper.DEFAULT, props, 0L);
   }
 
   @Test
@@ -105,7 +106,8 @@ class EasyDocParserD9Test {
     JsonNode results = JacksonHelper.readTree("[" + json + "]");
     EasyDocProperties props = new EasyDocProperties();
     props.setParseMode("pro");
-    EasyDocParser p = new EasyDocParser(new SuccessFakeClient(results), props, 0L);
+    EasyDocParser p =
+        new EasyDocParser(new SuccessFakeClient(results), JacksonHelper.DEFAULT, props, 0L);
 
     ParseIR ir = p.parse(new ByteArrayInputStream("x".getBytes(StandardCharsets.UTF_8)), "pdf");
 
@@ -133,8 +135,8 @@ class EasyDocParserD9Test {
     }
 
     @Override
-    public EasyDocClient.EasyDocPollResult poll(String taskId) {
-      return new EasyDocClient.EasyDocPollResult("SUCCESS", successResults());
+    public EasyDocPollResult poll(String taskId) {
+      return new EasyDocPollResult("SUCCESS", successResults());
     }
   }
 }

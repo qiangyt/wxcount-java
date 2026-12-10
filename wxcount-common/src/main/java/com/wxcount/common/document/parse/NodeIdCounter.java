@@ -1,10 +1,13 @@
 package com.wxcount.common.document.parse;
 
-final class NodeIdCounter {
+import com.wxcount.common.document.parse.ir.Node;
+import com.wxcount.common.document.parse.ir.ParseIR;
+
+public class NodeIdCounter {
 
   private int next = 1;
 
-  int next() {
+  public int next() {
     int id = next;
     next += 1;
     return id;

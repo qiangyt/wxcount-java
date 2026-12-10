@@ -1,6 +1,7 @@
 package com.wxcount.common.document.easydoc;
 
 import com.wxcount.common.json.JacksonHelper;
+import com.wxcount.common.misc.DurationHelper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import lombok.extern.slf4j.Slf4j;
@@ -15,11 +16,7 @@ import tools.jackson.databind.JsonNode;
 
 @SuppressWarnings("PMD.ExceptionAsFlowControl")
 @Slf4j
-public class EasyDocClient {
-
-  static final String SUBMIT_PATH = "/v1/easydoc/parse";
-
-  static final String POLL_PATH_PREFIX = "/v1/easydoc/parse/";
+public class EasyDocClient implements EasyDocConstants {
 
   private final CloseableHttpClient httpClient;
   private final EasyDocProperties props;
@@ -31,8 +28,9 @@ public class EasyDocClient {
 
   public String submit(byte[] fileBytes, String fileName, String mode) {
     long startNanos = System.nanoTime();
+
     HttpPost request = new HttpPost(props.getBaseUrl() + SUBMIT_PATH);
-    request.setHeader("api-key", props.getApiKey());
+    request.setHeader(HEADER_API_KEY, props.getApiKey());
     request.setEntity(
         MultipartEntityBuilder.create()
             .addBinaryBody("files", fileBytes, ContentType.APPLICATION_PDF, fileName)
@@ -56,7 +54,7 @@ public class EasyDocClient {
           fileName,
           fileBytes.length,
           mode,
-          elapsedMillis(startNanos),
+          DurationHelper.elapsedMillis(startNanos),
           taskId);
       return taskId;
     } catch (EasyDocException e) {
@@ -66,7 +64,7 @@ public class EasyDocClient {
           fileName,
           mode,
           e.isPermanent(),
-          elapsedMillis(startNanos),
+          DurationHelper.elapsedMillis(startNanos),
           e.getMessage());
       throw e;
     } catch (IOException e) {
@@ -74,7 +72,7 @@ public class EasyDocClient {
           "[easydoc] submit 网络失败 file={}, mode={}, took={}ms, reason={}",
           fileName,
           mode,
-          elapsedMillis(startNanos),
+          DurationHelper.elapsedMillis(startNanos),
           e.getMessage());
       throw new EasyDocException("EasyDoc submit 网络失败: " + e.getMessage(), e);
     }
@@ -83,7 +81,7 @@ public class EasyDocClient {
   public EasyDocPollResult poll(String taskId) {
     long startNanos = System.nanoTime();
     HttpGet request = new HttpGet(props.getBaseUrl() + POLL_PATH_PREFIX + taskId);
-    request.setHeader("api-key", props.getApiKey());
+    request.setHeader(HEADER_API_KEY, props.getApiKey());
 
     try {
       EasyDocPollResult result =
@@ -103,7 +101,7 @@ public class EasyDocClient {
       log.info(
           "[easydoc] poll taskId={}, took={}ms, status={}",
           taskId,
-          elapsedMillis(startNanos),
+          DurationHelper.elapsedMillis(startNanos),
           result.status());
       return result;
     } catch (EasyDocException e) {
@@ -111,20 +109,20 @@ public class EasyDocClient {
           "[easydoc] poll 失败 taskId={}, permanent={}, took={}ms, reason={}",
           taskId,
           e.isPermanent(),
-          elapsedMillis(startNanos),
+          DurationHelper.elapsedMillis(startNanos),
           e.getMessage());
       throw e;
     } catch (IOException e) {
       log.warn(
           "[easydoc] poll 网络失败 taskId={}, took={}ms, reason={}",
           taskId,
-          elapsedMillis(startNanos),
+          DurationHelper.elapsedMillis(startNanos),
           e.getMessage());
       throw new EasyDocException("EasyDoc poll 网络失败: " + e.getMessage(), e);
     }
   }
 
-  private static EasyDocException classifyHttpError(String op, int status, String body) {
+  public static EasyDocException classifyHttpError(String op, int status, String body) {
     String detail = "EasyDoc " + op + " HTTP " + status + ": " + truncate(body);
     if (status == 401 || status == 400) {
       return new EasyDocPermanentException(detail);
@@ -132,14 +130,14 @@ public class EasyDocClient {
     return new EasyDocException(detail);
   }
 
-  private static String readBody(HttpEntity entity) throws IOException {
+  public static String readBody(HttpEntity entity) throws IOException {
     if (entity == null) {
       return "";
     }
     return new String(EntityUtils.toByteArray(entity), StandardCharsets.UTF_8);
   }
 
-  private static String readErrorBody(HttpEntity entity) throws IOException {
+  public static String readErrorBody(HttpEntity entity) throws IOException {
     if (entity == null) {
       return "";
     }
@@ -148,16 +146,10 @@ public class EasyDocClient {
     return new String(bytes, 0, len, StandardCharsets.UTF_8);
   }
 
-  private static String truncate(String body) {
+  public static String truncate(String body) {
     if (body == null) {
       return "";
     }
     return body.length() <= 200 ? body : body.substring(0, 200) + "...[truncated]";
   }
-
-  private static long elapsedMillis(long startNanos) {
-    return (System.nanoTime() - startNanos) / 1_000_000;
-  }
-
-  public record EasyDocPollResult(String status, JsonNode results) {}
 }

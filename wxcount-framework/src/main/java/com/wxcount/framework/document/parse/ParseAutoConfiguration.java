@@ -3,13 +3,16 @@ package com.wxcount.framework.document.parse;
 import com.wxcount.common.document.easydoc.EasyDocClient;
 import com.wxcount.common.document.easydoc.EasyDocParser;
 import com.wxcount.common.document.easydoc.EasyDocProperties;
-import com.wxcount.common.document.parse.HtmlParser;
-import com.wxcount.common.document.parse.MarkdownParser;
 import com.wxcount.common.document.parse.ParseMode;
 import com.wxcount.common.document.parse.Parser;
 import com.wxcount.common.document.parse.ParserFactory;
-import com.wxcount.common.document.parse.PdfBoxParser;
-import com.wxcount.common.document.parse.TxtParser;
+import com.wxcount.common.document.parse.ParserFactoryImpl;
+import com.wxcount.common.document.parse.html.HtmlParser;
+import com.wxcount.common.document.parse.markdown.MarkdownParser;
+import com.wxcount.common.document.parse.pdf.PdfBoxParser;
+import com.wxcount.common.document.parse.txt.TxtParser;
+import com.wxcount.common.json.Jackson;
+import com.wxcount.framework.misc.JacksonConfiguration;
 import java.util.List;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -23,10 +26,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
 @ConditionalOnClass(ParserFactory.class)
 @EnableConfigurationProperties(ParseProperties.class)
+
+@Import(JacksonConfiguration.class)
 public class ParseAutoConfiguration {
 
   @Bean
@@ -91,8 +97,9 @@ public class ParseAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  public EasyDocParser easyDocParser(EasyDocClient client, EasyDocProperties properties) {
-    return new EasyDocParser(client, properties);
+  public EasyDocParser easyDocParser(
+      EasyDocClient client, Jackson jackson, EasyDocProperties properties) {
+    return new EasyDocParser(client, jackson, properties);
   }
 
   @Bean

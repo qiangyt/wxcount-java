@@ -1,5 +1,9 @@
 package com.wxcount.common.document.parse;
 
+import com.wxcount.common.document.parse.ir.ImageRef;
+import com.wxcount.common.document.parse.ir.LayoutBlock;
+import com.wxcount.common.document.parse.ir.PathEntry;
+import com.wxcount.common.document.parse.ir.PathInfo;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

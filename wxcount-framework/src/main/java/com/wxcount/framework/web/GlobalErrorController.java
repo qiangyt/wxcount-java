@@ -1,6 +1,6 @@
 package com.wxcount.framework.web;
 
-import com.wxcount.common.dto.ErrorResponse;
+import com.wxcount.common.error.ErrorResponse;
 import com.wxcount.common.error.SystemErrorCode;
 import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;

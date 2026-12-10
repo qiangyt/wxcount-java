@@ -1,8 +1,8 @@
 package com.wxcount.common.document.easydoc;
 
-import com.wxcount.common.document.parse.BlockType;
-import com.wxcount.common.document.parse.Node;
-import com.wxcount.common.document.parse.ParseIR;
+import com.wxcount.common.document.parse.ir.BlockType;
+import com.wxcount.common.document.parse.ir.Node;
+import com.wxcount.common.document.parse.ir.ParseIR;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -40,7 +40,7 @@ class EasyDocParserTest {
     props.setParseMode("pro");
     props.setTimeoutSeconds(300);
 
-    parser = new EasyDocParser(client, props, 0L);
+    parser = new EasyDocParser(client, JacksonHelper.DEFAULT, props, 0L);
   }
 
   @Test
@@ -113,12 +113,12 @@ class EasyDocParserTest {
     }
 
     @Override
-    public EasyDocClient.EasyDocPollResult poll(String taskId) {
+    public EasyDocPollResult poll(String taskId) {
       pollCount++;
       if (pollCount == 1) {
-        return new EasyDocClient.EasyDocPollResult("PROCESSING", null);
+        return new EasyDocPollResult("PROCESSING", null);
       }
-      return new EasyDocClient.EasyDocPollResult("SUCCESS", results);
+      return new EasyDocPollResult("SUCCESS", results);
     }
   }
 }

@@ -1,11 +1,11 @@
 package com.wxcount.common.document.easydoc;
 
-import com.wxcount.common.document.parse.Node;
-import com.wxcount.common.document.parse.ParseIR;
 import com.wxcount.common.document.parse.Parser;
-import com.wxcount.common.document.parse.PathEntry;
-import com.wxcount.common.document.parse.PathInfo;
-import com.wxcount.common.json.JacksonHelper;
+import com.wxcount.common.document.parse.ir.Node;
+import com.wxcount.common.document.parse.ir.ParseIR;
+import com.wxcount.common.document.parse.ir.PathEntry;
+import com.wxcount.common.document.parse.ir.PathInfo;
+import com.wxcount.common.json.Jackson;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -14,20 +14,21 @@ import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 
 @Slf4j
-public class EasyDocParser implements Parser {
-
-  public static final long DEFAULT_POLL_INTERVAL_MILLIS = 4_000L;
+public class EasyDocParser implements Parser, EasyDocConstants {
 
   private final EasyDocClient client;
+  private final Jackson jackson;
   private final EasyDocProperties props;
   private final long pollIntervalMillis;
 
-  public EasyDocParser(EasyDocClient client, EasyDocProperties props) {
-    this(client, props, DEFAULT_POLL_INTERVAL_MILLIS);
+  public EasyDocParser(EasyDocClient client, Jackson jackson, EasyDocProperties props) {
+    this(client, jackson, props, DEFAULT_POLL_INTERVAL_MILLIS);
   }
 
-  public EasyDocParser(EasyDocClient client, EasyDocProperties props, long pollIntervalMillis) {
+  public EasyDocParser(
+      EasyDocClient client, Jackson jackson, EasyDocProperties props, long pollIntervalMillis) {
     this.client = client;
+    this.jackson = jackson;
     this.props = props;
     this.pollIntervalMillis = pollIntervalMillis;
   }
@@ -51,7 +52,7 @@ public class EasyDocParser implements Parser {
       if ("Header".equals(type) || "Footer".equals(type)) {
         continue;
       }
-      nodes.add(JacksonHelper.from(nodeJson, Node.class));
+      nodes.add(jackson.from(nodeJson, Node.class));
     }
 
     ParseIR processed = postProcess(fileName, nodes, markdown);
@@ -66,7 +67,7 @@ public class EasyDocParser implements Parser {
   private JsonNode pollUntilDone(String taskId) {
     long deadlineNanos = System.nanoTime() + props.getTimeoutSeconds() * 1_000_000_000L;
     while (true) {
-      EasyDocClient.EasyDocPollResult result = client.poll(taskId);
+      EasyDocPollResult result = client.poll(taskId);
       String status = result.status();
       if ("SUCCESS".equals(status)) {
         return result.results();
@@ -84,7 +85,7 @@ public class EasyDocParser implements Parser {
     }
   }
 
-  private void sleepQuietly() {
+  public void sleepQuietly() {
     if (pollIntervalMillis <= 0) {
       return;
     }
@@ -96,7 +97,7 @@ public class EasyDocParser implements Parser {
     }
   }
 
-  private static ParseIR postProcess(String fileName, List<Node> nodes, String markdown) {
+  public static ParseIR postProcess(String fileName, List<Node> nodes, String markdown) {
     String rootTitle = stripExtension(fileName);
     PathEntry rootEntry = new PathEntry(-1, "Title", rootTitle);
 
@@ -107,7 +108,7 @@ public class EasyDocParser implements Parser {
     return new ParseIR(fileName, newNodes, markdown);
   }
 
-  private static Node rebuildWithRootPath(Node node, PathEntry rootEntry) {
+  public static Node rebuildWithRootPath(Node node, PathEntry rootEntry) {
     PathInfo oldPathInfo = node.pathInfo();
     List<PathEntry> newPath = new ArrayList<>();
     newPath.add(rootEntry);
@@ -129,7 +130,7 @@ public class EasyDocParser implements Parser {
         node.formula());
   }
 
-  private static String joinPathContext(List<PathEntry> path) {
+  public static String joinPathContext(List<PathEntry> path) {
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < path.size(); i++) {
       if (i > 0) {
@@ -140,7 +141,7 @@ public class EasyDocParser implements Parser {
     return sb.toString();
   }
 
-  private static String stripExtension(String fileName) {
+  public static String stripExtension(String fileName) {
     if (fileName == null) {
       return "";
     }

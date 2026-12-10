@@ -1,5 +1,9 @@
 package com.wxcount.common.document.parse;
 
+import com.wxcount.common.document.parse.ir.BlockType;
+import com.wxcount.common.document.parse.ir.Node;
+import com.wxcount.common.document.parse.ir.ParseIR;
+import com.wxcount.common.document.parse.ir.PathInfo;
 import com.wxcount.common.exception.BadRequestException;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;

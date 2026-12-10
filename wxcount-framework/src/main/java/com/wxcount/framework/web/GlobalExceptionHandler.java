@@ -1,7 +1,7 @@
 package com.wxcount.framework.web;
 
-import com.wxcount.common.dto.ErrorResponse;
 import com.wxcount.common.error.ErrorCode;
+import com.wxcount.common.error.ErrorResponse;
 import com.wxcount.common.error.SystemErrorCode;
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.BaseException;
@@ -23,6 +23,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.NoSuchMessageException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -63,6 +64,9 @@ public class GlobalExceptionHandler {
         || ex instanceof ConstraintViolationException
         || ex instanceof HandlerMethodValidationException) {
       return handleValidation((Exception) ex, request);
+    }
+    if (ex instanceof HttpMessageNotReadableException hmnr) {
+      return handleMessageNotReadable(hmnr, request);
     }
     if (ex instanceof NoResourceFoundException nrf) {
       return handleNoResourceFound(nrf, request);
@@ -151,6 +155,20 @@ public class GlobalExceptionHandler {
       log.error("serialize validation errors failed", e);
       return "{}";
     }
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ErrorResponse> handleMessageNotReadable(
+      HttpMessageNotReadableException ex, HttpServletRequest request) {
+    log.warn(
+        "Request body not readable: method={} path={} reason={}",
+        request.getMethod(),
+        request.getRequestURI(),
+        ex.getMessage());
+
+    BadRequestException be = new BadRequestException(SystemErrorCode.INVALID_ARGUMENT);
+
+    return handleBaseException(be, request);
   }
 
   @ExceptionHandler({Exception.class, Throwable.class})

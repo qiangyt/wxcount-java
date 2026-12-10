@@ -1,5 +1,6 @@
 package com.wxcount.common.document.parse;
 
+import com.wxcount.common.document.parse.ir.ParseIR;
 import java.io.IOException;
 import java.io.InputStream;
 

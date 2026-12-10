@@ -3,13 +3,15 @@ package com.wxcount.framework.document.parse;
 import com.wxcount.common.document.easydoc.EasyDocClient;
 import com.wxcount.common.document.easydoc.EasyDocParser;
 import com.wxcount.common.document.easydoc.EasyDocProperties;
-import com.wxcount.common.document.parse.HtmlParser;
-import com.wxcount.common.document.parse.MarkdownParser;
 import com.wxcount.common.document.parse.ParseMode;
 import com.wxcount.common.document.parse.Parser;
-import com.wxcount.common.document.parse.PdfBoxParser;
-import com.wxcount.common.document.parse.TxtParser;
+import com.wxcount.common.document.parse.ParserFactoryImpl;
+import com.wxcount.common.document.parse.html.HtmlParser;
+import com.wxcount.common.document.parse.markdown.MarkdownParser;
+import com.wxcount.common.document.parse.pdf.PdfBoxParser;
+import com.wxcount.common.document.parse.txt.TxtParser;
 import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.common.json.JacksonHelper;
 import java.util.ArrayList;
 import java.util.List;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
@@ -33,7 +35,7 @@ class ParserFactoryImplTest {
   private static EasyDocParser newEasyDocParser() {
     EasyDocProperties props = new EasyDocProperties();
     EasyDocClient client = new EasyDocClient(HttpClients.createDefault(), props);
-    return new EasyDocParser(client, props, 0L);
+    return new EasyDocParser(client, JacksonHelper.DEFAULT, props, 0L);
   }
 
   private List<Parser> allParsers() {

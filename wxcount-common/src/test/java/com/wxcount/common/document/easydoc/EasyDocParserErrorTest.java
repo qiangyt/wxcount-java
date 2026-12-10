@@ -1,5 +1,6 @@
 package com.wxcount.common.document.easydoc;
 
+import com.wxcount.common.json.JacksonHelper;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.DisplayName;
@@ -17,13 +18,13 @@ class EasyDocParserErrorTest {
     EasyDocClient failedClient =
         new EasyDocParserTest.FakeEasyDocClient() {
           @Override
-          public EasyDocClient.EasyDocPollResult poll(String taskId) {
-            return new EasyDocClient.EasyDocPollResult("FAILED", null);
+          public EasyDocPollResult poll(String taskId) {
+            return new EasyDocPollResult("FAILED", null);
           }
         };
     EasyDocProperties props = new EasyDocProperties();
     props.setTimeoutSeconds(300);
-    EasyDocParser parser = new EasyDocParser(failedClient, props, 0L);
+    EasyDocParser parser = new EasyDocParser(failedClient, JacksonHelper.DEFAULT, props, 0L);
 
     EasyDocPermanentException e =
         assertThrows(
@@ -40,13 +41,13 @@ class EasyDocParserErrorTest {
     EasyDocClient processingClient =
         new EasyDocParserTest.FakeEasyDocClient() {
           @Override
-          public EasyDocClient.EasyDocPollResult poll(String taskId) {
-            return new EasyDocClient.EasyDocPollResult("PROCESSING", null);
+          public EasyDocPollResult poll(String taskId) {
+            return new EasyDocPollResult("PROCESSING", null);
           }
         };
     EasyDocProperties props = new EasyDocProperties();
     props.setTimeoutSeconds(0);
-    EasyDocParser parser = new EasyDocParser(processingClient, props, 0L);
+    EasyDocParser parser = new EasyDocParser(processingClient, JacksonHelper.DEFAULT, props, 0L);
 
     EasyDocException e =
         assertThrows(

@@ -1,5 +1,12 @@
 package com.wxcount.framework.tenant;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -71,5 +78,58 @@ class ThreadLocalTenantContextTest {
   void clear_is_idempotent() {
     context.clear();
     context.clear();
+  }
+
+  @Test
+  @DisplayName("跨线程隔离：各线程 set 不同 tenantCode 互不串扰")
+  void set_is_isolated_across_threads() throws ExecutionException, InterruptedException {
+    int threadCount = 10;
+
+    ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+    try {
+      List<Callable<String>> tasks = new ArrayList<>();
+      for (int i = 0; i < threadCount; i++) {
+        String code = "tenant_" + i;
+        tasks.add(
+            () -> {
+              context.setCurrentTenantCode(code);
+              try {
+                return context.getCurrentTenantCode();
+              } finally {
+                context.clear();
+              }
+            });
+      }
+      List<Future<String>> futures = executor.invokeAll(tasks);
+      for (int i = 0; i < threadCount; i++) {
+        assertEquals("tenant_" + i, futures.get(i).get());
+      }
+    } finally {
+      executor.shutdown();
+    }
+  }
+
+  @Test
+  @DisplayName("跨线程隔离：子线程读不到主线程 set 的值（读空抛异常）")
+  void thread_does_not_see_other_thread_value() throws ExecutionException, InterruptedException {
+    context.setCurrentTenantCode("main_thread_code");
+
+    ExecutorService executor = Executors.newSingleThreadExecutor();
+    try {
+
+      Future<Boolean> future =
+          executor.submit(
+              () -> {
+                try {
+                  context.getCurrentTenantCode();
+                  return false;
+                } catch (TenantContextNotSetException e) {
+                  return true;
+                }
+              });
+      assertEquals(true, future.get());
+    } finally {
+      executor.shutdown();
+    }
   }
 }

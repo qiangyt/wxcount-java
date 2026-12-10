@@ -2,7 +2,6 @@ package com.wxcount.framework.tenant.resolver;
 
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.framework.tenant.TenantContext;
-import com.wxcount.framework.tenant.TenantContextNotSetException;
 import com.wxcount.framework.tenant.TenantErrorCode;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;

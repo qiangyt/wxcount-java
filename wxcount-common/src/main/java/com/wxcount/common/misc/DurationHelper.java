@@ -57,4 +57,8 @@ public final class DurationHelper {
 
     return Duration.ofMillis(i.toEpochMilli());
   }
+
+  public static long elapsedMillis(long startNanos) {
+    return (System.nanoTime() - startNanos) / 1_000_000;
+  }
 }

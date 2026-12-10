@@ -1,7 +1,7 @@
 package com.wxcount.framework.document.parse;
 
-import com.wxcount.common.document.parse.BlockType;
-import com.wxcount.common.document.parse.LayoutBlock;
+import com.wxcount.common.document.parse.ir.BlockType;
+import com.wxcount.common.document.parse.ir.LayoutBlock;
 import java.util.List;
 
 public record ParsedChunk(
