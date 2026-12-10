@@ -52,9 +52,7 @@ public class HatchetAutoConfiguration {
   @Bean
   @ConditionalOnMissingBean
   public HatchetChannelManager hatchetChannelManager(HatchetProperties properties) {
-    HatchetChannelManager manager = new HatchetChannelManager(properties);
-    manager.init();
-    return manager;
+    return new HatchetChannelManager(properties);
   }
 
   @Bean

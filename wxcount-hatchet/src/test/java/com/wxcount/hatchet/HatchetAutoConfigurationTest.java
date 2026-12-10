@@ -4,8 +4,16 @@
  */
 package com.wxcount.hatchet;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.wxcount.hatchet.sdk.HatchetClient;
+import io.grpc.ManagedChannel;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
@@ -17,6 +25,28 @@ class HatchetAutoConfigurationTest {
   private final ApplicationContextRunner runner =
       new ApplicationContextRunner()
           .withConfiguration(AutoConfigurations.of(HatchetAutoConfiguration.class));
+
+  private final ListAppender<ILoggingEvent> channelLogEvents = new ListAppender<>();
+  private final Logger channelLogger =
+      (Logger) LoggerFactory.getLogger(HatchetChannelManager.class);
+
+  @BeforeEach
+  void captureChannelManagerLogs() {
+    channelLogEvents.start();
+    channelLogger.addAppender(channelLogEvents);
+  }
+
+  @AfterEach
+  void releaseChannelManagerLogs() {
+    channelLogger.detachAppender(channelLogEvents);
+    channelLogEvents.stop();
+  }
+
+  private long initializedChannelLogCount() {
+    return channelLogEvents.list.stream()
+        .filter(e -> e.getFormattedMessage().startsWith("Hatchet channel initialized"))
+        .count();
+  }
 
   @Test
   void whenEnabledNotSet_noBeansCreated() {
@@ -55,6 +85,35 @@ class HatchetAutoConfigurationTest {
               assertThat(props.getToken()).isEqualTo("Bearer test-token");
               assertThat(props.isEnabled()).isTrue();
             });
+  }
+
+  @Test
+  void whenEnabledTrue_channelIsInitializedOnceAndClosedWithContext() {
+    AtomicReference<ManagedChannel> channelRef = new AtomicReference<>();
+
+    runner
+        .withPropertyValues(
+            "wxcount.hatchet.enabled=true",
+            "wxcount.hatchet.host=hatchet",
+            "wxcount.hatchet.port=7078")
+        .run(
+            ctx -> {
+              assertThat(initializedChannelLogCount())
+                  .as("channels created for one context")
+                  .isEqualTo(1);
+
+              ManagedChannel channel = ctx.getBean(HatchetChannelManager.class).getChannel();
+              assertThat(channel.isShutdown()).isFalse();
+              assertThat(initializedChannelLogCount())
+                  .as("getChannel() must not create a second channel")
+                  .isEqualTo(1);
+              channelRef.set(channel);
+            });
+
+    assertThat(channelRef.get()).isNotNull();
+    assertThat(channelRef.get().isShutdown())
+        .as("the context's channel is shut down when the context closes")
+        .isTrue();
   }
 
   @Test
