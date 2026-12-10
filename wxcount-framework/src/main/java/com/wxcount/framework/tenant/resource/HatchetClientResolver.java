@@ -96,9 +96,12 @@ public class HatchetClientResolver {
     this.hatchetProperties = hatchetProperties;
     this.httpClient = httpClient;
     this.selectTenantKeySql =
-        "SELECT hatchet_tenant_key FROM "
+        "SELECT i.hatchet_tenant_key FROM "
             + sharedProps.getSchema()
-            + ".plt_tenant WHERE code = ? AND status = 'active'";
+            + ".plt_tenant t JOIN "
+            + sharedProps.getSchema()
+            + ".tangka_infra_location i ON i.tenant_id = t.code"
+            + " WHERE t.code = ? AND t.status = 'active'";
   }
 
   public String resolveTenantKey() {

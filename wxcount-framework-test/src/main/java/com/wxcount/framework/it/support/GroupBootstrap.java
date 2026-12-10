@@ -344,7 +344,7 @@ public final class GroupBootstrap {
   }
 
   @SuppressFBWarnings("SQL_PREPARED_STATEMENT_GENERATED_FROM_NONCONSTANT_STRING")
-  private static void insertTenants(
+  static void insertTenants(
       DataSource ds,
       String sharedSchema,
       Map<String, String> tenantSchemas,
@@ -354,19 +354,24 @@ public final class GroupBootstrap {
       try (java.sql.Connection c = ds.getConnection();
           java.sql.PreparedStatement ps =
               c.prepareStatement(
+                  "INSERT INTO " + sharedSchema + ".plt_tenant(code,name,status) VALUES(?,?,?)");
+          java.sql.PreparedStatement infraPs =
+              c.prepareStatement(
                   "INSERT INTO "
                       + sharedSchema
-                      + ".plt_tenant(code,name,status,db_schema,es_index_prefix,minio_bucket,redis_prefix,hatchet_tenant_key)"
-                      + " VALUES(?,?,?,?,?,?,?,?)")) {
+                      + ".tangka_infra_location(tenant_id,db_schema,es_index_prefix,minio_bucket,redis_prefix,hatchet_tenant_key)"
+                      + " VALUES(?,?,?,?,?,?)")) {
         ps.setString(1, e.getKey());
         ps.setString(2, e.getKey());
         ps.setString(3, "active");
-        ps.setString(4, e.getValue());
-        ps.setString(5, e.getValue());
-        ps.setString(6, tenantBucketPrefix + e.getKey().replace('_', '-'));
-        ps.setString(7, "t:" + e.getKey() + ":");
-        ps.setString(8, e.getValue());
         ps.executeUpdate();
+        infraPs.setString(1, e.getKey());
+        infraPs.setString(2, e.getValue());
+        infraPs.setString(3, e.getValue());
+        infraPs.setString(4, tenantBucketPrefix + e.getKey().replace('_', '-'));
+        infraPs.setString(5, "t:" + e.getKey() + ":");
+        infraPs.setString(6, e.getValue());
+        infraPs.executeUpdate();
       }
     }
   }

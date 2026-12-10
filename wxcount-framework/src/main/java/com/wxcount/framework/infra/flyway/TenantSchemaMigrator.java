@@ -41,7 +41,11 @@ public class TenantSchemaMigrator {
     this.sharedJdbc = new JdbcTemplate(sharedDataSource);
     this.tenantFlywayMigrator = tenantFlywayMigrator;
     this.selectActiveTenantSchemasSql =
-        "SELECT db_schema FROM " + sharedProps.getSchema() + ".plt_tenant WHERE status = 'active'";
+        "SELECT i.db_schema FROM "
+            + sharedProps.getSchema()
+            + ".plt_tenant t JOIN "
+            + sharedProps.getSchema()
+            + ".tangka_infra_location i ON i.tenant_id = t.code WHERE t.status = 'active'";
   }
 
   @PostConstruct

@@ -92,8 +92,15 @@ public class TenantDataSourceLookup implements DisposableBean {
   public synchronized void loadAll() {
     log.info("[TenantDataSourceLookup] loadAll() called, sharedSchema={}", sharedSchema);
     Map<String, String> schemas = new LinkedHashMap<>();
+
     sharedJdbcTemplate.query(
-        "SELECT code, db_schema FROM " + sharedSchema + ".plt_tenant WHERE status = ?",
+        "SELECT t.code, i.db_schema FROM "
+            + sharedSchema
+            + ".plt_tenant t "
+            + "JOIN "
+            + sharedSchema
+            + ".tangka_infra_location i ON i.tenant_id = t.code "
+            + "WHERE t.status = ? AND t.deleted_at IS NULL",
         ps -> ps.setString(1, TENANT_STATUS_ACTIVE),
         rs -> {
           while (rs.next()) {
@@ -103,7 +110,7 @@ public class TenantDataSourceLookup implements DisposableBean {
         });
 
     log.info(
-        "[TenantDataSourceLookup] found {} tenants in plt_tenant: {}",
+        "[TenantDataSourceLookup] found {} tenants (plt_tenant ⋈ tangka_infra_location): {}",
         schemas.size(),
         schemas.keySet());
 
