@@ -1,0 +1,717 @@
+package com.wxcount.framework.hatchet;
+
+import com.hatchet.dispatcher.DispatcherGrpc;
+import com.hatchet.dispatcher.DispatcherProto;
+import com.hatchet.v1.dispatcher.V1DispatcherGrpc;
+import com.hatchet.v1.dispatcher.V1DispatcherProto;
+import com.wxcount.framework.hatchet.sdk.DurableContext;
+import com.wxcount.framework.hatchet.sdk.DurableEvictionManager;
+import com.wxcount.framework.hatchet.sdk.DurableRunRecord;
+import com.wxcount.framework.hatchet.sdk.DurableTask;
+import com.wxcount.framework.hatchet.sdk.EngineVersionProbe;
+import com.wxcount.framework.hatchet.sdk.Workflow;
+import io.grpc.ManagedChannel;
+import io.grpc.inprocess.InProcessChannelBuilder;
+import io.grpc.inprocess.InProcessServerBuilder;
+import io.grpc.stub.StreamObserver;
+import io.grpc.testing.GrpcCleanupRule;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import org.junit.Rule;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+class HatchetWorkerBootstrapEvictionManagerTest {
+
+  @Rule public final GrpcCleanupRule grpcCleanup = new GrpcCleanupRule();
+
+  private EvictionFakeDispatcher fakeDispatcher;
+  private EvictionFakeV1Dispatcher fakeV1Dispatcher;
+  private ManagedChannel channel;
+
+  @BeforeEach
+  void setup() throws IOException {
+    fakeDispatcher = new EvictionFakeDispatcher();
+    fakeV1Dispatcher = new EvictionFakeV1Dispatcher();
+    String serverName = "hatchet-eviction-test-" + UUID.randomUUID();
+    grpcCleanup.register(
+        InProcessServerBuilder.forName(serverName)
+            .directExecutor()
+            .addService(fakeDispatcher)
+            .addService(fakeV1Dispatcher)
+            .build()
+            .start());
+    channel =
+        grpcCleanup.register(InProcessChannelBuilder.forName(serverName).directExecutor().build());
+  }
+
+  @AfterEach
+  void teardown() {
+
+  }
+
+  private HatchetWorkerBootstrap newBootstrapWithProbe(String engineVersion) {
+    HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+
+    bootstrap.setEngineVersionProbe(new EngineVersionProbe(engineVersion));
+    bootstrap.register("eviction-worker", List.of("task:a"), List.of());
+    return bootstrap;
+  }
+
+  @Nested
+  class VersionGate {
+
+    @Test
+    void listen_whenEngineSupportsEviction_createsAndStartsManager() throws Exception {
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithProbe("v0.80.0");
+      try {
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager).as("manager 应被创建（engine v0.80.0 支持 durable eviction）").isNotNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+
+    @Test
+    void listen_whenEngineDoesNotSupportEviction_doesNotCreateManager() throws Exception {
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithProbe("v0.79.0");
+      try {
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager)
+            .as("manager 不应被创建（engine v0.79.0 不支持 durable eviction，fail-open）")
+            .isNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+
+    @Test
+    void listen_withoutProbe_doesNotCreateManagerBackwardCompat() throws Exception {
+      HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+      try {
+        bootstrap.register("legacy-worker", List.of("task:a"), List.of());
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager).as("未注入 probe 时不应创建 manager（fail-open，向后兼容）").isNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+  }
+
+  @Nested
+  class ManagerLifecycle {
+
+    @Test
+    void shutdownGracefully_whenManagerActive_stopsManager() throws Exception {
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithProbe("v0.80.0");
+      bootstrap.listen(action -> {});
+      DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+      assertThat(manager).as("manager 应被创建").isNotNull();
+      assertThat(manager.isRunning()).as("listen 后 manager 应处于 running 态（start 已调）").isTrue();
+
+      bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+
+      assertThat(manager.isRunning())
+          .as("shutdownGracefully 后 manager.isRunning() 必为 false（worker 已对其 stop）")
+          .isFalse();
+    }
+
+    @Test
+    void stopListen_stopsManager() throws Exception {
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithProbe("v0.80.0");
+      try {
+        bootstrap.listen(action -> {});
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager).isNotNull();
+        assertThat(manager.isRunning()).as("listen 后 manager 应处于 running 态").isTrue();
+
+        CompletableFuture<Void> drainFuture = bootstrap.stopListen();
+        drainFuture.get(5, TimeUnit.SECONDS);
+
+        assertThat(manager.isRunning())
+            .as("stopListen 后 manager.isRunning() 必为 false（manager 作为 listen 伴生资源已 stop）")
+            .isFalse();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+  }
+
+  @Nested
+  class EngineVersionSelfProbe {
+
+    @Test
+    void listen_withoutInjectedProbe_getVersionReturnsV0_80_createsManager() throws Exception {
+      fakeDispatcher.setEngineVersion("v0.80.0");
+      HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+      try {
+        bootstrap.register("self-probe-worker", List.of("task:a"), List.of());
+
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager)
+            .as(
+                "未注入 probe + GetVersion 返回 v0.80.0 → 自探测应构造 probe 并创建 manager "
+                    + "（修复前此路径 manager=null，整批 eviction 死代码）")
+            .isNotNull();
+        assertThat(manager.isRunning()).as("自探测成功后 manager 应已 start").isTrue();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+
+    @Test
+    void listen_withoutInjectedProbe_getVersionReturnsV0_79_doesNotCreateManager()
+        throws Exception {
+      fakeDispatcher.setEngineVersion("v0.79.0");
+      HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+      try {
+        bootstrap.register("self-probe-old-worker", List.of("task:a"), List.of());
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager)
+            .as(
+                "自探测到 v0.79.0（< v0.80.0 阈值）→ supportsDurableEviction()=false → fail-open 不创建 manager")
+            .isNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+
+    @Test
+    void listen_withoutInjectedProbe_getVersionUnimplemented_failOpenNoManager() throws Exception {
+
+      HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+      try {
+        bootstrap.register("self-probe-legacy-worker", List.of("task:a"), List.of());
+
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager)
+            .as("GetVersion UNIMPLEMENTED → 自探测失败 → fail-open（manager=null，不报错）")
+            .isNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+
+    @Test
+    void listen_withoutInjectedProbe_getVersionUnparseable_failOpenNoManager() throws Exception {
+      fakeDispatcher.setEngineVersion("unknown-dev-build");
+      HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+      try {
+        bootstrap.register("self-probe-unparseable-worker", List.of("task:a"), List.of());
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+        assertThat(manager)
+            .as("GetVersion 返回非 semver → EngineVersionProbe 构造失败 → fail-open（manager=null）")
+            .isNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+
+    @Test
+    void listen_withInjectedProbe_skipsSelfProbe() throws Exception {
+
+      HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+      try {
+        bootstrap.setEngineVersionProbe(new EngineVersionProbe("v0.80.0"));
+        bootstrap.register("injected-probe-worker", List.of("task:a"), List.of());
+        bootstrap.listen(action -> {});
+
+        DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+
+        assertThat(manager)
+            .as("已注入 probe 应跳过 GetVersion 自探测，直接用注入的 probe gate（manager 应被创建）")
+            .isNotNull();
+      } finally {
+        bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+      }
+    }
+  }
+
+  @Nested
+  class DurableRunWrap {
+
+    @Test
+    @Timeout(value = 15, unit = TimeUnit.SECONDS)
+    void durableDispatch_registersRunBeforeDispatchAndUnregistersAfter() throws Exception {
+
+      CountDownLatch handlerEntered = new CountDownLatch(1);
+      CountDownLatch releaseHandler = new CountDownLatch(1);
+      RecordingDurableTask bean = new RecordingDurableTask();
+      bean.setHandler(
+          ctx -> {
+            handlerEntered.countDown();
+
+            try {
+              releaseHandler.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+              throw new IllegalStateException("releaseHandler.await interrupted", e);
+            }
+          });
+
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithDurableTask(bean);
+      bootstrap.listenWithDispatcher();
+      fakeDispatcher.awaitListened();
+      DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+      assertThat(manager).as("engine v0.80.0 支持 durable eviction，manager 必须被创建").isNotNull();
+
+      String taskRunExternalId = "task-run-wrap-1";
+      int invocationCount = 1;
+      String expectedKey = taskRunExternalId + ":" + invocationCount;
+      fakeDispatcher.pushDurableAction(
+          RecordingDurableTask.ACTION_ID, taskRunExternalId, invocationCount, "{}");
+
+      assertThat(handlerEntered.await(5, TimeUnit.SECONDS))
+          .as("durable task handler 应被 invoke（actionId 命中 durable dispatcher）")
+          .isTrue();
+
+      Optional<DurableRunRecord> duringDispatch = manager.cache().get(expectedKey);
+      assertThat(duringDispatch)
+          .as("dispatch 进行中 manager.cache().get(key) 必非空（registerRun 已在 handler 前调用）")
+          .isPresent();
+      assertThat(duringDispatch.get().invocationCount())
+          .as("cache record 的 invocationCount 应匹配 engine 下发值")
+          .isEqualTo(invocationCount);
+
+      assertThat(duringDispatch.get().evictionPolicy().ttl())
+          .as("cache record 的 evictionPolicy.ttl 应为 per-workflow TTL（42s），非默认 900s")
+          .isEqualTo(Duration.ofSeconds(RecordingDurableTask.EXPECTED_EVICTION_TTL_SECONDS))
+          .isNotEqualTo(Duration.ofMinutes(15));
+
+      releaseHandler.countDown();
+
+      await()
+          .atMost(5, TimeUnit.SECONDS)
+          .untilAsserted(
+              () ->
+                  assertThat(manager.cache().get(expectedKey))
+                      .as("dispatch 完成后 manager.cache().get(key) 必为空（unregisterRun 已在 finally 调）")
+                      .isEmpty());
+
+      bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+    }
+
+    @Test
+    @Timeout(value = 15, unit = TimeUnit.SECONDS)
+    void durableDispatch_handlerThrows_stillUnregistersRun() throws Exception {
+      CountDownLatch handlerEntered = new CountDownLatch(1);
+      RecordingDurableTask bean = new RecordingDurableTask();
+      bean.setHandler(
+          ctx -> {
+            handlerEntered.countDown();
+            throw new IllegalStateException("durable handler boom");
+          });
+
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithDurableTask(bean);
+      bootstrap.listenWithDispatcher();
+      fakeDispatcher.awaitListened();
+      DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+      assertThat(manager).isNotNull();
+
+      String taskRunExternalId = "task-run-wrap-2";
+      int invocationCount = 1;
+      String expectedKey = taskRunExternalId + ":" + invocationCount;
+      fakeDispatcher.pushDurableAction(
+          RecordingDurableTask.ACTION_ID, taskRunExternalId, invocationCount, "{}");
+
+      assertThat(handlerEntered.await(5, TimeUnit.SECONDS)).isTrue();
+
+      await()
+          .atMost(5, TimeUnit.SECONDS)
+          .untilAsserted(
+              () ->
+                  assertThat(manager.cache().get(expectedKey))
+                      .as("handler 抛异常后 manager.cache().get(key) 必为空（unregisterRun 在 finally 调）")
+                      .isEmpty());
+
+      bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+    }
+  }
+
+  @Nested
+  class ServerEvictWiring {
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void serverEvict_duringWait_invokesManagerHandleServerEviction() throws Exception {
+      CountDownLatch handlerEnteredWait = new CountDownLatch(1);
+      CountDownLatch releaseHandler = new CountDownLatch(1);
+      AtomicReference<Throwable> handlerError = new AtomicReference<>();
+      RecordingDurableTask bean = new RecordingDurableTask();
+      bean.setHandler(
+          ctx -> {
+            try {
+              handlerEnteredWait.countDown();
+
+              ctx.sleepFor(Duration.ofMinutes(5));
+            } catch (Throwable t) {
+              handlerError.set(t);
+              throw t;
+            }
+          });
+
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithDurableTask(bean);
+      bootstrap.listenWithDispatcher();
+      fakeDispatcher.awaitListened();
+      DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+      assertThat(manager).as("manager 必须被创建（注入 v0.80.0 probe）").isNotNull();
+
+      String taskRunExternalId = "task-run-serverevict-1";
+      int invocationCount = 1;
+      String expectedKey = taskRunExternalId + ":" + invocationCount;
+      fakeDispatcher.pushDurableAction(
+          RecordingDurableTask.ACTION_ID, taskRunExternalId, invocationCount, "{}");
+
+      assertThat(handlerEnteredWait.await(5, TimeUnit.SECONDS))
+          .as("durable handler 应进入 sleepFor（waitFor 已发出）")
+          .isTrue();
+
+      assertThat(fakeV1Dispatcher.awaitWaitFor(taskRunExternalId, invocationCount, 3000L))
+          .as("wait_for 请求应已到达 fake v1 server")
+          .isNotNull();
+
+      Optional<DurableRunRecord> waitingRecord = manager.cache().get(expectedKey);
+      assertThat(waitingRecord)
+          .as("handler 在 sleepFor 中时 cache record 应非空（registerRun + markWaiting 已生效）")
+          .isPresent();
+
+      fakeV1Dispatcher.pushServerEvict(
+          taskRunExternalId, invocationCount, "engine capacity pressure");
+
+      await()
+          .atMost(5, TimeUnit.SECONDS)
+          .untilAsserted(
+              () ->
+                  assertThat(manager.cache().get(expectedKey))
+                      .as(
+                          "server_evict 到达后 manager.handleServerEviction 应已调 "
+                              + "（cancelLocal + unregisterRun）——cache record 必为空。"
+                              + "修复前 channel 只 failPending，manager.cache 残留。")
+                      .isEmpty());
+
+      releaseHandler.countDown();
+      await()
+          .atMost(5, TimeUnit.SECONDS)
+          .untilAsserted(
+              () ->
+                  assertThat(handlerError.get())
+                      .as("server_evict 应让 waitFor 抛 HatchetStateException 退出（failPending 已解除业务等待）")
+                      .isNotNull()
+                      .isInstanceOf(com.wxcount.framework.hatchet.sdk.HatchetStateException.class));
+
+      bootstrap.shutdownGracefully(Duration.ofSeconds(2)).get(5, TimeUnit.SECONDS);
+    }
+  }
+
+  @Nested
+  class ShutdownEvictionWiring {
+
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS)
+    void shutdownGracefully_withWaitingRun_evictsAllWaiting() throws Exception {
+      CountDownLatch handlerEnteredWait = new CountDownLatch(1);
+      RecordingDurableTask bean = new RecordingDurableTask();
+      bean.setHandler(
+          ctx -> {
+            handlerEnteredWait.countDown();
+
+            ctx.sleepFor(Duration.ofMinutes(5));
+          });
+
+      HatchetWorkerBootstrap bootstrap = newBootstrapWithDurableTask(bean);
+      bootstrap.listenWithDispatcher();
+      fakeDispatcher.awaitListened();
+      DurableEvictionManager manager = bootstrap.getDurableEvictionManagerForTesting();
+      assertThat(manager).as("manager 必须被创建").isNotNull();
+
+      String taskRunExternalId = "task-run-shutdownevict-1";
+      int invocationCount = 1;
+      String expectedKey = taskRunExternalId + ":" + invocationCount;
+      fakeDispatcher.pushDurableAction(
+          RecordingDurableTask.ACTION_ID, taskRunExternalId, invocationCount, "{}");
+
+      assertThat(handlerEnteredWait.await(5, TimeUnit.SECONDS)).isTrue();
+      assertThat(fakeV1Dispatcher.awaitWaitFor(taskRunExternalId, invocationCount, 3000L))
+          .isNotNull();
+      assertThat(manager.cache().get(expectedKey))
+          .as("shutdown 前 cache record 应非空（run 处于 waiting 态）")
+          .isPresent();
+
+      bootstrap.shutdownGracefully(Duration.ofSeconds(3)).get(8, TimeUnit.SECONDS);
+
+      assertThat(manager.cache().get(expectedKey))
+          .as(
+              "shutdownGracefully 应触发 manager.evictAllWaiting，"
+                  + "仍在 waiting 的 run 必被驱逐清理（cache record 为空）。"
+                  + "修复前 shutdown 只 stop manager，cache record 残留。")
+          .isEmpty();
+
+      assertThat(manager.isRunning())
+          .as("evictAllWaiting 内部已 stop manager（对齐 Go m.Stop()）")
+          .isFalse();
+    }
+  }
+
+  private HatchetWorkerBootstrap newBootstrapWithDurableTask(RecordingDurableTask bean) {
+    HatchetWorkerBootstrap bootstrap = new HatchetWorkerBootstrap(channel);
+    bootstrap.setEngineVersionProbe(new EngineVersionProbe("v0.80.0"));
+    bootstrap.registerWorkflow(bean);
+    bootstrap.register("eviction-wrap-worker", List.of(RecordingDurableTask.ACTION_ID), List.of());
+    return bootstrap;
+  }
+
+  @SuppressWarnings("NullableProblems")
+  static final class EvictionFakeDispatcher extends DispatcherGrpc.DispatcherImplBase {
+
+    private final AtomicReference<StreamObserver<DispatcherProto.AssignedAction>>
+        listenObserverRef = new AtomicReference<>();
+
+    private final CountDownLatch listenedLatch = new CountDownLatch(1);
+
+    private volatile String engineVersion;
+
+    void setEngineVersion(String version) {
+      this.engineVersion = version;
+    }
+
+    @Override
+    public void getVersion(
+        DispatcherProto.GetVersionRequest request,
+        StreamObserver<DispatcherProto.GetVersionResponse> responseObserver) {
+      if (engineVersion == null) {
+
+        responseObserver.onError(
+            io.grpc.Status.UNIMPLEMENTED
+                .withDescription("GetVersion not implemented")
+                .asRuntimeException());
+        return;
+      }
+      responseObserver.onNext(
+          DispatcherProto.GetVersionResponse.newBuilder().setVersion(engineVersion).build());
+      responseObserver.onCompleted();
+    }
+
+    @Override
+    public void register(
+        DispatcherProto.WorkerRegisterRequest request,
+        StreamObserver<DispatcherProto.WorkerRegisterResponse> responseObserver) {
+      responseObserver.onNext(
+          DispatcherProto.WorkerRegisterResponse.newBuilder()
+              .setWorkerId("worker-eviction-test")
+              .setTenantId("tenant-test")
+              .setWorkerName(request.getWorkerName())
+              .build());
+      responseObserver.onCompleted();
+    }
+
+    @Override
+    public void listen(
+        DispatcherProto.WorkerListenRequest request,
+        StreamObserver<DispatcherProto.AssignedAction> responseObserver) {
+      listenObserverRef.set(responseObserver);
+      listenedLatch.countDown();
+    }
+
+    @Override
+    public void heartbeat(
+        DispatcherProto.HeartbeatRequest request,
+        StreamObserver<DispatcherProto.HeartbeatResponse> responseObserver) {
+      responseObserver.onNext(DispatcherProto.HeartbeatResponse.newBuilder().build());
+      responseObserver.onCompleted();
+    }
+
+    @Override
+    public void sendStepActionEvent(
+        DispatcherProto.StepActionEvent request,
+        StreamObserver<DispatcherProto.ActionEventResponse> responseObserver) {
+
+      responseObserver.onNext(DispatcherProto.ActionEventResponse.newBuilder().build());
+      responseObserver.onCompleted();
+    }
+
+    void awaitListened() throws InterruptedException {
+      listenedLatch.await(5, TimeUnit.SECONDS);
+    }
+
+    void pushDurableAction(
+        String actionId, String taskRunExternalId, int invocationCount, String payloadJson) {
+      StreamObserver<DispatcherProto.AssignedAction> obs = listenObserverRef.get();
+      if (obs == null) {
+        throw new IllegalStateException("listen not yet called by client");
+      }
+      DispatcherProto.AssignedAction.Builder builder =
+          DispatcherProto.AssignedAction.newBuilder()
+              .setActionId(actionId)
+              .setWorkflowRunId("wfrun-" + taskRunExternalId)
+              .setTaskRunExternalId(taskRunExternalId)
+              .setActionPayload(payloadJson)
+              .setActionType(DispatcherProto.ActionType.START_STEP_RUN)
+              .setTenantId("tenant-test")
+              .setJobId("job-1")
+              .setJobRunId("job-run-1")
+              .setTaskId("task-id-1")
+              .setDurableTaskInvocationCount(invocationCount);
+      obs.onNext(builder.build());
+    }
+  }
+
+  @SuppressWarnings("NullableProblems")
+  static final class EvictionFakeV1Dispatcher extends V1DispatcherGrpc.V1DispatcherImplBase {
+
+    private final AtomicReference<StreamObserver<V1DispatcherProto.DurableTaskResponse>>
+        responseObserverRef = new AtomicReference<>();
+
+    private final java.util.concurrent.ConcurrentHashMap<
+            String, V1DispatcherProto.DurableTaskWaitForRequest>
+        waitForRequests = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @Override
+    public StreamObserver<V1DispatcherProto.DurableTaskRequest> durableTask(
+        StreamObserver<V1DispatcherProto.DurableTaskResponse> responseObserver) {
+      responseObserverRef.set(responseObserver);
+      return new StreamObserver<>() {
+        @Override
+        public void onNext(V1DispatcherProto.DurableTaskRequest request) {
+          if (request.hasRegisterWorker()) {
+
+            responseObserver.onNext(
+                V1DispatcherProto.DurableTaskResponse.newBuilder()
+                    .setRegisterWorker(
+                        V1DispatcherProto.DurableTaskResponseRegisterWorker.newBuilder()
+                            .setWorkerId(request.getRegisterWorker().getWorkerId())
+                            .build())
+                    .build());
+          } else if (request.hasWaitFor()) {
+            V1DispatcherProto.DurableTaskWaitForRequest wf = request.getWaitFor();
+            String key = wf.getDurableTaskExternalId() + ":" + wf.getInvocationCount();
+            waitForRequests.put(key, wf);
+
+            responseObserver.onNext(
+                V1DispatcherProto.DurableTaskResponse.newBuilder()
+                    .setWaitForAck(
+                        V1DispatcherProto.DurableTaskEventWaitForAckResponse.newBuilder()
+                            .setRef(
+                                V1DispatcherProto.DurableEventLogEntryRef.newBuilder()
+                                    .setDurableTaskExternalId(wf.getDurableTaskExternalId())
+                                    .setInvocationCount(wf.getInvocationCount())
+                                    .setBranchId(1L)
+                                    .setNodeId(1L)
+                                    .build())
+                            .build())
+                    .build());
+          }
+
+        }
+
+        @Override
+        public void onError(Throwable t) {
+
+        }
+
+        @Override
+        public void onCompleted() {
+
+        }
+      };
+    }
+
+    @SuppressWarnings("BusyWait")
+    V1DispatcherProto.DurableTaskWaitForRequest awaitWaitFor(
+        String taskId, int invocationCount, long timeoutMs) throws InterruptedException {
+      String key = taskId + ":" + invocationCount;
+      long deadline = System.currentTimeMillis() + timeoutMs;
+      while (System.currentTimeMillis() < deadline) {
+        V1DispatcherProto.DurableTaskWaitForRequest req = waitForRequests.get(key);
+        if (req != null) {
+          return req;
+        }
+        Thread.sleep(10);
+      }
+      return null;
+    }
+
+    void pushServerEvict(String taskId, int invocationCount, String reason) {
+      StreamObserver<V1DispatcherProto.DurableTaskResponse> obs = responseObserverRef.get();
+      if (obs == null) {
+        throw new IllegalStateException("v1 stream not yet established");
+      }
+      obs.onNext(
+          V1DispatcherProto.DurableTaskResponse.newBuilder()
+              .setServerEvict(
+                  V1DispatcherProto.DurableTaskServerEvictNotice.newBuilder()
+                      .setDurableTaskExternalId(taskId)
+                      .setInvocationCount(invocationCount)
+                      .setReason(reason)
+                      .build())
+              .build());
+    }
+
+    void sendEntryCompleted(String taskId, int invocationCount) {
+      StreamObserver<V1DispatcherProto.DurableTaskResponse> obs = responseObserverRef.get();
+      if (obs == null) {
+        throw new IllegalStateException("v1 stream not yet established");
+      }
+      obs.onNext(
+          V1DispatcherProto.DurableTaskResponse.newBuilder()
+              .setEntryCompleted(
+                  V1DispatcherProto.DurableTaskEventLogEntryCompletedResponse.newBuilder()
+                      .setRef(
+                          V1DispatcherProto.DurableEventLogEntryRef.newBuilder()
+                              .setDurableTaskExternalId(taskId)
+                              .setInvocationCount(invocationCount)
+                              .setBranchId(1L)
+                              .setNodeId(1L)
+                              .build())
+                      .build())
+              .build());
+    }
+  }
+
+  @Workflow(name = "eviction-wrap-workflow", version = "v1", evictionTtlSeconds = 42)
+  static final class RecordingDurableTask {
+
+    static final String ACTION_ID = "eviction-wrap:durable";
+
+    static final long EXPECTED_EVICTION_TTL_SECONDS = 42L;
+
+    private Consumer<DurableContext> handler = ctx -> {};
+
+    @DurableTask(actionId = ACTION_ID)
+    public void handle(DurableContext ctx) {
+      handler.accept(ctx);
+    }
+
+    void setHandler(Consumer<DurableContext> handler) {
+      this.handler = handler;
+    }
+  }
+
+}

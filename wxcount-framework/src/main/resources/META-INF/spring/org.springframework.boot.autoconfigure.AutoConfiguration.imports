@@ -1,0 +1,15 @@
+com.wxcount.framework.infra.es.ElasticsearchAutoConfiguration
+com.wxcount.framework.infra.llm.LlmAutoConfiguration
+com.wxcount.framework.infra.minio.MinioAutoConfiguration
+com.wxcount.framework.infra.redis.RedisLettuceAutoConfiguration
+com.wxcount.framework.hatchet.HatchetAutoConfiguration
+com.wxcount.framework.web.GlobalExceptionAutoConfiguration
+com.wxcount.framework.web.TraceParentAutoConfiguration
+com.wxcount.framework.tenant.TenantAutoConfiguration
+com.wxcount.framework.event.EventBroadcastAutoConfiguration
+com.wxcount.framework.event.hub.EventHubAutoConfiguration
+com.wxcount.framework.i18n.I18nAutoConfiguration
+com.wxcount.framework.document.convert.ConvertAutoConfiguration
+com.wxcount.framework.document.zip.ZipAutoConfiguration
+com.wxcount.framework.document.embedding.EmbeddingClientAutoConfiguration
+com.wxcount.framework.document.parse.ParseAutoConfiguration

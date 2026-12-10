@@ -1,0 +1,10 @@
+{
+  "resources": [
+    {
+      "pattern": "META-INF/.*\\.properties$"
+    },
+    {
+      "pattern": "META-INF/.*\\.xml$"
+    }
+  ]
+}

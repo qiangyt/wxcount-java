@@ -16,6 +16,8 @@
         <exclude name="UnnecessaryWarningSuppression"/>
 
         <exclude name="PreserveStackTrace"/>
+
+        <exclude name="UseTryWithResources"/>
     </rule>
 
     <rule ref="category/java/codestyle.xml">
@@ -49,6 +51,10 @@
         <exclude name="CognitiveComplexity"/>
 
         <exclude name="GodClass"/>
+
+        <exclude name="AvoidUncheckedExceptionsInSignatures"/>
+
+        <exclude name="ExceptionAsFlowControl"/>
     </rule>
 
     <rule ref="category/java/documentation.xml">
@@ -71,6 +77,8 @@
     <rule ref="category/java/performance.xml">
 
         <exclude name="AvoidInstantiatingObjectsInLoops"/>
+
+        <exclude name="TooFewBranchesForSwitch"/>
     </rule>
 
     <rule ref="category/java/security.xml"/>

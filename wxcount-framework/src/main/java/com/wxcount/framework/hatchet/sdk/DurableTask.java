@@ -1,0 +1,19 @@
+package com.wxcount.framework.hatchet.sdk;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+public @interface DurableTask {
+
+  String actionId();
+
+  String[] parents() default {};
+
+  String readableId() default "";
+
+  String timeout() default "24h";
+}

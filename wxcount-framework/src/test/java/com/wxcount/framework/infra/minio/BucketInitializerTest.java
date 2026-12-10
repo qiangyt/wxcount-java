@@ -1,0 +1,91 @@
+package com.wxcount.framework.infra.minio;
+
+import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.common.exception.SystemException;
+import io.minio.BucketExistsArgs;
+import io.minio.MakeBucketArgs;
+import io.minio.MinioClient;
+import io.minio.RemoveBucketArgs;
+import io.minio.errors.ErrorResponseException;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class BucketInitializerTest {
+
+  private MinioClient minioClient;
+  private MinioProperties properties;
+  private BucketInitializer initializer;
+
+  @BeforeEach
+  void setUp() {
+    minioClient = mock(MinioClient.class);
+    properties = mock(MinioProperties.class);
+    when(properties.getBucket()).thenReturn("test-bucket");
+    initializer = new BucketInitializer(minioClient, properties);
+  }
+
+  @Test
+  @DisplayName("createBucket: bucketName=null → 400 INVALID_ARGUMENT")
+  void createBucket_blankBucketName_throws() throws Exception {
+    assertThrows(BadRequestException.class, () -> initializer.createBucket(null));
+    assertThrows(BadRequestException.class, () -> initializer.createBucket(""));
+    verify(minioClient, never()).bucketExists(any(BucketExistsArgs.class));
+  }
+
+  @Test
+  @DisplayName("createBucket: bucket 已存在 → 幂等跳过")
+  void createBucket_alreadyExists_skips() throws Exception {
+    when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(true);
+    initializer.createBucket("existing-bucket");
+    verify(minioClient).bucketExists(any(BucketExistsArgs.class));
+    verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
+  }
+
+  @Test
+  @DisplayName("deleteBucket: bucketName=null → 400 INVALID_ARGUMENT")
+  void deleteBucket_blankBucketName_throws() throws Exception {
+    assertThrows(BadRequestException.class, () -> initializer.deleteBucket(null));
+    assertThrows(BadRequestException.class, () -> initializer.deleteBucket(""));
+    verify(minioClient, never()).removeBucket(any(RemoveBucketArgs.class));
+  }
+
+  @Test
+  @DisplayName("deleteBucket: NoSuchBucket 视为成功（幂等）")
+  void deleteBucket_noSuchBucket_isIdempotent() throws Exception {
+    ErrorResponseException noSuchBucket = mock(ErrorResponseException.class);
+    when(noSuchBucket.getMessage()).thenReturn("NoSuchBucket: The specified bucket does not exist");
+    doThrow(noSuchBucket).when(minioClient).removeBucket(any(RemoveBucketArgs.class));
+
+    initializer.deleteBucket("nonexistent-bucket");
+
+  }
+
+  @Test
+  @DisplayName("deleteBucket: 其他异常 → SystemException (INFRA-5001)")
+  void deleteBucket_otherException_throws() throws Exception {
+    ErrorResponseException otherError = mock(ErrorResponseException.class);
+    when(otherError.getMessage()).thenReturn("SomeOtherError: internal error");
+    doThrow(otherError).when(minioClient).removeBucket(any(RemoveBucketArgs.class));
+
+    SystemException ex =
+        assertThrows(SystemException.class, () -> initializer.deleteBucket("some-bucket"));
+    assertEquals("INFRA-5001", ex.getErrorCode().code());
+  }
+
+  @Test
+  @DisplayName("deleteBucket: 成功删除 → 调用 removeBucket")
+  void deleteBucket_success() throws Exception {
+    initializer.deleteBucket("test-bucket");
+    verify(minioClient).removeBucket(any(RemoveBucketArgs.class));
+  }
+}

@@ -28,6 +28,18 @@
         <pdfbox.version>3.0.5</pdfbox.version>
         <jsoup.version>1.23.1</jsoup.version>
 
+        <kailash.version>0.1.0-SNAPSHOT</kailash.version>
+
+        <spring-ai.version>2.0.0</spring-ai.version>
+
+        <commons-compress.version>1.28.0</commons-compress.version>
+
+        <jtokkit.version>1.1.0</jtokkit.version>
+
+        <poi.version>5.4.1</poi.version>
+
+        <surefire.version>3.5.4</surefire.version>
+
         <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
         <google-java-format.version>1.28.0</google-java-format.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -38,6 +50,7 @@
 
     <modules>
         <module>wxcount-common</module>
+        <module>wxcount-framework</module>
     </modules>
 
     <dependencyManagement>
@@ -79,6 +92,40 @@
                 <artifactId>jsoup</artifactId>
                 <version>${jsoup.version}</version>
             </dependency>
+
+            <dependency>
+                <groupId>com.kailash</groupId>
+                <artifactId>kailash-sdk</artifactId>
+                <version>${kailash.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.kailash</groupId>
+                <artifactId>kailash-client-java</artifactId>
+                <version>${kailash.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.commons</groupId>
+                <artifactId>commons-compress</artifactId>
+                <version>${commons-compress.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.knuddels</groupId>
+                <artifactId>jtokkit</artifactId>
+                <version>${jtokkit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.apache.poi</groupId>
+                <artifactId>poi-ooxml</artifactId>
+                <version>${poi.version}</version>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -102,6 +149,12 @@
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
+                </plugin>
+
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${surefire.version}</version>
                 </plugin>
 
                 <plugin>

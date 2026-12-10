@@ -1,0 +1,256 @@
+package com.wxcount.framework.hatchet;
+
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
+import org.apache.hc.core5.http.ClassicHttpRequest;
+import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.http.message.BasicClassicHttpResponse;
+import org.apache.hc.core5.http.message.BasicHeader;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+class HatchetManagementClientTest {
+
+  private static final String BASE = "http://hatchet:8888";
+  private static final String ADMIN_EMAIL = "admin@example.com";
+  private static final String ADMIN_PASSWORD = "Admin123!!secret";
+  private static final String SESSION_JWT = "session.jwt.cookie-value";
+  private static final String MINTED_TOKEN = "minted.tenant.token-jwt";
+
+  private CloseableHttpClient http;
+  private HatchetManagementClient client;
+  private ListAppender<ILoggingEvent> logEvents;
+  private Logger clientLogger;
+
+  @BeforeEach
+  void setUp() {
+    http = mock(CloseableHttpClient.class);
+    HatchetProperties props = new HatchetProperties();
+    props.setRestApiUrl(BASE);
+    props.setAdminEmail(ADMIN_EMAIL);
+    props.setAdminPassword(ADMIN_PASSWORD);
+    client = new HatchetManagementClient(props, http);
+    clientLogger = (Logger) LoggerFactory.getLogger(HatchetManagementClient.class);
+    logEvents = new ListAppender<>();
+    logEvents.start();
+    clientLogger.addAppender(logEvents);
+  }
+
+  @AfterEach
+  void tearDown() {
+    clientLogger.detachAppender(logEvents);
+  }
+
+  private static CloseableHttpResponse response(int status, String body) {
+    BasicClassicHttpResponse basic = new BasicClassicHttpResponse(status);
+    basic.setEntity(new StringEntity(body, StandardCharsets.UTF_8));
+    return CloseableHttpResponse.adapt(basic);
+  }
+
+  private static CloseableHttpResponse loginOkResponse() {
+    BasicClassicHttpResponse basic = new BasicClassicHttpResponse(200);
+    basic.addHeader(new BasicHeader("Set-Cookie", "hatchet=" + SESSION_JWT + "; Path=/; HttpOnly"));
+    basic.setEntity(new StringEntity("{\"metadata\":{\"id\":\"user-1\"}}", StandardCharsets.UTF_8));
+    return CloseableHttpResponse.adapt(basic);
+  }
+
+  @SafeVarargs
+  private final void stubSequence(ResponseStub... stubs) throws IOException {
+    List<ResponseStub> queue = new ArrayList<>(List.of(stubs));
+
+    when(http.execute(any(ClassicHttpRequest.class), any(HttpClientResponseHandler.class)))
+        .thenAnswer(
+            inv -> {
+              ClassicHttpRequest req = inv.getArgument(0);
+              HttpClientResponseHandler<Object> handler = inv.getArgument(1);
+              assertThat(queue).as("未预期的请求: %s %s", req.getMethod(), req.getPath()).isNotEmpty();
+              ResponseStub stub = queue.remove(0);
+              assertThat(req.getPath()).endsWith(stub.pathSuffix);
+              return handler.handleResponse(stub.response);
+            });
+
+    when(http.execute(any(ClassicHttpRequest.class)))
+        .thenAnswer(
+            inv -> {
+              ClassicHttpRequest req = inv.getArgument(0);
+              assertThat(queue).as("未预期的请求: %s %s", req.getMethod(), req.getPath()).isNotEmpty();
+              ResponseStub stub = queue.remove(0);
+              assertThat(req.getPath()).endsWith(stub.pathSuffix);
+              return stub.response;
+            });
+  }
+
+  private record ResponseStub(String pathSuffix, CloseableHttpResponse response) {}
+
+  private static String cookieHeader(ClassicHttpRequest r) {
+    try {
+      return r.getHeader("Cookie") == null ? null : r.getHeader("Cookie").getValue();
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  private static String requestBody(ClassicHttpRequest r) {
+    try {
+      StringEntity entity = (StringEntity) r.getEntity();
+      return entity == null
+          ? ""
+          : new String(entity.getContent().readAllBytes(), StandardCharsets.UTF_8);
+    } catch (Exception e) {
+      return "";
+    }
+  }
+
+  @Test
+  void 首次调用前自动login_后续请求带cookie() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")));
+
+    String id = client.createTenant("tenant-abc", "n");
+
+    assertThat(id).isEqualTo("uuid-1");
+
+    verify(http, times(1))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/login")));
+
+    verify(http, times(1))
+        .execute(
+            argThat(
+                (ClassicHttpRequest r) ->
+                    r.getPath().endsWith("/api/v1/tenants")
+                        && cookieHeader(r) != null
+                        && cookieHeader(r).contains("hatchet=" + SESSION_JWT)));
+  }
+
+  @Test
+  void 业务调用401_重login一次_重试成功() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub("/api/v1/tenants", response(401, "{\"errors\":[\"unauthorized\"]}")),
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-2\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")));
+
+    String id = client.createTenant("tenant-abc", "n");
+
+    assertThat(id).isEqualTo("uuid-2");
+
+    verify(http, times(2))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/login")));
+  }
+
+  @Test
+  void 重login后仍401_抛HatchetManagementException() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub("/api/v1/tenants", response(401, "{}")),
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub("/api/v1/tenants", response(401, "{}")));
+
+    assertThatThrownBy(() -> client.createTenant("tenant-abc", "n"))
+        .isInstanceOf(HatchetManagementException.class);
+
+    verify(http, times(2))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/login")));
+    verify(http, times(2))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/tenants")));
+  }
+
+  @Test
+  void login失败403_failfast不兜底() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", response(403, "{\"errors\":[\"forbidden\"]}")));
+
+    assertThatThrownBy(() -> client.createTenant("tenant-abc", "n"))
+        .isInstanceOf(HatchetManagementException.class);
+
+    verify(http, times(1))
+        .execute(argThat((ClassicHttpRequest r) -> r.getPath().endsWith("/api/v1/users/login")));
+  }
+
+  @Test
+  void createTenant_请求体含slugAndEngineVersionV1_解析UUID() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200,
+                "{\"metadata\":{\"id\":\"uuid-test-123\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")));
+
+    String id = client.createTenant("tenant-abc", "n");
+
+    assertThat(id).isEqualTo("uuid-test-123");
+
+    verify(http, times(1))
+        .execute(
+            argThat(
+                (ClassicHttpRequest r) ->
+                    r.getPath().endsWith("/api/v1/tenants")
+                        && requestBody(r).contains("\"name\":\"n\"")
+                        && requestBody(r).contains("\"slug\":\"tenant-abc\"")
+                        && requestBody(r).contains("\"engineVersion\":\"V1\"")));
+  }
+
+  @Test
+  void mintToken_返回JWT() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants/uuid-1/tokens",
+            response(200, "{\"token\":\"" + MINTED_TOKEN + "\"}")));
+
+    String token = client.mintToken("uuid-1", "tenant-token");
+
+    assertThat(token).isEqualTo(MINTED_TOKEN);
+  }
+
+  @Test
+  void password_token_不入日志() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub(
+            "/api/v1/tenants",
+            response(
+                200, "{\"metadata\":{\"id\":\"uuid-1\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}")),
+        new ResponseStub(
+            "/api/v1/tenants/uuid-1/tokens",
+            response(200, "{\"token\":\"" + MINTED_TOKEN + "\"}")));
+
+    client.createTenant("tenant-abc", "n");
+    String token = client.mintToken("uuid-1", "tenant-token");
+    assertThat(token).isEqualTo(MINTED_TOKEN);
+
+    for (ILoggingEvent e : logEvents.list) {
+      String msg = e.getFormattedMessage();
+      assertThat(msg).doesNotContain(ADMIN_PASSWORD);
+      assertThat(msg).doesNotContain(SESSION_JWT);
+      assertThat(msg).doesNotContain(MINTED_TOKEN);
+    }
+  }
+}

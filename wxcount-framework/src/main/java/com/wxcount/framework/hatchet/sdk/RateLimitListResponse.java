@@ -1,0 +1,10 @@
+package com.wxcount.framework.hatchet.sdk;
+
+import java.util.List;
+
+public record RateLimitListResponse(List<RateLimitSummary> rows, PaginationMetadata pagination) {
+
+  public record PaginationMetadata(Integer currentPage, Integer nextPage, Integer totalPages) {}
+
+  public record RateLimitSummary(String key, Long limit, String duration) {}
+}

@@ -1,0 +1,25 @@
+[
+  {
+    "name": "com.wxcount.framework.tenant.ThreadLocalTenantContext",
+    "allDeclaredConstructors": true,
+    "allPublicConstructors": true,
+    "allDeclaredMethods": true,
+    "allPublicMethods": true,
+    "allDeclaredFields": true,
+    "allPublicFields": true
+  },
+  {
+    "name": "com.wxcount.framework.tenant.TenantContextNotSetException",
+    "allDeclaredConstructors": true,
+    "allPublicConstructors": true,
+    "allDeclaredMethods": true,
+    "allPublicMethods": true,
+    "allDeclaredFields": true,
+    "allPublicFields": true
+  },
+  {
+    "name": "com.wxcount.framework.tenant.TenantContext",
+    "allDeclaredMethods": true,
+    "allPublicMethods": true
+  }
+]

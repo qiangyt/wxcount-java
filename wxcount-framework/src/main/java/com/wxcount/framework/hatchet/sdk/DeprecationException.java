@@ -1,0 +1,17 @@
+package com.wxcount.framework.hatchet.sdk;
+
+import com.wxcount.common.exception.BusinessException;
+
+public final class DeprecationException extends BusinessException {
+
+  private final String feature;
+
+  public DeprecationException(String feature, String message) {
+    super(HatchetErrorCode.ARGUMENT_INVALID, "Feature '" + feature + "' is deprecated: " + message);
+    this.feature = feature;
+  }
+
+  public String getFeature() {
+    return feature;
+  }
+}
