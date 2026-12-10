@@ -1,0 +1,9 @@
+package com.wxcount.common.error;
+
+public interface StandardErrorCode extends ErrorCode {
+
+  @Override
+  default String code() {
+    return modulePrefix() + "-" + String.format("%04d", sequence());
+  }
+}

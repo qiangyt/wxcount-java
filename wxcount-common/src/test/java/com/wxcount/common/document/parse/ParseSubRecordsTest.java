@@ -1,0 +1,138 @@
+package com.wxcount.common.document.parse;
+
+import com.wxcount.common.json.JacksonHelper;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("parse 子记录字段映射（真实 EasyDoc 样本）")
+class ParseSubRecordsTest {
+
+  private static JsonNode nodes;
+
+  @BeforeAll
+  static void loadFixture() throws Exception {
+    String json;
+    try (InputStream in =
+        ParseSubRecordsTest.class.getResourceAsStream("/parse/easydoc-sample-output.json")) {
+      assertNotNull(in, "测试 fixture 应在 classpath: /parse/easydoc-sample-output.json");
+      json = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    }
+    JsonNode root = JacksonHelper.readTree(json);
+    nodes = root.path("data").path("results").path(0).path("nodes");
+    assertEquals(101, nodes.size(), "样本应有 101 个 node");
+  }
+
+  private static JsonNode nodeById(int id) {
+    for (JsonNode n : nodes) {
+      if (n.path("id").asInt() == id) {
+        return n;
+      }
+    }
+    throw new IllegalStateException("样本中找不到 id=" + id + " 的 node");
+  }
+
+  @Test
+  @DisplayName(
+      "LayoutBlock: composing_blocks 字段映射（page_number/coordinates/system/layout_width/layout_height）")
+  void layoutBlock_mapping() {
+
+    JsonNode cb = nodeById(1).path("composing_blocks").path(0);
+    LayoutBlock lb = JacksonHelper.DEFAULT.mapper.treeToValue(cb, LayoutBlock.class);
+
+    assertEquals(1, lb.pageNumber());
+    assertEquals("PixelSpace", lb.system());
+    assertEquals(1708, lb.layoutWidth());
+    assertEquals(2212, lb.layoutHeight());
+
+    assertEquals(4, lb.coordinates().length);
+    assertEquals(137.0, lb.coordinates()[0]);
+    assertEquals(170.0, lb.coordinates()[1]);
+    assertEquals(468.0, lb.coordinates()[2]);
+    assertEquals(238.0, lb.coordinates()[3]);
+  }
+
+  @Test
+  @DisplayName("PathInfo: 根 node 空 path（path_context=\"\" + path=[]）")
+  void pathInfo_rootEmpty() {
+    JsonNode pi = nodeById(1).path("path_info");
+    PathInfo pathInfo = JacksonHelper.DEFAULT.mapper.treeToValue(pi, PathInfo.class);
+
+    assertEquals("", pathInfo.pathContext());
+    assertNotNull(pathInfo.path());
+    assertTrue(pathInfo.path().isEmpty());
+  }
+
+  @Test
+  @DisplayName("PathInfo + PathEntry: 3 元数组反序列化（[nodeId, type, title]）")
+  void pathEntry_threeElementArray() {
+
+    JsonNode pi = nodeById(3).path("path_info");
+    PathInfo pathInfo = JacksonHelper.DEFAULT.mapper.treeToValue(pi, PathInfo.class);
+
+    assertEquals("部署拓扑", pathInfo.pathContext());
+    assertEquals(1, pathInfo.path().size());
+
+    PathEntry entry = pathInfo.path().get(0);
+    assertEquals(2, entry.nodeId());
+    assertEquals("Title", entry.blockType());
+    assertEquals("部署拓扑", entry.title());
+  }
+
+  @Test
+  @DisplayName("PathInfo: 多级层级链（path_context 用 \"//\" 拼接，path 从根到父）")
+  void pathInfo_multiLevel() {
+
+    JsonNode pi = nodeById(91).path("path_info");
+    PathInfo pathInfo = JacksonHelper.DEFAULT.mapper.treeToValue(pi, PathInfo.class);
+
+    assertEquals("停止服务//更新服务//更新失败时的处理", pathInfo.pathContext());
+    List<PathEntry> path = pathInfo.path();
+    assertEquals(3, path.size());
+    assertEquals(new PathEntry(66, "Title", "停止服务"), path.get(0));
+    assertEquals(new PathEntry(68, "Title", "更新服务"), path.get(1));
+    assertEquals(new PathEntry(90, "Title", "更新失败时的处理"), path.get(2));
+  }
+
+  @Test
+  @DisplayName("ImageRef: Figure node image 字段映射（format/url）")
+  void imageRef_mapping() {
+
+    JsonNode img = nodeById(3).path("image").path(0);
+    ImageRef ref = JacksonHelper.DEFAULT.mapper.treeToValue(img, ImageRef.class);
+
+    assertEquals("png", ref.format());
+    assertTrue(ref.url().startsWith("https://oss.easylink-ai.com/"), "image url 应为 https 链接");
+    assertTrue(ref.url().endsWith(".png"), "image url 应以 .png 结尾");
+  }
+
+  @Test
+  @DisplayName("PathEntry 序列化回 3 元数组（往返无损）")
+  void pathEntry_serializeBackToArray() {
+    PathEntry entry = new PathEntry(2, "Title", "部署拓扑");
+    JsonNode node = JacksonHelper.DEFAULT.mapper.valueToTree(entry);
+    assertTrue(node.isArray(), "PathEntry 应序列化为数组而非对象");
+    assertEquals(3, node.size());
+    assertEquals(2, node.path(0).asInt());
+    assertEquals("Title", node.path(1).asText());
+    assertEquals("部署拓扑", node.path(2).asText());
+  }
+
+  @Test
+  @DisplayName("非 Figure node 无 image/vlm_understanding 字段（样本中键缺失）")
+  void nonFigure_noImage() {
+
+    JsonNode table = nodeById(75);
+    assertTrue(table.path("image").isMissingNode(), "Table node 样本里无 image 键");
+    assertTrue(
+        table.path("vlm_understanding").isMissingNode(), "Table node 样本里无 vlm_understanding 键");
+  }
+}

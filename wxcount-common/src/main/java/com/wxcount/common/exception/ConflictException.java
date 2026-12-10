@@ -1,0 +1,31 @@
+package com.wxcount.common.exception;
+
+import com.wxcount.common.error.ErrorCode;
+
+public class ConflictException extends BusinessException {
+
+  public ConflictException(ErrorCode errorCode, Object[] args) {
+    super(errorCode, args);
+  }
+
+  public ConflictException(ErrorCode errorCode) {
+    super(errorCode);
+  }
+
+  public ConflictException(ErrorCode errorCode, String overrideMessage) {
+    super(errorCode, overrideMessage);
+  }
+
+  public ConflictException(ErrorCode errorCode, Throwable cause) {
+    super(errorCode, cause);
+  }
+
+  public ConflictException(ErrorCode errorCode, String overrideMessage, Throwable cause) {
+    super(errorCode, overrideMessage, cause);
+  }
+
+  @Override
+  protected void validateHttpStatus(ErrorCode errorCode) {
+    requireExactHttpStatus(errorCode, 409);
+  }
+}
