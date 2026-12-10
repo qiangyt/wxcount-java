@@ -1,23 +1,3 @@
-# wxcount-java 许可证（License）
-
-> **本文件为中英双语**：中文部分为导读，**许可证正文以英文为准**。
-> **This file is bilingual**: the Chinese section is a summary for reference; **the English text below is the authoritative license**.
-
-## 中文导读
-
-wxcount-java 采用 **Mozilla Public License 2.0**（MPL 2.0）发布——OSI 认证的开源许可证，核心特征：
-
-- **文件级 Copyleft**：被修改的 MPL 源码文件必须以 MPL 2.0 继续开源；未修改的文件与新写的文件可按其他许可证发布
-- **更大作品可用不同条款**：MPL 文件与专有代码组合成更大作品时，整体不必改用 MPL
-- **专利授权**：贡献者授予用户专利许可，含防御性终止条款
-- **无附加使用限制**：可用于商业产品与对外提供服务
-
-wxcount-java 是 wxcount 共享库独立仓（wxcount-common + wxcount-hatchet + wxcount-framework，依赖方向 common ← hatchet ← framework）。
-
-贡献者事宜见[贡献者许可协议（CLA）](CLA.md)。
-
-## English License Text (Authoritative)
-
 Mozilla Public License Version 2.0
 ==================================
 
