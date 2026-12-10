@@ -268,6 +268,42 @@ class HatchetManagementClientTest {
   }
 
   @Test
+  void deleteTenant_DELETE请求无body_带cookie() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub("/api/v1/tenants/uuid-1", response(200, "{}")));
+
+    client.deleteTenant("uuid-1");
+
+    verify(http, times(1))
+        .execute(
+            argThat(
+                (ClassicHttpRequest r) ->
+                    "DELETE".equals(r.getMethod())
+                        && r.getPath().endsWith("/api/v1/tenants/uuid-1")
+                        && requestBody(r).isEmpty()));
+
+    verify(http, times(1))
+        .execute(
+            argThat(
+                (ClassicHttpRequest r) ->
+                    r.getPath().endsWith("/api/v1/tenants/uuid-1")
+                        && cookieHeader(r) != null
+                        && cookieHeader(r).contains(SESSION_JWT)));
+  }
+
+  @Test
+  void deleteTenant_404_抛HatchetManagementException带status() throws Exception {
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub("/api/v1/tenants/uuid-gone", response(404, "{\"code\":\"not_found\"}")));
+
+    assertThatThrownBy(() -> client.deleteTenant("uuid-gone"))
+        .isInstanceOf(HatchetManagementException.class)
+        .hasMessageContaining("status=404");
+  }
+
+  @Test
   void password_token_不入日志() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
