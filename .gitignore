@@ -27,6 +27,7 @@ __pycache__/
 .mypy_cache/
 
 /venv/
+/tools/
 /build.log
 /deploy.log
 
