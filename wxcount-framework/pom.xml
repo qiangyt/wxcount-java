@@ -224,12 +224,12 @@
 
         <dependency>
             <groupId>com.kailash</groupId>
-            <artifactId>kailash-plugin-pg</artifactId>
+            <artifactId>kailash-plugin-pg-sdk</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>com.kailash</groupId>
-            <artifactId>kailash-plugin-redis</artifactId>
+            <artifactId>kailash-plugin-redis-sdk</artifactId>
             <optional>true</optional>
         </dependency>
 
