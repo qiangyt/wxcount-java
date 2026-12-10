@@ -8,6 +8,7 @@ import com.wxcount.common.json.Jackson;
 import java.net.URI;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -129,7 +130,6 @@ public class JsonRpcClient {
     this.connectedListener = listener;
   }
 
-  @SuppressWarnings("PMD.CloseResource")
   public void connect(URI uri, String authorizationHeader) {
     if (stopped.get()) {
       throw new IllegalStateException("client already shut down");
@@ -140,75 +140,114 @@ public class JsonRpcClient {
       log.debug("[ijsonrpc-client] connect already in flight, skip, uri={}", uri);
       return;
     }
+
+    boolean casReleased = false;
     try {
-      WebSocketSession current = this.session;
-      if (current != null && current.isOpen()) {
-
-        log.debug("[ijsonrpc-client] already connected, skip connect, uri={}", uri);
-        return;
+      casReleased = establish(uri, authorizationHeader);
+    } finally {
+      if (!casReleased) {
+        connectInFlight.set(false);
       }
-      WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
-      headers.add("Authorization", authorizationHeader);
-      JsonRpcClientHandler handler = new JsonRpcClientHandler(this, executor);
-      CompletableFuture<WebSocketSession> handshake = null;
-      try {
-        handshake = webSocketClient.execute(handler, headers, uri);
-        WebSocketSession established = handshake.get(connectTimeoutMs, TimeUnit.MILLISECONDS);
-        boolean stoppedNow;
-        boolean sessionAlreadyClosed;
-        sessionLock.lock();
-        try {
+    }
+  }
 
-          stoppedNow = stopped.get();
-          sessionAlreadyClosed = !stoppedNow && !established.isOpen();
-          if (!stoppedNow && !sessionAlreadyClosed) {
-            this.session = established;
+  @SuppressWarnings("PMD.CloseResource")
+  private boolean establish(URI uri, String authorizationHeader) {
+    if (isConnected()) {
 
-            reconnectAttempt.set(0);
-            cancelPendingReconnect();
-          }
-        } finally {
-          sessionLock.unlock();
-        }
-        if (stoppedNow) {
-          log.info("[ijsonrpc-client] handshake completed after shutdown, discarding, uri={}", uri);
-          closeQuietly(established);
-          return;
-        }
-        if (sessionAlreadyClosed) {
-          log.info(
-              "[ijsonrpc-client] handshake completed but session already closed, will retry, uri={}",
-              uri);
-          scheduleReconnect(uri, authorizationHeader);
-          return;
-        }
-        this.lastPongAt = System.nanoTime();
-        startPingLoop();
-        log.info("[ijsonrpc-client] connected, uri={}", uri);
-        Runnable listener = connectedListener;
-        if (listener != null) {
-          listener.run();
-        }
-      } catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        cancelInFlightHandshake(handshake);
-        log.warn("[ijsonrpc-client] connect interrupted, will retry, uri={}", uri);
-        scheduleReconnect(uri, authorizationHeader);
-      } catch (TimeoutException e) {
-        cancelInFlightHandshake(handshake);
-        log.warn(
-            "[ijsonrpc-client] handshake timeout ({}ms), will retry, uri={}",
-            connectTimeoutMs,
-            uri);
-        scheduleReconnect(uri, authorizationHeader);
-      } catch (Exception e) {
+      log.debug("[ijsonrpc-client] already connected, skip connect, uri={}", uri);
+      return false;
+    }
+    try {
+      WebSocketSession established = awaitHandshake(executeHandshake(uri, authorizationHeader));
+      return adoptEstablished(established, uri);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      log.warn("[ijsonrpc-client] connect interrupted, will retry, uri={}", uri);
+    } catch (TimeoutException e) {
+      log.warn(
+          "[ijsonrpc-client] handshake timeout ({}ms), will retry, uri={}", connectTimeoutMs, uri);
+    } catch (Exception e) {
 
-        log.warn("[ijsonrpc-client] connect failed, will retry, uri={}, err={}", uri, e);
-        scheduleReconnect(uri, authorizationHeader);
+      log.warn("[ijsonrpc-client] connect failed, will retry, uri={}, err={}", uri, e);
+    }
+    scheduleReconnectAfterReleasingCas();
+    return true;
+  }
+
+  private boolean isConnected() {
+    WebSocketSession current = this.session;
+    return current != null && current.isOpen();
+  }
+
+  private CompletableFuture<WebSocketSession> executeHandshake(
+      URI uri, String authorizationHeader) {
+    WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+    headers.add("Authorization", authorizationHeader);
+    JsonRpcClientHandler handler = new JsonRpcClientHandler(this, executor);
+    return webSocketClient.execute(handler, headers, uri);
+  }
+
+  private WebSocketSession awaitHandshake(CompletableFuture<WebSocketSession> handshake)
+      throws InterruptedException, TimeoutException, ExecutionException {
+    try {
+      return handshake.get(connectTimeoutMs, TimeUnit.MILLISECONDS);
+    } catch (InterruptedException | TimeoutException e) {
+      handshake.cancel(true);
+      throw e;
+    }
+  }
+
+  @SuppressWarnings("PMD.CloseResource")
+  private boolean adoptEstablished(WebSocketSession established, URI uri) {
+    boolean stoppedNow;
+    boolean sessionAlreadyClosed;
+    sessionLock.lock();
+    try {
+
+      stoppedNow = stopped.get();
+      sessionAlreadyClosed = !stoppedNow && !established.isOpen();
+      if (!stoppedNow && !sessionAlreadyClosed) {
+        this.session = established;
+
+        reconnectAttempt.set(0);
+        cancelPendingReconnect();
       }
     } finally {
-      connectInFlight.set(false);
+      sessionLock.unlock();
     }
+    if (stoppedNow) {
+      log.info("[ijsonrpc-client] handshake completed after shutdown, discarding, uri={}", uri);
+      closeQuietly(established);
+      return false;
+    }
+    if (sessionAlreadyClosed) {
+      log.info(
+          "[ijsonrpc-client] handshake completed but session already closed, will retry, uri={}",
+          uri);
+      scheduleReconnectAfterReleasingCas();
+      return true;
+    }
+    this.lastPongAt = System.nanoTime();
+    startPingLoop();
+    log.info("[ijsonrpc-client] connected, uri={}", uri);
+
+    connectInFlight.set(false);
+    Runnable listener = connectedListener;
+    if (listener != null) {
+      try {
+        listener.run();
+      } catch (RuntimeException e) {
+
+        log.warn("[ijsonrpc-client] onConnected listener threw, connection kept, err={}", e);
+      }
+    }
+    return true;
+  }
+
+  private void scheduleReconnectAfterReleasingCas() {
+    connectInFlight.set(false);
+    scheduleReconnect();
   }
 
   @SuppressWarnings({"PMD.CloseResource", "PMD.NullAssignment"})
@@ -267,13 +306,7 @@ public class JsonRpcClient {
     }
     URI uri = this.lastUri;
     log.info("[ijsonrpc-client] connection lost, reconnect scheduled, uri={}", uri);
-    scheduleReconnect(uri, lastAuthorizationHeader);
-  }
-
-  private void cancelInFlightHandshake(CompletableFuture<WebSocketSession> handshake) {
-    if (handshake != null) {
-      handshake.cancel(true);
-    }
+    scheduleReconnect();
   }
 
   private void cancelPendingReconnect() {
@@ -285,9 +318,9 @@ public class JsonRpcClient {
     }
   }
 
-  private void scheduleReconnect(URI uri, String authorizationHeader) {
+  private void scheduleReconnect() {
     if (stopped.get()) {
-      log.debug("[ijsonrpc-client] reconnect not scheduled (client shut down), uri={}", uri);
+      log.debug("[ijsonrpc-client] reconnect not scheduled (client shut down)");
       return;
     }
     int attempt = reconnectAttempt.incrementAndGet();
@@ -296,14 +329,12 @@ public class JsonRpcClient {
     if (stale != null) {
       stale.cancel(false);
     }
-    log.info(
-        "[ijsonrpc-client] reconnect scheduled, uri={}, attempt={}, backoffMs={}",
-        uri,
-        attempt,
-        backoffMs);
+    log.info("[ijsonrpc-client] reconnect scheduled, attempt={}, backoffMs={}", attempt, backoffMs);
     this.reconnectTask =
         scheduler.schedule(
-            () -> connect(uri, authorizationHeader), backoffMs, TimeUnit.MILLISECONDS);
+            () -> connect(this.lastUri, this.lastAuthorizationHeader),
+            backoffMs,
+            TimeUnit.MILLISECONDS);
   }
 
   private void startPingLoop() {
@@ -389,26 +420,23 @@ public class JsonRpcClient {
       if (codec.isResponse(payload)) {
 
         log.warn(
-            "[ijsonrpc-client] response-shaped message dropped (client sends notifies only), payload=<{}>",
-            abbreviate(payload));
+            "[ijsonrpc-client] response-shaped message dropped (client sends notifies only), length={}",
+            payload.length());
         return;
       }
       JsonRpcRequest request = codec.decodeRequest(payload);
       if (request.isNotification()) {
-        handleNotify(request);
+        handleNotify(session, request);
       } else {
         handleCall(session, request);
       }
     } catch (Exception e) {
-      log.warn(
-          "[ijsonrpc-client] inbound message failed, payload=<{}>, err={}", abbreviate(payload), e);
-    }
-  }
 
-  private static String abbreviate(String payload) {
-    return payload.length() <= 200
-        ? payload
-        : payload.substring(0, 200) + "...(" + payload.length() + " chars)";
+      log.warn(
+          "[ijsonrpc-client] inbound message failed, length={}, err={}",
+          payload.length(),
+          JsonRpcServerHandler.summarize(e));
+    }
   }
 
   private void handleCall(WebSocketSession session, JsonRpcRequest request) {
@@ -416,35 +444,54 @@ public class JsonRpcClient {
         "[ijsonrpc-client] reverse call received, method={}, id={}",
         request.method(),
         request.id());
-    JsonRpcResponse response = dispatcher.dispatch(request);
-    String payload = codec.encodeResponse(response);
-    sendLock.lock();
-    try {
-      session.sendMessage(new TextMessage(payload));
-      log.debug(
-          "[ijsonrpc-client] response sent, method={}, id={}", request.method(), request.id());
-    } catch (Exception e) {
-      log.warn(
-          "[ijsonrpc-client] response send failed, method={}, id={}, err={}",
-          request.method(),
-          request.id(),
-          e);
-    } finally {
-      sendLock.unlock();
-    }
+    dispatcher
+        .dispatchAsync(request)
+        .whenComplete(
+            (response, ignored) -> {
+              try {
+                String payload = codec.encodeResponse(response);
+                sendLock.lock();
+                try {
+                  session.sendMessage(new TextMessage(payload));
+                  log.debug(
+                      "[ijsonrpc-client] response sent, method={}, id={}",
+                      request.method(),
+                      request.id());
+                } finally {
+                  sendLock.unlock();
+                }
+              } catch (Exception e) {
+                log.warn(
+                    "[ijsonrpc-client] response writeback failed, method={}, id={}, err={}",
+                    request.method(),
+                    request.id(),
+                    e);
+              }
+            });
   }
 
-  private void handleNotify(JsonRpcRequest request) {
+  private void handleNotify(WebSocketSession session, JsonRpcRequest request) {
     if ("_ack".equals(request.method())) {
       handleAck(request);
       return;
     }
     if ("_pong".equals(request.method())) {
-      this.lastPongAt = System.nanoTime();
-      log.debug("[ijsonrpc-client] pong received, liveness refreshed");
+      refreshPongOnSameSession(session);
       return;
     }
     log.debug("[ijsonrpc-client] notify ignored, method={}", request.method());
+  }
+
+  @SuppressWarnings("PMD.CompareObjectsWithEquals")
+  private void refreshPongOnSameSession(WebSocketSession session) {
+    if (session == this.session) {
+      this.lastPongAt = System.nanoTime();
+      log.debug("[ijsonrpc-client] pong received, liveness refreshed");
+    } else {
+      log.debug(
+          "[ijsonrpc-client] stale pong from superseded/unadopted session ignored, sessionId={}",
+          session.getId());
+    }
   }
 
   private void handleAck(JsonRpcRequest request) {

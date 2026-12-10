@@ -8,6 +8,16 @@ public record ReconnectPolicy(long initialBackoffMs, long maxBackoffMs) {
 
   public static final ReconnectPolicy DEFAULT = new ReconnectPolicy(1000, 5000);
 
+  public ReconnectPolicy {
+    if (initialBackoffMs <= 0) {
+      throw new IllegalArgumentException("initialBackoffMs must be positive: " + initialBackoffMs);
+    }
+    if (maxBackoffMs < initialBackoffMs) {
+      throw new IllegalArgumentException(
+          "maxBackoffMs must be >= initialBackoffMs: " + maxBackoffMs + " < " + initialBackoffMs);
+    }
+  }
+
   public long backoffFor(int attempt) {
     long backoff = initialBackoffMs;
     for (int i = 1; i < attempt && backoff < maxBackoffMs; i++) {

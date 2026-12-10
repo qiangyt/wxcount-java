@@ -20,6 +20,8 @@ import org.springframework.web.socket.WebSocketSession;
 @Slf4j
 final class JsonRpcConnection {
 
+  private final JsonRpcServer server;
+  private final String key;
   private final WebSocketSession session;
   private final JsonRpcCodec codec;
   private final AtomicLong idSequence = new AtomicLong(0);
@@ -30,7 +32,10 @@ final class JsonRpcConnection {
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile ScheduledFuture<?> pingDeadline;
 
-  JsonRpcConnection(WebSocketSession session, JsonRpcCodec codec) {
+  JsonRpcConnection(
+      JsonRpcServer server, String key, WebSocketSession session, JsonRpcCodec codec) {
+    this.server = server;
+    this.key = key;
     this.session = session;
     this.codec = codec;
   }
@@ -91,13 +96,43 @@ final class JsonRpcConnection {
     try {
       if (session.isOpen()) {
         log.warn(
-            "[ijsonrpc-server] ping silence timeout, closing session, sessionId={}",
+            "[ijsonrpc-server] ping silence timeout, closing session, key={}, sessionId={}",
+            key,
             session.getId());
         session.close(CloseStatus.GOING_AWAY);
+        return;
       }
     } catch (Exception e) {
       log.warn(
-          "[ijsonrpc-server] ping-silence close failed, sessionId={}, err={}", session.getId(), e);
+          "[ijsonrpc-server] ping-silence close failed, finishing disconnect anyway, key={}, sessionId={}, err={}",
+          key,
+          session.getId(),
+          e);
+      server.handleDisconnect(key, session, CloseStatus.GOING_AWAY);
+      return;
     }
+    log.warn(
+        "[ijsonrpc-server] ping silence timeout on non-open session, finishing disconnect, key={}, sessionId={}",
+        key,
+        session.getId());
+    server.handleDisconnect(key, session, CloseStatus.GOING_AWAY);
+  }
+
+  @SuppressWarnings("PMD.CloseResource")
+  void closeQuietly(CloseStatus status) {
+    try {
+      session.close(status);
+    } catch (Exception e) {
+      log.warn(
+          "[ijsonrpc-server] session close failed, key={}, sessionId={}, err={}",
+          key,
+          session.getId(),
+          e);
+    }
+  }
+
+  void disconnect(CloseStatus status) {
+    server.handleDisconnect(key, session, status);
+    closeQuietly(status);
   }
 }

@@ -4,6 +4,9 @@
  */
 package com.wxcount.ijsonrpc;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.IOException;
 import java.time.Duration;
@@ -25,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -485,11 +489,195 @@ class JsonRpcServerTest {
   }
 
   @Test
-  void overlongMalformedFrameIsTruncatedInLog() throws Exception {
+  void overlongMalformedFrameLogsSummaryWithoutRawPayload() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+    Logger handlerLogger = (Logger) LoggerFactory.getLogger(JsonRpcServerHandler.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    handlerLogger.addAppender(appender);
+    try {
+      String overlong = "not-json-".repeat(55) + "TAILMARKERZZZ";
+      assertThatCode(() -> pushMessage(server, session, overlong)).doesNotThrowAnyException();
+
+      String warn =
+          appender.list.stream()
+              .map(ILoggingEvent::getFormattedMessage)
+              .filter(m -> m.contains("inbound message failed"))
+              .findFirst()
+              .orElseThrow(() -> new AssertionError("bad frame must warn"));
+      assertThat(warn)
+          .contains("method=?")
+          .contains("length=508")
+          .doesNotContain("TAILMARKERZZZ")
+          .doesNotContain(overlong);
+    } finally {
+      handlerLogger.detachAppender(appender);
+    }
+  }
+
+  @Test
+  void staleSessionNotifyIsDroppedNotRoutedToListener() throws Exception {
+    JsonRpcServer server = newServer();
+    AtomicInteger received = new AtomicInteger();
+    server.onNotify((key, request) -> received.incrementAndGet());
+    WebSocketSession oldSession = openSession(server, "agent-1");
+    WebSocketSession newSession = openSession(server, "agent-1");
+
+    pushMessage(
+        server, oldSession, "{\"jsonrpc\":\"2.0\",\"method\":\"agent.register\",\"params\":{}}");
+    assertThat(received.get()).as("旧 session 的 notify 不得冒泡宿主").isZero();
+
+    pushMessage(
+        server, newSession, "{\"jsonrpc\":\"2.0\",\"method\":\"agent.register\",\"params\":{}}");
+    assertThat(received.get()).as("新 session 的 notify 正常路由").isEqualTo(1);
+  }
+
+  @Test
+  void reRegisterActivelyClosesSupersededSession() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession oldSession = openSession(server, "agent-1");
+    openSession(server, "agent-1");
+    verify(oldSession).close(CloseStatus.GOING_AWAY);
+  }
+
+  @Test
+  void transportErrorFinalizesDisconnectIdempotently() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+    CompletableFuture<JsonRpcResponse> f =
+        server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30));
+    List<CloseStatus> statuses = new CopyOnWriteArrayList<>();
+    server.onDisconnect((key, status) -> statuses.add(status));
+
+    server.handler().handleTransportError(session, new IOException("broken pipe"));
+
+    assertFailsWithCode(f, IjsonrpcErrorCode.CONNECTION_FAILED);
+    assertThat(statuses).containsExactly(CloseStatus.SERVER_ERROR);
+
+    server.handler().afterConnectionClosed(session, CloseStatus.NORMAL);
+    assertThat(statuses).as("close 回调后到不得二次收尾").hasSize(1);
+  }
+
+  @Test
+  void transportErrorOnUnregisteredSessionDoesNotThrow() {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = mock(WebSocketSession.class);
+    when(session.getAttributes()).thenReturn(new HashMap<>());
+    when(session.getId()).thenReturn("anon");
+    assertThatCode(() -> server.handler().handleTransportError(session, new IOException("x")))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  void invokeRejectsInvalidArgumentsBeforeRegistration() throws Exception {
     JsonRpcServer server = newServer();
     WebSocketSession session = openSession(server, "agent-1");
 
-    assertThatCode(() -> pushMessage(server, session, "not-json-".repeat(50)))
-        .doesNotThrowAnyException();
+    assertThatThrownBy(() -> server.invoke("agent-1", "x.y", null, (Duration) null))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> server.invoke("agent-1", "x.y", null, Duration.ZERO))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> server.invoke("agent-1", "x.y", null, Duration.ofMillis(-5)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> server.invoke("agent-1", null, null, Duration.ofSeconds(1)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> server.invoke("agent-1", " ", null, Duration.ofSeconds(1)))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> server.invoke(null, "x.y", null, Duration.ofSeconds(1)))
+        .isInstanceOf(IllegalArgumentException.class);
+    verify(session, never()).sendMessage(any());
+  }
+
+  @Test
+  void completedInvokeCancelsPendingTimeoutTask() throws Exception {
+    JsonRpcServer server = newServer();
+    Logger serverLogger = (Logger) LoggerFactory.getLogger(JsonRpcServer.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    serverLogger.addAppender(appender);
+    try {
+      WebSocketSession session = openSession(server, "agent-1");
+      CompletableFuture<JsonRpcResponse> f =
+          server.invoke("agent-1", "x.y", null, Duration.ofMillis(300));
+      pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"ok\",\"id\":1}");
+      assertThat(f).isCompleted();
+
+      Thread.sleep(1_000);
+      assertThat(appender.list).noneMatch(e -> e.getFormattedMessage().contains("invoke timeout"));
+    } finally {
+      serverLogger.detachAppender(appender);
+    }
+  }
+
+  @Test
+  void shutdownClosesConnectionsFailsInflightAndIsIdempotent() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession s1 = openSession(server, "agent-1");
+    WebSocketSession s2 = openSession(server, "agent-2");
+    CompletableFuture<JsonRpcResponse> f =
+        server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30));
+    List<CloseStatus> statuses = new CopyOnWriteArrayList<>();
+    server.onDisconnect((key, status) -> statuses.add(status));
+
+    server.shutdown();
+
+    assertFailsWithCode(f, IjsonrpcErrorCode.CONNECTION_FAILED);
+    verify(s1).close(CloseStatus.GOING_AWAY);
+    verify(s2).close(CloseStatus.GOING_AWAY);
+    assertThat(statuses).hasSize(2).containsOnly(CloseStatus.GOING_AWAY);
+    assertFailsWithCode(
+        server.invoke("agent-1", "x.y", null, Duration.ofSeconds(1)),
+        IjsonrpcErrorCode.NO_CONNECTION);
+
+    assertThatCode(server::shutdown).as("幂等").doesNotThrowAnyException();
+    assertThatThrownBy(() -> server.handler().afterConnectionEstablished(mockSession("agent-3")))
+        .isInstanceOf(IllegalStateException.class);
+  }
+
+  @Test
+  void correlationExpiresAfterGraceWindowPostTimeout() throws Exception {
+    JsonRpcServer server =
+        new JsonRpcServer(JacksonHelper.DEFAULT, Duration.ofSeconds(30), Duration.ofSeconds(1));
+    AtomicReference<String> lateCorrelation = new AtomicReference<>();
+    server.setLateResultHandler((key, correlation, resp) -> lateCorrelation.set(correlation));
+    WebSocketSession session = openSession(server, "agent-1");
+    CompletableFuture<JsonRpcResponse> f1 =
+        server.invoke("agent-1", "x.y", null, Duration.ofMillis(50), "op-1");
+    CompletableFuture<JsonRpcResponse> f2 =
+        server.invoke("agent-1", "x.y", null, Duration.ofMillis(50), "op-2");
+    assertFailsWithCode(f1, IjsonrpcErrorCode.INVOKE_TIMEOUT);
+    assertFailsWithCode(f2, IjsonrpcErrorCode.INVOKE_TIMEOUT);
+
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":1}");
+    assertThat(lateCorrelation.get()).as("宽限内迟到响应仍携带关联号").isEqualTo("op-1");
+
+    Thread.sleep(1_500);
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":2}");
+    assertThat(lateCorrelation.get()).as("过期摘除后迟到响应不可关联").isNull();
+  }
+
+  @Test
+  void correlationRegistryCapRejectsNewCorrelationButInvokeProceeds() throws Exception {
+    JsonRpcServer server = newServer();
+    AtomicReference<String> lateCorrelation = new AtomicReference<>("<unset>");
+    server.setLateResultHandler((key, correlation, resp) -> lateCorrelation.set(correlation));
+    WebSocketSession session = openSession(server, "agent-1");
+    for (int i = 0; i < JsonRpcServer.MAX_CORRELATIONS - 1; i++) {
+      server.invoke("agent-1", "x.y", null, Duration.ofSeconds(300), "op-" + i);
+    }
+
+    CompletableFuture<JsonRpcResponse> edge =
+        server.invoke("agent-1", "x.y", null, Duration.ofMillis(50), "op-edge");
+    assertFailsWithCode(edge, IjsonrpcErrorCode.INVOKE_TIMEOUT);
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":10000}");
+    assertThat(lateCorrelation.get()).as("上限内的登记仍有效").isEqualTo("op-edge");
+    server.invoke("agent-1", "x.y", null, Duration.ofSeconds(300), "op-refill");
+
+    CompletableFuture<JsonRpcResponse> over =
+        server.invoke("agent-1", "x.y", null, Duration.ofMillis(50), "op-over");
+    assertFailsWithCode(over, IjsonrpcErrorCode.INVOKE_TIMEOUT);
+    pushMessage(server, session, "{\"jsonrpc\":\"2.0\",\"result\":\"late\",\"id\":10002}");
+    assertThat(lateCorrelation.get()).as("超限后关联号不再登记，迟到响应不可关联").isNull();
   }
 }

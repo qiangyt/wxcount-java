@@ -11,7 +11,7 @@ public class JsonRpcException extends SystemException {
   private final transient JsonRpcError rpcError;
 
   public JsonRpcException(JsonRpcError rpcError) {
-    super(IjsonrpcErrorCode.PEER_ERROR, rpcError.message());
+    super(IjsonrpcErrorCode.PROTOCOL_VIOLATION, rpcError.message());
     this.rpcError = rpcError;
   }
 

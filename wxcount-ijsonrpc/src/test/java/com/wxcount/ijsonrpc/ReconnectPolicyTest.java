@@ -7,6 +7,7 @@ package com.wxcount.ijsonrpc;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ReconnectPolicyTest {
 
@@ -32,5 +33,31 @@ class ReconnectPolicyTest {
     ReconnectPolicy policy = new ReconnectPolicy(Long.MAX_VALUE / 2, Long.MAX_VALUE);
     assertThat(policy.backoffFor(3)).isEqualTo(Long.MAX_VALUE);
     assertThat(policy.backoffFor(10)).isPositive();
+  }
+
+  @Test
+  void nonPositiveInitialBackoffIsRejected() {
+
+    assertThatThrownBy(() -> new ReconnectPolicy(0, 5000))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("initialBackoffMs");
+    assertThatThrownBy(() -> new ReconnectPolicy(-1, 5000))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void maxBackoffBelowInitialIsRejected() {
+
+    assertThatThrownBy(() -> new ReconnectPolicy(3000, 1000))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("maxBackoffMs");
+  }
+
+  @Test
+  void defaultPolicyPassesValidation() {
+
+    assertThat(ReconnectPolicy.DEFAULT.initialBackoffMs()).isPositive();
+    assertThat(ReconnectPolicy.DEFAULT.maxBackoffMs())
+        .isGreaterThanOrEqualTo(ReconnectPolicy.DEFAULT.initialBackoffMs());
   }
 }

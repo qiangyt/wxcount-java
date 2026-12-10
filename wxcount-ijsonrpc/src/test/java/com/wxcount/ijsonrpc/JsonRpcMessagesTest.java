@@ -72,12 +72,14 @@ class JsonRpcMessagesTest {
   }
 
   @Test
-  void exceptionCarriesRpcErrorOnlyForPeerErrors() {
-    JsonRpcException peer = new JsonRpcException(JsonRpcError.methodNotFound("a.b"));
-    assertThat(peer.rpcError()).isNotNull();
-    assertThat(peer.rpcError().code()).isEqualTo(JsonRpcError.METHOD_NOT_FOUND);
-    assertThat(peer.getMessage()).isEqualTo("method not found: a.b");
-    assertThat(peer.getErrorCode()).isEqualTo(IjsonrpcErrorCode.PEER_ERROR);
+  void jsonRpcErrorConstructorCarriesProtocolViolationCode() {
+
+    JsonRpcException protocolViolation =
+        new JsonRpcException(new JsonRpcError(JsonRpcError.INVALID_REQUEST, "bad frame", null));
+    assertThat(protocolViolation.rpcError()).isNotNull();
+    assertThat(protocolViolation.rpcError().code()).isEqualTo(JsonRpcError.INVALID_REQUEST);
+    assertThat(protocolViolation.getMessage()).isEqualTo("bad frame");
+    assertThat(protocolViolation.getErrorCode()).isEqualTo(IjsonrpcErrorCode.PROTOCOL_VIOLATION);
 
     JsonRpcException local = new JsonRpcException(IjsonrpcErrorCode.INVOKE_TIMEOUT, "timeout");
     assertThat(local.rpcError()).isNull();
@@ -88,5 +90,16 @@ class JsonRpcMessagesTest {
             IjsonrpcErrorCode.CONNECTION_FAILED, "refused", new RuntimeException("x"));
     assertThat(withCause.rpcError()).isNull();
     assertThat(withCause.getCause()).hasMessage("x");
+  }
+
+  @Test
+  void protocolViolationCodeIsRegisteredWithModulePrefix() {
+
+    assertThat(IjsonrpcErrorCode.PROTOCOL_VIOLATION.sequence()).isEqualTo(6006);
+    assertThat(IjsonrpcErrorCode.PROTOCOL_VIOLATION.code()).isEqualTo("IJRPC-6006");
+    assertThat(IjsonrpcErrorCode.PROTOCOL_VIOLATION.messageKey())
+        .isEqualTo("ijsonrpc.protocol_violation");
+    assertThat(IjsonrpcErrorCode.PROTOCOL_VIOLATION.httpStatus()).isEqualTo(500);
+    assertThat(ErrorCodeRegistry.isRegistered("IJRPC-6006")).isTrue();
   }
 }

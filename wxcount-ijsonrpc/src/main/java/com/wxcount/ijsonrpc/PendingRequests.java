@@ -41,7 +41,10 @@ public class PendingRequests {
   }
 
   public void failAll(Throwable cause) {
-    byId.values().forEach(f -> f.completeExceptionally(cause));
-    byId.clear();
+    for (Map.Entry<Long, CompletableFuture<JsonRpcResponse>> entry : byId.entrySet()) {
+      if (byId.remove(entry.getKey(), entry.getValue())) {
+        entry.getValue().completeExceptionally(cause);
+      }
+    }
   }
 }

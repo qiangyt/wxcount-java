@@ -22,7 +22,16 @@ public class JsonRpcClientHandler extends TextWebSocketHandler {
 
   @Override
   protected void handleTextMessage(WebSocketSession session, TextMessage message) {
-    executor.execute(() -> client.handleIncoming(session, message.getPayload()));
+    String payload = message.getPayload();
+    if (isControlFrame(payload)) {
+      client.handleIncoming(session, payload);
+      return;
+    }
+    executor.execute(() -> client.handleIncoming(session, payload));
+  }
+
+  private static boolean isControlFrame(String payload) {
+    return payload.contains("\"_pong\"") || payload.contains("\"_ack\"");
   }
 
   @Override

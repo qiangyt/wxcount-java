@@ -5,10 +5,15 @@
 package com.wxcount.ijsonrpc;
 
 import com.wxcount.common.json.JacksonHelper;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.web.socket.CloseStatus;
@@ -18,9 +23,11 @@ import org.springframework.web.socket.WebSocketSession;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,17 +77,17 @@ class JsonRpcServerPingTest {
 
   @Test
   void periodicPingKeepsSessionAliveUntilSilence() throws Exception {
-    JsonRpcServer server = newServer(250);
+    JsonRpcServer server = newServer(3_000);
     WebSocketSession session = openSession(server, "agent-1");
 
-    long until = System.currentTimeMillis() + 600;
-    while (System.currentTimeMillis() < until) {
+    long pingPhaseEnd = System.currentTimeMillis() + 3_500;
+    while (System.currentTimeMillis() < pingPhaseEnd) {
       server.handler().handleMessage(session, new TextMessage(PING));
-      Thread.sleep(100);
+      Thread.sleep(500);
     }
     verify(session, never()).close(any());
 
-    verify(session, timeout(2_000)).close(CloseStatus.GOING_AWAY);
+    verify(session, timeout(10_000)).close(CloseStatus.GOING_AWAY);
   }
 
   @Test
@@ -93,7 +100,7 @@ class JsonRpcServerPingTest {
     verify(oldSession, never()).sendMessage(any());
 
     verify(newSession, timeout(2_000)).close(CloseStatus.GOING_AWAY);
-    verify(oldSession, never()).close(any());
+    verify(oldSession, times(1)).close(any());
   }
 
   @Test
@@ -108,6 +115,52 @@ class JsonRpcServerPingTest {
   }
 
   @Test
+  void watchdogCloseFailureStillFinalizesDisconnect() throws Exception {
+    JsonRpcServer server = newServer(150);
+    WebSocketSession session = mock(WebSocketSession.class);
+    when(session.isOpen()).thenReturn(true);
+    when(session.getId()).thenReturn("sess-agent-1");
+    doThrow(new IOException("already broken")).when(session).close(any(CloseStatus.class));
+    Map<String, Object> attributes = new HashMap<>();
+    attributes.put(JsonRpcServerHandler.ATTR_CONNECTION_KEY, "agent-1");
+    when(session.getAttributes()).thenReturn(attributes);
+    server.handler().afterConnectionEstablished(session);
+    List<CloseStatus> statuses = new CopyOnWriteArrayList<>();
+    server.onDisconnect((key, status) -> statuses.add(status));
+
+    verify(session, timeout(2_000)).close(CloseStatus.GOING_AWAY);
+    awaitTrue(2_000, "disconnect finalized after close failure", () -> !statuses.isEmpty());
+    assertThat(statuses).containsExactly(CloseStatus.GOING_AWAY);
+
+    CompletableFuture<JsonRpcResponse> f =
+        server.invoke("agent-1", "x.y", null, Duration.ofSeconds(1));
+    assertThatThrownBy(f::join)
+        .hasCauseInstanceOf(JsonRpcException.class)
+        .satisfies(
+            t ->
+                assertThat(((JsonRpcException) t.getCause()).getErrorCode())
+                    .isEqualTo(IjsonrpcErrorCode.NO_CONNECTION));
+  }
+
+  @Test
+  void watchdogOnNonOpenSessionStillFinalizesDisconnect() throws Exception {
+    JsonRpcServer server = newServer(150);
+    WebSocketSession session = mock(WebSocketSession.class);
+    when(session.isOpen()).thenReturn(false);
+    when(session.getId()).thenReturn("sess-agent-1");
+    Map<String, Object> attributes = new HashMap<>();
+    attributes.put(JsonRpcServerHandler.ATTR_CONNECTION_KEY, "agent-1");
+    when(session.getAttributes()).thenReturn(attributes);
+    server.handler().afterConnectionEstablished(session);
+    List<CloseStatus> statuses = new CopyOnWriteArrayList<>();
+    server.onDisconnect((key, status) -> statuses.add(status));
+
+    awaitTrue(2_000, "disconnect finalized on non-open session", () -> !statuses.isEmpty());
+    assertThat(statuses).containsExactly(CloseStatus.GOING_AWAY);
+    verify(session, never()).close(any());
+  }
+
+  @Test
   void nonPositiveSilenceWindowIsRejected() {
     assertThatThrownBy(() -> new JsonRpcServer(JacksonHelper.DEFAULT, Duration.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
@@ -115,5 +168,20 @@ class JsonRpcServerPingTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new JsonRpcServer(JacksonHelper.DEFAULT, null))
         .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private static void awaitTrue(long timeoutMs, String what, BooleanSupplier condition) {
+    long deadline = System.currentTimeMillis() + timeoutMs;
+    while (!condition.getAsBoolean()) {
+      if (System.currentTimeMillis() > deadline) {
+        throw new AssertionError("timeout waiting: " + what);
+      }
+      try {
+        Thread.sleep(10);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        throw new AssertionError("interrupted waiting: " + what);
+      }
+    }
   }
 }

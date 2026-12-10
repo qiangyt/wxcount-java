@@ -41,6 +41,7 @@ class JsonRpcClientTest {
         .doesNotThrowAnyException();
 
     verify(dispatcher, never()).dispatch(any());
+    verify(dispatcher, never()).dispatchAsync(any());
     verify(session, never()).sendMessage(any());
   }
 
@@ -110,6 +111,7 @@ class JsonRpcClientTest {
         .doesNotThrowAnyException();
 
     verify(dispatcher, never()).dispatch(any());
+    verify(dispatcher, never()).dispatchAsync(any());
     verify(session, never()).sendMessage(any());
   }
 

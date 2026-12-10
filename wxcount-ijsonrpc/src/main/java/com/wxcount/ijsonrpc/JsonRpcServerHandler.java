@@ -37,27 +37,35 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
   @Override
   protected void handleTextMessage(WebSocketSession session, TextMessage message) {
     String payload = message.getPayload();
+
+    String method = "?";
     try {
-      dispatchTextMessage(session, payload);
+      String key = connectionKey(session);
+      if (server.codec().isResponse(payload)) {
+        server.handleResponse(key, session, server.codec().decodeResponse(payload));
+      } else {
+        JsonRpcRequest request = server.codec().decodeRequest(payload);
+        method = request.method();
+        routeNotify(key, session, request);
+      }
     } catch (Exception e) {
+
       log.warn(
-          "[ijsonrpc-server] inbound message failed, payload=<{}>, err={}", abbreviate(payload), e);
+          "[ijsonrpc-server] inbound message failed, method={}, length={}, err={}",
+          method,
+          payload.length(),
+          summarize(e));
     }
   }
 
-  private void dispatchTextMessage(WebSocketSession session, String payload) {
-    String key = connectionKey(session);
-    if (server.codec().isResponse(payload)) {
-      server.handleResponse(key, session, server.codec().decodeResponse(payload));
-    } else {
-      routeNotify(key, session, server.codec().decodeRequest(payload));
+  static String summarize(Exception e) {
+    String message = e.getMessage();
+    if (message == null || message.isBlank()) {
+      return e.getClass().getSimpleName();
     }
-  }
-
-  private static String abbreviate(String payload) {
-    return payload.length() <= 200
-        ? payload
-        : payload.substring(0, 200) + "...(" + payload.length() + " chars)";
+    return message.length() <= 200
+        ? message
+        : message.substring(0, 200) + "...(" + message.length() + " chars)";
   }
 
   private void routeNotify(String key, WebSocketSession session, JsonRpcRequest request) {
@@ -70,6 +78,13 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
     }
     if ("_ping".equals(request.method())) {
       server.handlePing(key, session);
+      return;
+    }
+    if (!server.ownsConnection(key, session)) {
+      log.debug(
+          "[ijsonrpc-server] notify of superseded/unknown connection dropped, key={}, method={}",
+          key,
+          request.method());
       return;
     }
     BiConsumer<String, JsonRpcRequest> listener = server.notifyListener();
@@ -91,6 +106,23 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
       server.handleDisconnect(connectionKey, session, status);
     } else {
       log.debug("[ijsonrpc-server] closed unregistered connection, sessionId={}", session.getId());
+    }
+  }
+
+  @Override
+  public void handleTransportError(WebSocketSession session, Throwable exception) {
+    Object key = session.getAttributes().get(ATTR_CONNECTION_KEY);
+    if (key instanceof String connectionKey && !connectionKey.isBlank()) {
+      log.warn(
+          "[ijsonrpc-server] transport error, key={}, sessionId={}, err={}",
+          connectionKey,
+          session.getId(),
+          exception);
+      server.handleDisconnect(connectionKey, session, CloseStatus.SERVER_ERROR);
+    } else {
+      log.debug(
+          "[ijsonrpc-server] transport error on unregistered connection, sessionId={}",
+          session.getId());
     }
   }
 

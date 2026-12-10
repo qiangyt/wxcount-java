@@ -6,9 +6,11 @@ package com.wxcount.ijsonrpc;
 
 import java.io.IOException;
 import java.net.URI;
+import java.util.List;
 import java.util.Queue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.WebSocketHttpHeaders;
@@ -19,6 +21,8 @@ final class ScriptedWebSocketClient implements WebSocketClient {
 
   private final Queue<CompletableFuture<WebSocketSession>> script = new ConcurrentLinkedQueue<>();
   final AtomicInteger executeCount = new AtomicInteger();
+  final List<URI> executedUris = new CopyOnWriteArrayList<>();
+  final List<String> executedAuthorizations = new CopyOnWriteArrayList<>();
 
   CompletableFuture<WebSocketSession> enqueue(CompletableFuture<WebSocketSession> result) {
     script.add(result);
@@ -43,6 +47,8 @@ final class ScriptedWebSocketClient implements WebSocketClient {
   public CompletableFuture<WebSocketSession> execute(
       WebSocketHandler handler, WebSocketHttpHeaders headers, URI uri) {
     executeCount.incrementAndGet();
+    executedUris.add(uri);
+    executedAuthorizations.add(headers.getFirst("Authorization"));
     CompletableFuture<WebSocketSession> next = script.poll();
     return next != null ? next : new CompletableFuture<>();
   }

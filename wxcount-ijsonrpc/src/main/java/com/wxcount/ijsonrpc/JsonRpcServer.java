@@ -6,12 +6,15 @@ package com.wxcount.ijsonrpc;
 
 import com.wxcount.common.json.Jackson;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.socket.CloseStatus;
@@ -22,11 +25,17 @@ public class JsonRpcServer {
 
   static final Duration DEFAULT_PING_SILENCE = Duration.ofSeconds(30);
 
+  static final Duration DEFAULT_CORRELATION_GRACE = Duration.ofMinutes(5);
+
+  static final int MAX_CORRELATIONS = 10_000;
+
   private final JsonRpcCodec codec;
   private final JsonRpcServerHandler handler;
   private final Map<String, JsonRpcConnection> connections = new ConcurrentHashMap<>();
   private final long pingSilenceMs;
+  private final Duration correlationGrace;
   private final ScheduledExecutorService pingScheduler;
+  private final AtomicBoolean stopped = new AtomicBoolean(false);
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile BiConsumer<String, JsonRpcRequest> notifyListener;
@@ -42,6 +51,10 @@ public class JsonRpcServer {
   }
 
   public JsonRpcServer(Jackson jackson, Duration pingSilenceTimeout) {
+    this(jackson, pingSilenceTimeout, DEFAULT_CORRELATION_GRACE);
+  }
+
+  JsonRpcServer(Jackson jackson, Duration pingSilenceTimeout, Duration correlationGrace) {
     this.codec = new JsonRpcCodec(jackson);
     this.handler = new JsonRpcServerHandler(this);
     if (pingSilenceTimeout == null
@@ -50,7 +63,12 @@ public class JsonRpcServer {
       throw new IllegalArgumentException(
           "pingSilenceTimeout must be positive: " + pingSilenceTimeout);
     }
+    if (correlationGrace == null || correlationGrace.isNegative()) {
+      throw new IllegalArgumentException(
+          "correlationGrace must not be null or negative: " + correlationGrace);
+    }
     this.pingSilenceMs = pingSilenceTimeout.toMillis();
+    this.correlationGrace = correlationGrace;
     this.pingScheduler =
         Executors.newSingleThreadScheduledExecutor(
             r -> {
@@ -89,14 +107,18 @@ public class JsonRpcServer {
   }
 
   public void registerConnection(String connectionKey, WebSocketSession session) {
+    if (stopped.get()) {
+      throw new IllegalStateException("server shut down; new connections are rejected");
+    }
     session.getAttributes().put(JsonRpcServerHandler.ATTR_CONNECTION_KEY, connectionKey);
-    JsonRpcConnection conn = new JsonRpcConnection(session, codec);
+    JsonRpcConnection conn = new JsonRpcConnection(this, connectionKey, session, codec);
     JsonRpcConnection superseded = connections.put(connectionKey, conn);
     if (superseded != null) {
       superseded.cancelPingDeadline();
       superseded
           .pending()
           .failAll(new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "superseded"));
+      superseded.closeQuietly(CloseStatus.GOING_AWAY);
       log.warn("[ijsonrpc-server] superseded old connection, key={}", connectionKey);
     }
     conn.touchPingDeadline(pingScheduler, pingSilenceMs);
@@ -116,6 +138,11 @@ public class JsonRpcServer {
     } catch (Exception e) {
       log.warn("[ijsonrpc-server] pong send failed, key={}, err={}", key, e);
     }
+  }
+
+  boolean ownsConnection(String key, WebSocketSession session) {
+    JsonRpcConnection conn = connections.get(key);
+    return conn != null && conn.ownsSession(session);
   }
 
   void handleResponse(String key, WebSocketSession session, JsonRpcResponse response) {
@@ -223,6 +250,15 @@ public class JsonRpcServer {
 
   public CompletableFuture<JsonRpcResponse> invoke(
       String connectionKey, String method, Object params, Duration timeout, String correlation) {
+    if (connectionKey == null || connectionKey.isBlank()) {
+      throw new IllegalArgumentException("connectionKey must not be blank");
+    }
+    if (method == null || method.isBlank()) {
+      throw new IllegalArgumentException("method must not be blank");
+    }
+    if (timeout == null || timeout.isZero() || timeout.isNegative()) {
+      throw new IllegalArgumentException("timeout must be positive: " + timeout);
+    }
     JsonRpcConnection conn = connections.get(connectionKey);
     if (conn == null) {
       CompletableFuture<JsonRpcResponse> failed = new CompletableFuture<>();
@@ -233,11 +269,11 @@ public class JsonRpcServer {
     long id = conn.nextId();
     CompletableFuture<JsonRpcResponse> future = conn.pending().register(id);
     if (correlation != null) {
-      conn.correlations().put(id, correlation);
+      registerCorrelation(conn, connectionKey, method, id, correlation, timeout);
     }
 
-    CompletableFuture.delayedExecutor(timeout.toMillis(), TimeUnit.MILLISECONDS)
-        .execute(
+    ScheduledFuture<?> timeoutTask =
+        pingScheduler.schedule(
             () -> {
               boolean failed =
                   conn.pending()
@@ -252,7 +288,10 @@ public class JsonRpcServer {
                     method,
                     id);
               }
-            });
+            },
+            timeout.toMillis(),
+            TimeUnit.MILLISECONDS);
+    future.whenComplete((r, e) -> timeoutTask.cancel(false));
     try {
       conn.sendCall(method, params, id);
       log.debug(
@@ -269,5 +308,41 @@ public class JsonRpcServer {
           e);
     }
     return future;
+  }
+
+  private void registerCorrelation(
+      JsonRpcConnection conn,
+      String connectionKey,
+      String method,
+      long id,
+      String correlation,
+      Duration timeout) {
+    if (conn.correlations().size() >= MAX_CORRELATIONS) {
+      log.warn(
+          "[ijsonrpc-server] correlation registry full ({}), correlation not registered, key={}, method={}, id={}",
+          MAX_CORRELATIONS,
+          connectionKey,
+          method,
+          id);
+      return;
+    }
+    conn.correlations().put(id, correlation);
+    long expiryMs = timeout.toMillis() + correlationGrace.toMillis();
+    pingScheduler.schedule(
+        () -> conn.correlations().remove(id, correlation), expiryMs, TimeUnit.MILLISECONDS);
+  }
+
+  public void shutdown() {
+    if (!stopped.compareAndSet(false, true)) {
+      return;
+    }
+    for (String key : List.copyOf(connections.keySet())) {
+      JsonRpcConnection conn = connections.get(key);
+      if (conn != null) {
+        conn.disconnect(CloseStatus.GOING_AWAY);
+      }
+    }
+    pingScheduler.shutdownNow();
+    log.info("[ijsonrpc-server] server shut down");
   }
 }

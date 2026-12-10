@@ -18,7 +18,9 @@ public enum IjsonrpcErrorCode implements StandardErrorCode {
 
   UNKNOWN_METHOD(6004, "ijsonrpc.unknown_method", 500),
 
-  NO_CONNECTION(6005, "ijsonrpc.no_connection", 503);
+  NO_CONNECTION(6005, "ijsonrpc.no_connection", 503),
+
+  PROTOCOL_VIOLATION(6006, "ijsonrpc.protocol_violation", 500);
 
   private final int sequence;
   private final String messageKey;

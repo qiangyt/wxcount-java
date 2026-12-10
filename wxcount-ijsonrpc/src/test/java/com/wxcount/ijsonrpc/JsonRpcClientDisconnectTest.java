@@ -20,9 +20,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -72,7 +74,10 @@ class JsonRpcClientDisconnectTest {
   void transportErrorAndCloseDoubleCallbackFinalizeOnlyOnce() throws Exception {
     ScriptedWebSocketClient wsClient = new ScriptedWebSocketClient();
     WebSocketSession session = openSession(wsClient, "sess-1");
-    JsonRpcClient client = newClient(wsClient, new ReconnectPolicy(1, 1));
+
+    ReconnectPolicy policy = mock(ReconnectPolicy.class);
+    when(policy.backoffFor(anyInt())).thenReturn(1L);
+    JsonRpcClient client = newClient(wsClient, policy);
     client.connect(URI_ENDPOINT, AUTH);
     wsClient.awaitExecute(1);
 
@@ -82,7 +87,7 @@ class JsonRpcClientDisconnectTest {
     wsClient.awaitExecute(2);
 
     handler.afterConnectionClosed(session, CloseStatus.GOING_AWAY);
-    Thread.sleep(150);
+    verify(policy, times(1)).backoffFor(anyInt());
     assertThat(wsClient.executeCount.get()).as("error + close 双回调只收尾一次").isEqualTo(2);
     client.shutdown();
   }
@@ -219,6 +224,44 @@ class JsonRpcClientDisconnectTest {
         .as("close right after connect success must still lead to reconnect")
         .isTrue();
 
+    client.notify("probe.method", null);
+    verify(renewed).sendMessage(any());
+    client.shutdown();
+  }
+
+  @Test
+  void reconnectDuringBlockedOnConnectedCallbackProceeds() throws Exception {
+
+    ScriptedWebSocketClient wsClient = new ScriptedWebSocketClient();
+    WebSocketSession session = openSession(wsClient, "sess-1");
+    WebSocketSession renewed = openSession(wsClient, "renewed-1");
+    CountDownLatch callbackEntered = new CountDownLatch(1);
+    CountDownLatch releaseCallback = new CountDownLatch(1);
+    CountDownLatch connectedTwice = new CountDownLatch(2);
+    JsonRpcClient client = newClient(wsClient, new ReconnectPolicy(1, 1));
+    client.onConnected(
+        () -> {
+          connectedTwice.countDown();
+          if (callbackEntered.getCount() > 0) {
+            callbackEntered.countDown();
+
+            new JsonRpcClientHandler(client, Runnable::run)
+                .afterConnectionClosed(session, CloseStatus.NORMAL);
+            try {
+              releaseCallback.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+              Thread.currentThread().interrupt();
+            }
+          }
+        });
+    client.connect(URI_ENDPOINT, AUTH);
+    assertThat(callbackEntered.await(2, TimeUnit.SECONDS)).isTrue();
+
+    wsClient.awaitExecute(2);
+    releaseCallback.countDown();
+    assertThat(connectedTwice.await(2, TimeUnit.SECONDS))
+        .as("reconnect scheduled during blocked onConnected must complete a new handshake")
+        .isTrue();
     client.notify("probe.method", null);
     verify(renewed).sendMessage(any());
     client.shutdown();

@@ -53,4 +53,24 @@ class JsonRpcClientHandlerTest {
         .contains("\"result\":\"done:slot.exec\"")
         .contains("\"id\":7");
   }
+
+  @Test
+  void controlFrameIsHandledInlineWithoutQueueingIntoExecutor() throws Exception {
+
+    List<Runnable> queued = new ArrayList<>();
+    JsonRpcClient client =
+        new JsonRpcClient(JacksonHelper.DEFAULT, new JsonRpcDispatcher(), Runnable::run);
+    JsonRpcClientHandler handler = new JsonRpcClientHandler(client, queued::add);
+    WebSocketSession session = mock(WebSocketSession.class);
+
+    handler.handleTextMessage(
+        session, new TextMessage("{\"jsonrpc\":\"2.0\",\"method\":\"_pong\"}"));
+    handler.handleTextMessage(
+        session,
+        new TextMessage(
+            "{\"jsonrpc\":\"2.0\",\"method\":\"_ack\",\"params\":{\"ackId\":\"op-1\"}}"));
+
+    assertThat(queued).as("control frames bypass the business executor").isEmpty();
+    verify(session, never()).sendMessage(any());
+  }
 }

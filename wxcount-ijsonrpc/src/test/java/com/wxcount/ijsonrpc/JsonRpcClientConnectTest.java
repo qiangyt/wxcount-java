@@ -95,7 +95,12 @@ class JsonRpcClientConnectTest {
 
     client.connect(URI_ENDPOINT, AUTH);
     wsClient.awaitExecute(3);
-    assertThat(connected.get()).isOne();
+
+    long deadline = System.currentTimeMillis() + 5_000;
+    while (connected.get() < 1 && System.currentTimeMillis() < deadline) {
+      Thread.sleep(5);
+    }
+    assertThat(connected.get()).as("third handshake adopted, onConnected fired once").isOne();
 
     when(first.isOpen()).thenReturn(false);
     client.connect(URI_ENDPOINT, AUTH);
@@ -241,6 +246,86 @@ class JsonRpcClientConnectTest {
 
     assertThatCode(() -> client.notify("agent.register", null)).doesNotThrowAnyException();
     verify(session).sendMessage(any());
+  }
+
+  @Test
+  void reconnectTaskUsesLatestTargetInsteadOfCapturedUri() throws Exception {
+
+    ScriptedWebSocketClient wsClient = new ScriptedWebSocketClient();
+    URI targetA = URI.create("ws://localhost:9090/a");
+    URI targetB = URI.create("ws://localhost:9090/b");
+    String authA = "Bearer token-a";
+    String authB = "Bearer token-b";
+    CompletableFuture<WebSocketSession> hangingA = wsClient.enqueue(new CompletableFuture<>());
+    WebSocketSession sessionB = mock(WebSocketSession.class);
+    when(sessionB.isOpen()).thenReturn(true);
+    wsClient.enqueue(CompletableFuture.completedFuture(sessionB));
+    ReconnectPolicy policy = mock(ReconnectPolicy.class);
+    when(policy.backoffFor(anyInt())).thenReturn(1L);
+    JsonRpcClient client =
+        new JsonRpcClient(
+            JacksonHelper.DEFAULT,
+            new JsonRpcDispatcher(),
+            Runnable::run,
+            policy,
+            PingPolicy.DEFAULT,
+            wsClient,
+            10_000);
+
+    Thread connector =
+        new Thread(
+            () -> {
+              try {
+                client.connect(targetA, authA);
+              } catch (Throwable ignored) {
+
+              }
+            });
+    connector.start();
+    wsClient.awaitExecute(1);
+
+    client.connect(targetB, authB);
+    assertThat(wsClient.executeCount.get()).as("concurrent connect defers to in-flight A").isOne();
+
+    hangingA.completeExceptionally(new IOException("refused"));
+    connector.join(2_000);
+    wsClient.awaitExecute(2);
+    assertThat(wsClient.executedUris).containsExactly(targetA, targetB);
+    assertThat(wsClient.executedAuthorizations).containsExactly(authA, authB);
+    client.shutdown();
+  }
+
+  @Test
+  void onConnectedListenerExceptionKeepsHealthyConnectionWithoutReconnect() throws Exception {
+
+    ScriptedWebSocketClient wsClient = new ScriptedWebSocketClient();
+    WebSocketSession session = mock(WebSocketSession.class);
+    when(session.isOpen()).thenReturn(true);
+    wsClient.enqueue(CompletableFuture.completedFuture(session));
+    ReconnectPolicy policy = mock(ReconnectPolicy.class);
+    when(policy.backoffFor(anyInt())).thenReturn(1L);
+    JsonRpcClient client =
+        new JsonRpcClient(
+            JacksonHelper.DEFAULT,
+            new JsonRpcDispatcher(),
+            Runnable::run,
+            policy,
+            PingPolicy.DEFAULT,
+            wsClient,
+            10_000);
+    client.onConnected(
+        () -> {
+          throw new IllegalStateException("host callback bug");
+        });
+
+    client.connect(URI_ENDPOINT, AUTH);
+
+    verify(policy, never()).backoffFor(anyInt());
+    assertThat(wsClient.executeCount.get()).isOne();
+
+    client.notify("probe.method", null);
+    verify(session).sendMessage(any());
+    client.shutdown();
   }
 
   private static CompletableFuture<WebSocketSession> failed() {

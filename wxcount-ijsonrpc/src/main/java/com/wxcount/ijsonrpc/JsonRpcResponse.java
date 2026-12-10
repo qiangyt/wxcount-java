@@ -25,6 +25,7 @@ public record JsonRpcResponse(Object result, JsonRpcError error, Long id) {
     @Override
     public void serialize(JsonRpcResponse value, JsonGenerator gen, SerializationContext ctxt) {
       gen.writeStartObject();
+      gen.writeStringProperty("jsonrpc", JsonRpcRequest.V2_0);
       if (value.error() != null) {
         gen.writeName("error");
         ctxt.writeValue(gen, value.error());

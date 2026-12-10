@@ -135,4 +135,110 @@ class JsonRpcCodecTest {
               });
     }
   }
+
+  @Test
+  void successResponseWireCarriesJsonrpcMemberFirst() {
+
+    String wire = codec.encodeResponse(JsonRpcResponse.success(3L, "ok"));
+    assertThat(wire).startsWith("{\"jsonrpc\":\"2.0\"");
+    assertThat(wire).contains("\"result\":\"ok\"");
+  }
+
+  @Test
+  void failureResponseWireCarriesJsonrpcMember() {
+    String wire =
+        codec.encodeResponse(JsonRpcResponse.failure(4L, JsonRpcError.methodNotFound("x.y")));
+    assertThat(wire).startsWith("{\"jsonrpc\":\"2.0\"");
+    assertThat(wire).contains("\"error\"");
+  }
+
+  @Test
+  void decodeStandardSuccessResponseRoundTrip() {
+
+    String wire = "{\"jsonrpc\":\"2.0\",\"result\":{\"slotId\":\"s-1\"},\"id\":3}";
+    assertThat(codec.isResponse(wire)).isTrue();
+    JsonRpcResponse back = codec.decodeResponse(wire);
+    assertThat(back.result()).isEqualTo(Map.of("slotId", "s-1"));
+    assertThat(back.error()).isNull();
+    assertThat(back.id()).isEqualTo(3L);
+  }
+
+  @Test
+  void decodeStandardErrorResponseRoundTrip() {
+    String wire = "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32601,\"message\":\"no\"},\"id\":4}";
+    assertThat(codec.isResponse(wire)).isTrue();
+    JsonRpcResponse back = codec.decodeResponse(wire);
+    assertThat(back.error().code()).isEqualTo(JsonRpcError.METHOD_NOT_FOUND);
+    assertThat(back.result()).isNull();
+  }
+
+  @Test
+  void decodeRequestMissingMethodThrowsInvalidRequest() {
+    assertThatThrownBy(() -> codec.decodeRequest("{\"jsonrpc\":\"2.0\",\"id\":1}"))
+        .isInstanceOf(JsonRpcException.class)
+        .satisfies(
+            e ->
+                assertThat(((JsonRpcException) e).rpcError().code())
+                    .isEqualTo(JsonRpcError.INVALID_REQUEST));
+  }
+
+  @Test
+  void decodeRequestWithWrongVersionThrowsInvalidRequest() {
+    assertThatThrownBy(
+            () -> codec.decodeRequest("{\"jsonrpc\":\"1.0\",\"method\":\"a.b\",\"id\":1}"))
+        .isInstanceOf(JsonRpcException.class)
+        .satisfies(
+            e ->
+                assertThat(((JsonRpcException) e).rpcError().code())
+                    .isEqualTo(JsonRpcError.INVALID_REQUEST));
+  }
+
+  @Test
+  void decodeRequestWithoutVersionMemberIsTolerated() {
+
+    JsonRpcRequest req = codec.decodeRequest("{\"method\":\"a.b\",\"id\":1}");
+    assertThat(req.method()).isEqualTo("a.b");
+    assertThat(req.jsonrpc()).isNull();
+  }
+
+  @Test
+  void decodeResponseWithBothResultAndErrorThrowsInvalidRequest() {
+
+    assertThatThrownBy(
+            () ->
+                codec.decodeResponse(
+                    "{\"jsonrpc\":\"2.0\",\"result\":null,\"error\":{\"code\":-32603,\"message\":\"x\"},\"id\":1}"))
+        .isInstanceOf(JsonRpcException.class)
+        .satisfies(
+            e ->
+                assertThat(((JsonRpcException) e).rpcError().code())
+                    .isEqualTo(JsonRpcError.INVALID_REQUEST));
+    assertThatThrownBy(
+            () ->
+                codec.decodeResponse(
+                    "{\"jsonrpc\":\"2.0\",\"result\":\"r\",\"error\":{\"code\":-32603,\"message\":\"x\"},\"id\":1}"))
+        .isInstanceOf(JsonRpcException.class)
+        .satisfies(
+            e ->
+                assertThat(((JsonRpcException) e).rpcError().code())
+                    .isEqualTo(JsonRpcError.INVALID_REQUEST));
+  }
+
+  @Test
+  void decodeResponseWithWrongVersionThrowsInvalidRequest() {
+    assertThatThrownBy(
+            () -> codec.decodeResponse("{\"jsonrpc\":\"1.0\",\"result\":\"r\",\"id\":1}"))
+        .isInstanceOf(JsonRpcException.class)
+        .satisfies(
+            e ->
+                assertThat(((JsonRpcException) e).rpcError().code())
+                    .isEqualTo(JsonRpcError.INVALID_REQUEST));
+  }
+
+  @Test
+  void decodeResponseWithoutVersionMemberIsTolerated() {
+    JsonRpcResponse back = codec.decodeResponse("{\"result\":\"r\",\"id\":1}");
+    assertThat(back.result()).isEqualTo("r");
+    assertThat(back.id()).isEqualTo(1L);
+  }
 }

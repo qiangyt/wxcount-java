@@ -5,6 +5,11 @@
 package com.wxcount.ijsonrpc;
 
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,5 +63,52 @@ class PendingRequestsTest {
     PendingRequests pending = new PendingRequests();
 
     assertThat(pending.complete(new JsonRpcResponse("r", null, null))).isFalse();
+  }
+
+  @Test
+  void failAllDoesNotSilentlyDropFutureRegisteredMidFailAll() throws Exception {
+    PendingRequests pending = new PendingRequests();
+    CompletableFuture<JsonRpcResponse> doomed = pending.register(1L);
+    CompletableFuture<JsonRpcResponse> tail = pending.register(3L);
+    CountDownLatch failAllHeldInLoop = new CountDownLatch(1);
+    CountDownLatch releaseFailAll = new CountDownLatch(1);
+    doomed.whenComplete(
+        (r, e) -> {
+          failAllHeldInLoop.countDown();
+          try {
+            releaseFailAll.await();
+          } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+          }
+        });
+
+    ExecutorService pool = Executors.newSingleThreadExecutor();
+    try {
+      Future<?> failAll =
+          pool.submit(
+              () ->
+                  pending.failAll(
+                      new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "closed")));
+      assertThat(failAllHeldInLoop.await(5, TimeUnit.SECONDS))
+          .as("failAll 必须已进入循环体（doomed 已被失败）")
+          .isTrue();
+
+      CompletableFuture<JsonRpcResponse> racing = pending.register(2L);
+      releaseFailAll.countDown();
+      failAll.get(5, TimeUnit.SECONDS);
+
+      assertThat(doomed).isCompletedExceptionally();
+      assertThat(tail).isCompletedExceptionally();
+
+      boolean stillCompletable = pending.complete(JsonRpcResponse.success(2L, "after"));
+      assertThat(racing.isCompletedExceptionally() || stillCompletable)
+          .as("racing future 必须要么被 failAll 失败、要么仍留在表里可完成")
+          .isTrue();
+      if (stillCompletable) {
+        assertThat(racing.join().result()).isEqualTo("after");
+      }
+    } finally {
+      pool.shutdownNow();
+    }
   }
 }
