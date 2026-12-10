@@ -20,63 +20,119 @@ public class ApiClient implements AutoCloseable {
 
   private final CloseableHttpClient client;
   private final HeaderProvider headerProvider;
+  private final HttpMessageSerializer serializer;
+  private final RemoteErrorMapper errorMapper;
   private final HttpExchange httpExchange;
 
-  public ApiClient() {
-    this(new JacksonHttpMessageSerializer(), new MapHeaderProvider(new HashMap<>()));
-  }
-
-  public ApiClient(Map<String, String> defaultHeaders) {
-    this(new JacksonHttpMessageSerializer(), new MapHeaderProvider(defaultHeaders));
-  }
-
-  public ApiClient(HttpMessageSerializer serializer, HeaderProvider headerProvider) {
-    this(serializer, headerProvider, new DefaultRemoteErrorMapper(serializer));
-  }
-
-  public ApiClient(
-      HttpMessageSerializer serializer,
+  private ApiClient(
+      CloseableHttpClient client,
       HeaderProvider headerProvider,
-      RemoteErrorMapper errorMapper) {
+      HttpMessageSerializer serializer,
+      RemoteErrorMapper errorMapper,
+      HttpExchange httpExchange) {
+    this.client = client;
     this.headerProvider = headerProvider;
-    RequestConfig reqConfig =
-        RequestConfig.custom()
-            .setConnectionRequestTimeout(DEFAULT_TIMEOUT)
-            .setResponseTimeout(DEFAULT_TIMEOUT)
-            .build();
-    this.client = HttpClients.custom().setDefaultRequestConfig(reqConfig).build();
-    this.httpExchange = new HttpExchange(client, serializer, headerProvider, errorMapper);
+    this.serializer = serializer;
+    this.errorMapper = errorMapper;
+    this.httpExchange = httpExchange;
   }
 
-  public ApiClient(Map<String, String> defaultHeaders, RemoteErrorMapper errorMapper) {
-    this(new JacksonHttpMessageSerializer(), new MapHeaderProvider(defaultHeaders), errorMapper);
+  protected ApiClient(ApiClient other) {
+    this.client = other.client;
+    this.headerProvider = other.headerProvider;
+    this.serializer = other.serializer;
+    this.errorMapper = other.errorMapper;
+    this.httpExchange = other.httpExchange;
   }
 
   public HttpExchange exchange() {
     return httpExchange;
   }
 
-  public ApiClient withBearerToken(String token) {
-    headerProvider.withBearerToken(token);
-    return this;
+  public static Builder builder() {
+    return new Builder();
   }
 
-  public ApiClient withBasicAuth(String username, String password) {
-    String credentials = username + ":" + password;
-    String encoded =
-        Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
-    headerProvider.withHeader("Authorization", "Basic " + encoded);
-    return this;
-  }
+  public static class Builder {
+    private String baseUrl;
+    private Timeout timeout = DEFAULT_TIMEOUT;
+    private String authUser;
+    private String authPassword;
+    private String bearerToken;
 
-  public ApiClient withDefaultHeader(String name, String value) {
-    headerProvider.withHeader(name, value);
-    return this;
-  }
+    @SuppressWarnings("PMD.UseConcurrentHashMap")
+    private final Map<String, String> defaultHeaders = new HashMap<>();
 
-  public ApiClient withBaseUrl(String baseUrl) {
-    httpExchange.setBaseUrl(baseUrl);
-    return this;
+    private HttpMessageSerializer serializer = new JacksonHttpMessageSerializer();
+    private RemoteErrorMapper errorMapper;
+
+    public Builder baseUrl(String baseUrl) {
+      this.baseUrl = baseUrl;
+      return this;
+    }
+
+    public Builder timeout(Timeout timeout) {
+      this.timeout = timeout;
+      return this;
+    }
+
+    public Builder basicAuth(String username, String password) {
+      this.authUser = username;
+      this.authPassword = password;
+      return this;
+    }
+
+    public Builder bearerToken(String token) {
+      this.bearerToken = token;
+      return this;
+    }
+
+    public Builder defaultHeader(String name, String value) {
+      this.defaultHeaders.put(name, value);
+      return this;
+    }
+
+    public Builder serializer(HttpMessageSerializer serializer) {
+      this.serializer = serializer;
+      return this;
+    }
+
+    public Builder errorMapper(RemoteErrorMapper errorMapper) {
+      this.errorMapper = errorMapper;
+      return this;
+    }
+
+    public ApiClient build() {
+
+      MapHeaderProvider headerProvider = new MapHeaderProvider(defaultHeaders);
+      if (authUser != null && authPassword != null) {
+        String credentials = authUser + ":" + authPassword;
+        String encoded =
+            Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+        headerProvider.withHeader("Authorization", "Basic " + encoded);
+      }
+      if (bearerToken != null) {
+        headerProvider.withBearerToken(bearerToken);
+      }
+
+      RemoteErrorMapper mapper =
+          errorMapper != null ? errorMapper : new DefaultRemoteErrorMapper(serializer);
+
+      RequestConfig reqConfig =
+          RequestConfig.custom()
+              .setConnectionRequestTimeout(timeout)
+              .setResponseTimeout(timeout)
+              .build();
+      CloseableHttpClient httpClient =
+          HttpClients.custom().setDefaultRequestConfig(reqConfig).build();
+
+      HttpExchange httpExchange = new HttpExchange(httpClient, serializer, headerProvider, mapper);
+      if (baseUrl != null) {
+        httpExchange.setBaseUrl(baseUrl);
+      }
+
+      return new ApiClient(httpClient, headerProvider, serializer, mapper, httpExchange);
+    }
   }
 
   @Override
