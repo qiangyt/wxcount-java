@@ -4,6 +4,9 @@
  */
 package com.wxcount.hatchet;
 
+import io.grpc.CallOptions;
+import io.grpc.Channel;
+import io.grpc.ClientCall;
 import io.grpc.ClientInterceptor;
 import io.grpc.ManagedChannel;
 import io.grpc.Metadata;
@@ -12,6 +15,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class HatchetChannelManagerTest {
 
@@ -79,9 +87,37 @@ class HatchetChannelManagerTest {
     return new HatchetChannelManager(props);
   }
 
-  @SuppressWarnings("unused")
-  private static void touchImports(MethodDescriptor<?, ?> m, Metadata md) {
-    assertThat(m).isNull();
-    assertThat(md).isNull();
+  @Test
+  @SuppressWarnings("unchecked")
+  void bearerInterceptor_start_shouldInjectBearerAuthorizationHeader() {
+    manager = newManager("localhost", 7077, "tok-1", false);
+    ClientInterceptor interceptor = manager.getBearerTokenInterceptors().get(0);
+
+    Channel next = mock(Channel.class);
+    ClientCall<Object, Object> innerCall = mock(ClientCall.class);
+    when(next.newCall(any(MethodDescriptor.class), any(CallOptions.class))).thenReturn(innerCall);
+
+    ClientCall<Object, Object> call =
+        interceptor.interceptCall(
+            mock(MethodDescriptor.class),
+            CallOptions.DEFAULT.withAuthority("localhost:7077"),
+            next);
+
+    Metadata headers = new Metadata();
+    ClientCall.Listener<Object> listener = mock(ClientCall.Listener.class);
+    call.start(listener, headers);
+
+    assertThat(headers.get(Metadata.Key.of("authorization", Metadata.ASCII_STRING_MARSHALLER)))
+        .isEqualTo("Bearer tok-1");
+    verify(innerCall).start(same(listener), same(headers));
+  }
+
+  @Test
+  void bearerInterceptor_toString_shouldRedactToken() {
+    manager = newManager("localhost", 7077, "secret-token-value", false);
+
+    String text = manager.getBearerTokenInterceptors().get(0).toString();
+
+    assertThat(text).contains("<redacted>").doesNotContain("secret-token-value");
   }
 }

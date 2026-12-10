@@ -97,4 +97,18 @@ class WaitConditionTest {
     assertThat(condition.deadline()).isNull();
     assertThat(condition.duration()).isNull();
   }
+
+  @Test
+  void toString_sleepCondition_shouldRenderSleepBranch() {
+    WaitCondition condition = WaitCondition.sleepFor(Duration.ofMinutes(5));
+
+    assertThat(condition.toString()).startsWith("Sleep[").contains("deadline=", "duration=");
+  }
+
+  @Test
+  void toString_eventCondition_shouldRenderEventBranch() {
+    WaitCondition condition = WaitCondition.event("user:update");
+
+    assertThat(condition.toString()).isEqualTo("Event[key=user:update]");
+  }
 }
