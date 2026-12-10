@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import com.wxcount.hatchet.sdk.internal.CronValidator;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;

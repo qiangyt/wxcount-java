@@ -45,6 +45,12 @@
 
         <jtokkit.version>1.1.0</jtokkit.version>
 
+        <minio.version>9.0.1</minio.version>
+
+        <okhttp.version>4.12.0</okhttp.version>
+
+        <okio.version>3.16.4</okio.version>
+
         <poi.version>5.4.1</poi.version>
 
         <surefire.version>3.5.4</surefire.version>
@@ -149,6 +155,27 @@
                 <groupId>com.knuddels</groupId>
                 <artifactId>jtokkit</artifactId>
                 <version>${jtokkit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.minio</groupId>
+                <artifactId>minio</artifactId>
+                <version>${minio.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp</artifactId>
+                <version>${okhttp.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.squareup.okio</groupId>
+                <artifactId>okio</artifactId>
+                <version>${okio.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okio</groupId>
+                <artifactId>okio-jvm</artifactId>
+                <version>${okio.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.apache.poi</groupId>

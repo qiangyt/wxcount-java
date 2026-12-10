@@ -59,7 +59,7 @@ class GlobalExceptionHandlerResolveMessageTest {
     when(request.getRequestURI()).thenReturn("/x");
   }
 
-  private static ErrorCode codeOf(String code, String messageKey) {
+  private static ErrorCode codeOf(String code, String messageKey, boolean preserveRawMessage) {
     return new ErrorCode() {
       @Override
       public String code() {
@@ -78,31 +78,53 @@ class GlobalExceptionHandlerResolveMessageTest {
 
       @Override
       public String modulePrefix() {
-        return "KB";
+        return "TEST";
       }
 
       @Override
       public int sequence() {
-        return 2015;
+        return 1;
+      }
+
+      @Override
+      public boolean preserveRawMessage() {
+        return preserveRawMessage;
       }
     };
   }
 
   @Test
-  @DisplayName("devtools 错误码 KB-2015 → message=ex.getMessage()（不经 i18n 覆盖，保留原始错误）")
-  void devtoolsErrorCode_passesThroughOriginalMessage() {
+  @DisplayName("preserveRawMessage 错误码 → message=ex.getMessage()（不经 i18n 覆盖，保留原始错误）")
+  void preserveRawMessageCode_passesThroughOriginalMessage() {
     GlobalExceptionHandler handler =
         new GlobalExceptionHandler(JacksonHelper.DEFAULT, prodProps(), null, fullBundle());
 
     InternalErrorException ex =
         new InternalErrorException(
-            codeOf("KB-2015", "kb.parse_es_query_failed"), "unknown query [invalid]");
+            codeOf("TEST-0001", "test.preserve_raw_message", true), "unknown query [invalid]");
 
     ResponseEntity<ErrorResponse> resp = handler.handleBaseException(ex, request);
 
     assertThat(resp.getBody()).isNotNull();
 
     assertThat(resp.getBody().message()).isEqualTo("unknown query [invalid]");
+  }
+
+  @Test
+  @DisplayName("未声明 preserveRawMessage 的错误码 → 正常走 i18n 翻译（messageKey 命中 bundle）")
+  void nonPreserveRawMessageCode_translates() {
+    GlobalExceptionHandler handler =
+        new GlobalExceptionHandler(JacksonHelper.DEFAULT, prodProps(), null, fullBundle());
+
+    InternalErrorException ex =
+        new InternalErrorException(
+            codeOf("TEST-0002", "sys.internal_error", false), "raw detail must be covered");
+
+    ResponseEntity<ErrorResponse> resp = handler.handleBaseException(ex, request);
+
+    assertThat(resp.getBody()).isNotNull();
+
+    assertThat(resp.getBody().message()).isEqualTo("内部错误");
   }
 
   @Test

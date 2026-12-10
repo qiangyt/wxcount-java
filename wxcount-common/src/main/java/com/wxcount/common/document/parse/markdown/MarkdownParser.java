@@ -80,7 +80,6 @@ public class MarkdownParser implements Parser {
                 currentParentId(titleStack),
                 buildPathInfo(titleStack),
                 null,
-                null,
                 null);
         nodes.add(titleNode);
         titleStack.push(new MarkdownTitleFrame(level, titleNode.id(), title));
@@ -107,7 +106,6 @@ public class MarkdownParser implements Parser {
                 currentParentId(titleStack),
                 buildPathInfo(titleStack),
                 null,
-                null,
                 null));
         continue;
       }
@@ -122,7 +120,6 @@ public class MarkdownParser implements Parser {
                 ids.next(),
                 currentParentId(titleStack),
                 buildPathInfo(titleStack),
-                null,
                 null,
                 null));
         i++;
@@ -151,7 +148,6 @@ public class MarkdownParser implements Parser {
                 ids.next(),
                 currentParentId(titleStack),
                 buildPathInfo(titleStack),
-                null,
                 null,
                 null));
       }

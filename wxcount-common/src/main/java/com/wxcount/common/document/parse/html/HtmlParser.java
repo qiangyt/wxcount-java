@@ -103,8 +103,7 @@ public class HtmlParser implements Parser {
         continue;
       }
       nodes.add(
-          new Node(
-              BlockType.TEXT, text, List.of(), ids.next(), -1, emptyPathInfo(), null, null, null));
+          new Node(BlockType.TEXT, text, List.of(), ids.next(), -1, emptyPathInfo(), null, null));
       appendMarkdown(markdown, text);
 
     }
@@ -143,7 +142,6 @@ public class HtmlParser implements Parser {
                 currentParentId(titleStack),
                 buildPathInfo(titleStack),
                 null,
-                null,
                 null);
         nodes.add(titleNode);
         titleStack.push(new TitleFrame(level, titleNode.id(), title));
@@ -162,7 +160,6 @@ public class HtmlParser implements Parser {
                   ids.next(),
                   currentParentId(titleStack),
                   buildPathInfo(titleStack),
-                  null,
                   null,
                   null));
           appendMarkdown(markdown, child.text().trim());
@@ -183,7 +180,6 @@ public class HtmlParser implements Parser {
                     currentParentId(titleStack),
                     buildPathInfo(titleStack),
                     null,
-                    null,
                     null));
             appendMarkdown(markdown, itemText);
           }
@@ -199,7 +195,6 @@ public class HtmlParser implements Parser {
                     ids.next(),
                     currentParentId(titleStack),
                     buildPathInfo(titleStack),
-                    null,
                     null,
                     null));
             appendMarkdown(markdown, text);

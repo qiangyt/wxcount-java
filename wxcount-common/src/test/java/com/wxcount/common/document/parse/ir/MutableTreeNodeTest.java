@@ -18,7 +18,7 @@ class MutableTreeNodeTest {
 
   private static Node node(int id, String text) {
     return new Node(
-        BlockType.TITLE, text, List.of(), id, -1, new PathInfo("", List.of()), null, null, null);
+        BlockType.TITLE, text, List.of(), id, -1, new PathInfo("", List.of()), null, null);
   }
 
   @Test

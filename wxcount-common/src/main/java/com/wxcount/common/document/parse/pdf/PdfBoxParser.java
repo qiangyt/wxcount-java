@@ -68,7 +68,6 @@ public class PdfBoxParser implements Parser {
               -1,
               emptyPathInfo(),
               null,
-              null,
               null);
       nodes.add(pageContainer);
 
@@ -81,7 +80,6 @@ public class PdfBoxParser implements Parser {
                 ids.next(),
                 pageContainer.id(),
                 emptyPathInfo(),
-                null,
                 null,
                 null));
       }

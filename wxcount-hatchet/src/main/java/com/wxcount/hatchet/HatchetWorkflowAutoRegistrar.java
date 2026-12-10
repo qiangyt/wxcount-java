@@ -6,7 +6,6 @@ package com.wxcount.hatchet;
 
 import com.wxcount.hatchet.sdk.HatchetClient;
 import com.wxcount.hatchet.sdk.Workflow;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
@@ -30,8 +29,6 @@ public class HatchetWorkflowAutoRegistrar implements ApplicationRunner {
 
   private static final String DEFAULT_WORKER_NAME = "worker-default";
 
-  private static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(5);
-
   private static final String DEFAULT_JOB_NAME = "main";
 
   private static final String DEFAULT_STEP_TIMEOUT = "60s";
@@ -40,16 +37,19 @@ public class HatchetWorkflowAutoRegistrar implements ApplicationRunner {
   private final HatchetWorkerBootstrap bootstrap;
   private final HatchetClient hatchetClient;
   private final Environment env;
+  private final HatchetProperties properties;
 
   public HatchetWorkflowAutoRegistrar(
       ApplicationContext applicationContext,
       HatchetWorkerBootstrap bootstrap,
       HatchetClient hatchetClient,
-      Environment env) {
+      Environment env,
+      HatchetProperties properties) {
     this.applicationContext = applicationContext;
     this.bootstrap = bootstrap;
     this.hatchetClient = hatchetClient;
     this.env = env;
+    this.properties = properties;
   }
 
   @Override
@@ -63,7 +63,7 @@ public class HatchetWorkflowAutoRegistrar implements ApplicationRunner {
     bootstrap.registerWorkflows(workflowBeans);
     String workerName = env.getProperty(WORKER_NAME_KEY, DEFAULT_WORKER_NAME);
     bootstrap.register(workerName, List.of(), List.of());
-    bootstrap.startHeartbeat(HEARTBEAT_INTERVAL);
+    bootstrap.startHeartbeat(properties.getHeartbeatInterval());
     for (Object bean : workflowBeans) {
       hatchetClient.registerWorkflow(bean.getClass());
     }

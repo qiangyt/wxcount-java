@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import com.wxcount.hatchet.sdk.internal.ChildSpawner;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;

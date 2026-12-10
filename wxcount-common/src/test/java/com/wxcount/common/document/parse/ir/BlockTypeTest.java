@@ -21,7 +21,6 @@ class BlockTypeTest {
     "Title,TITLE",
     "Text,TEXT",
     "ListItem,LIST_ITEM",
-    "Formula,FORMULA",
     "LIST_ITEM,LIST_ITEM",
     "TITLE,TITLE",
     "title,TITLE",
@@ -56,16 +55,15 @@ class BlockTypeTest {
   }
 
   @Test
-  @DisplayName("values exactly 7: 4 measured values + 3 reserved values")
-  void values_exactlySeven() {
-    assertEquals(7, BlockType.values().length);
+  @DisplayName("values exactly 6: 4 measured values + 2 reserved values")
+  void values_exactlySix() {
+    assertEquals(6, BlockType.values().length);
 
     assertEquals(BlockType.TITLE, BlockType.valueOf("TITLE"));
     assertEquals(BlockType.TEXT, BlockType.valueOf("TEXT"));
     assertEquals(BlockType.TABLE, BlockType.valueOf("TABLE"));
     assertEquals(BlockType.FIGURE, BlockType.valueOf("FIGURE"));
 
-    assertEquals(BlockType.FORMULA, BlockType.valueOf("FORMULA"));
     assertEquals(BlockType.FOOTNOTE, BlockType.valueOf("FOOTNOTE"));
     assertEquals(BlockType.LIST_ITEM, BlockType.valueOf("LIST_ITEM"));
   }
@@ -86,13 +84,12 @@ class BlockTypeTest {
   }
 
   @ParameterizedTest(name = "fromString(\"{0}\") reserved values also parse")
-  @ValueSource(strings = {"Formula", "Footnote", "ListItem", "list_item", "LIST_ITEM"})
+  @ValueSource(strings = {"Footnote", "ListItem", "list_item", "LIST_ITEM"})
   @DisplayName("fromString reserved value parsing")
   void fromString_reserved(String input) {
     BlockType result = BlockType.fromString(input);
     BlockType expected =
         switch (input) {
-          case "Formula" -> BlockType.FORMULA;
           case "Footnote" -> BlockType.FOOTNOTE;
           default -> BlockType.LIST_ITEM;
         };
@@ -100,7 +97,7 @@ class BlockTypeTest {
   }
 
   @ParameterizedTest(name = "fromString(\"{0}\") illegal value fail-fast")
-  @ValueSource(strings = {"Header", "Footer", "Paragraph", "", "  ", "TITLES"})
+  @ValueSource(strings = {"Header", "Footer", "Paragraph", "Formula", "", "  ", "TITLES"})
   @DisplayName("fromString illegal value throws BadRequestException")
   void fromString_illegalThrows(String input) {
     assertThrows(BadRequestException.class, () -> BlockType.fromString(input));

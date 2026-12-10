@@ -17,6 +17,21 @@ import com.hatchet.v1.workflows.V1WorkflowsProto.GetRunDetailsResponse;
 import com.hatchet.workflows.WorkflowServiceGrpc.WorkflowServiceBlockingV2Stub;
 import com.hatchet.workflows.WorkflowsProto.BulkTriggerWorkflowRequest;
 import com.hatchet.workflows.WorkflowsProto.BulkTriggerWorkflowResponse;
+import com.wxcount.hatchet.sdk.internal.ConditionsTranslator;
+import com.wxcount.hatchet.sdk.internal.DefaultCelClient;
+import com.wxcount.hatchet.sdk.internal.DefaultCronsClient;
+import com.wxcount.hatchet.sdk.internal.DefaultFiltersClient;
+import com.wxcount.hatchet.sdk.internal.DefaultLogsClient;
+import com.wxcount.hatchet.sdk.internal.DefaultMetricsClient;
+import com.wxcount.hatchet.sdk.internal.DefaultRateLimitsClient;
+import com.wxcount.hatchet.sdk.internal.DefaultRunsClient;
+import com.wxcount.hatchet.sdk.internal.DefaultSchedulesClient;
+import com.wxcount.hatchet.sdk.internal.DefaultTenantClient;
+import com.wxcount.hatchet.sdk.internal.DefaultWebhooksClient;
+import com.wxcount.hatchet.sdk.internal.DefaultWorkersClient;
+import com.wxcount.hatchet.sdk.internal.DefaultWorkflowsClient;
+import com.wxcount.hatchet.sdk.internal.HatchetRestTransport;
+import com.wxcount.hatchet.sdk.internal.PolicyTranslator;
 import io.grpc.StatusException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -26,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 
 @SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.AvoidUsingVolatile"})
 @Slf4j
@@ -99,6 +115,11 @@ public final class HatchetClient {
     this.tenantId = tenantId;
     this.traceContextPropagator =
         traceContextPropagator != null ? traceContextPropagator : TraceContextPropagator.noOp();
+  }
+
+  public static HatchetClient ofRest(
+      String restUrl, String tenantId, String bearerToken, CloseableHttpClient httpClient) {
+    return new HatchetClient(new HatchetRestTransport(restUrl, bearerToken, httpClient), tenantId);
   }
 
   public TriggerBuilder trigger(Class<?> workflowClass) {

@@ -31,15 +31,7 @@ class ParserContractTest {
   private static ParseIR sampleIr() {
     Node root =
         new Node(
-            BlockType.TITLE,
-            "root",
-            List.of(),
-            1,
-            -1,
-            new PathInfo("", List.of()),
-            null,
-            null,
-            null);
+            BlockType.TITLE, "root", List.of(), 1, -1, new PathInfo("", List.of()), null, null);
     return new ParseIR("f.pdf", List.of(root), "markdown");
   }
 

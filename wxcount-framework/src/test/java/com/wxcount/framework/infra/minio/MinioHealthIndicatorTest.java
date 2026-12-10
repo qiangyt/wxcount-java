@@ -17,6 +17,7 @@ import org.springframework.boot.health.contributor.Status;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -66,7 +67,9 @@ class MinioHealthIndicatorTest {
   @DisplayName("returns DOWN status when MinIO health check times out")
   void healthDown_whenTimeout() throws Exception {
     healthIndicator = new MinioHealthIndicator(minioClient, BUCKET, Duration.ofMillis(50));
-    when(minioClient.bucketExists(any(BucketExistsArgs.class)))
+
+    lenient()
+        .when(minioClient.bucketExists(any(BucketExistsArgs.class)))
         .thenAnswer(
             inv -> {
               Thread.sleep(2000);

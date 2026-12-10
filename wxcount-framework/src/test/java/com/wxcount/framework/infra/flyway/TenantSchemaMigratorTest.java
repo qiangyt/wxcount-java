@@ -4,6 +4,9 @@
  */
 package com.wxcount.framework.infra.flyway;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.wxcount.framework.tenant.routing.SharedDataSourceProperties;
 import java.util.Arrays;
 import java.util.Collections;
@@ -13,7 +16,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
+import org.slf4j.LoggerFactory;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -87,6 +93,38 @@ class TenantSchemaMigratorTest {
     verify(tenantFlywayMigrator).migrate("b", "tenant_b");
     verify(tenantFlywayMigrator, times(2))
         .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+  }
+
+  @Test
+  @DisplayName(
+      "migrateAllTenants: null/blank db_schema rows -> skipped with log, valid row migrated, no exception")
+  void migrateAllTenants_nullOrBlankSchema_skipsRowAndMigratesValid() {
+    Logger logger = (Logger) LoggerFactory.getLogger(TenantSchemaMigrator.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    try {
+
+      TenantSchemaMigrator migrator =
+          newMigratorWithSchemas(Arrays.asList(null, "tenant_ok", "", "  "));
+
+      assertDoesNotThrow(migrator::migrateAllTenants);
+
+      verify(tenantFlywayMigrator).migrate("ok", "tenant_ok");
+      verify(tenantFlywayMigrator, times(1))
+          .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+      long skipLogs =
+          appender.list.stream()
+              .map(ILoggingEvent::getFormattedMessage)
+              .filter(m -> m.contains("skipped") && m.contains("db_schema"))
+              .count();
+      assertTrue(
+          skipLogs >= 3,
+          "expected skip log for each null/blank db_schema row, got: "
+              + appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+    } finally {
+      logger.detachAppender(appender);
+    }
   }
 
   private TenantSchemaMigrator newMigratorWithSchemas(List<String> schemas) {

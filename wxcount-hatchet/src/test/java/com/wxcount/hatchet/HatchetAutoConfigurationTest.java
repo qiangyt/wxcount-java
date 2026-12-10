@@ -132,4 +132,43 @@ class HatchetAutoConfigurationTest {
                   .hasMessageContaining("gRPC mode");
             });
   }
+
+  @Test
+  void whenTenantAccessorPresentButNoManagementClient_workerManagerSkipped() {
+    runner
+        .withBean(
+            TenantAccessor.class,
+            () ->
+                new TenantAccessor() {
+                  @Override
+                  public java.util.List<TenantInfo> findActiveTenants() {
+                    return java.util.List.of();
+                  }
+
+                  @Override
+                  public java.util.Optional<TenantInfo> findByCode(String code) {
+                    return java.util.Optional.empty();
+                  }
+
+                  @Override
+                  public void updateHatchetCredentials(
+                      String code, String hatchetTenantId, String hatchetToken) {}
+                })
+        .withPropertyValues(
+            "wxcount.hatchet.enabled=true",
+            "wxcount.hatchet.host=hatchet",
+            "wxcount.hatchet.port=7078",
+            "wxcount.hatchet.token=Bearer test-token",
+
+            "wxcount.hatchet.rest-api-url=")
+        .run(
+            ctx -> {
+
+              assertThat(ctx).hasBean("hatchetTenantWorkerManager");
+              Object bean = ctx.getBean("hatchetTenantWorkerManager");
+              assertThat(bean.getClass().getSimpleName())
+                  .as("managementClient 缺失时 manager bean 方法返回 null（Spring 注册 NullBean 占位）")
+                  .isEqualTo("NullBean");
+            });
+  }
 }

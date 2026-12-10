@@ -39,6 +39,7 @@ public class EventMeta {
 
   static String getInstanceId() {
     String instanceId = System.getenv("INSTANCE_ID");
+
     return instanceId != null ? instanceId : "default";
   }
 }

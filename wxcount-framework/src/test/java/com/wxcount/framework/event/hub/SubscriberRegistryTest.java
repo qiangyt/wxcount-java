@@ -380,6 +380,58 @@ class SubscriberRegistryTest {
     }
   }
 
+  @Nested
+  @DisplayName("scanAndRegister exception paths")
+  class ScanAndRegisterExceptionTests {
+
+    @Test
+    @DisplayName("ApplicationContext not set -> scanAndRegister throws SystemException")
+    void shouldFailFastWhenApplicationContextNotSet() {
+      var registry = new SubscriberRegistry();
+
+      SystemException ex =
+          assertThrows(
+              SystemException.class,
+              registry::scanAndRegister,
+              "scanAndRegister without ApplicationContext should throw SystemException");
+
+      assertTrue(
+          ex.getMessage().contains("ApplicationContext not set"),
+          "message should mention ApplicationContext not set: " + ex.getMessage());
+    }
+
+    @Test
+    @DisplayName(
+        "bean whose getBean fails is skipped (getBeanInstance catch -> null), other beans still scanned")
+    void shouldSkipBeanWhenGetBeanFails() {
+      var registry = new SubscriberRegistry();
+
+      var beanName = "soleSubscriber";
+      var failingName = "failingBean";
+
+      org.springframework.context.ApplicationContext ctx =
+          mock(org.springframework.context.ApplicationContext.class);
+      org.springframework.beans.factory.config.AutowireCapableBeanFactory factory =
+          mock(org.springframework.beans.factory.config.AutowireCapableBeanFactory.class);
+
+      when(ctx.getBeanDefinitionNames()).thenReturn(new String[] {failingName, beanName});
+      when(ctx.getAutowireCapableBeanFactory()).thenReturn(factory);
+      when(ctx.getType(failingName)).thenReturn((Class) SoleSubscriber.class);
+      when(ctx.getType(beanName)).thenReturn((Class) SoleSubscriber.class);
+
+      when(factory.getBean(failingName)).thenThrow(new RuntimeException("cannot instantiate"));
+      when(factory.getBean(beanName)).thenReturn(new SoleSubscriber());
+
+      registry.setApplicationContext(ctx);
+      registry.scanAndRegister();
+
+      assertEquals(
+          1,
+          registry.subscribersOf(SoleEvent.class).size(),
+          "only the retrievable bean should be registered; failing bean skipped");
+    }
+  }
+
   private SubscriberRegistration createSubscriberRegistration(
       Class<?> beanClass, String methodName, Class<?> eventType) {
     return createSubscriberRegistration(beanClass, methodName, eventType, 0);

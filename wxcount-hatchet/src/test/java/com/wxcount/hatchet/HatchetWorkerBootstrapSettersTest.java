@@ -5,7 +5,7 @@
 package com.wxcount.hatchet;
 
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
-import com.wxcount.hatchet.sdk.HatchetMetrics;
+import com.wxcount.hatchet.sdk.internal.HatchetMetrics;
 import io.grpc.ManagedChannel;
 import io.grpc.inprocess.InProcessChannelBuilder;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -121,11 +121,12 @@ class HatchetWorkerBootstrapSettersTest {
   @DisplayName("observation handler 装配")
   class ObservationWiring {
 
-    private com.wxcount.hatchet.sdk.HatchetObservationHandler nonNoOpHandler(Tracer tracer) {
+    private com.wxcount.hatchet.sdk.internal.HatchetObservationHandler nonNoOpHandler(
+        Tracer tracer) {
       Span.Builder builder = Mockito.mock(Span.Builder.class);
       Mockito.when(builder.start()).thenReturn(Mockito.mock(Span.class));
       Mockito.when(tracer.spanBuilder()).thenReturn(builder);
-      return new com.wxcount.hatchet.sdk.HatchetObservationHandler(tracer);
+      return new com.wxcount.hatchet.sdk.internal.HatchetObservationHandler(tracer);
     }
 
     @Test
@@ -134,7 +135,7 @@ class HatchetWorkerBootstrapSettersTest {
       Tracer tracer = Mockito.mock(Tracer.class);
       TraceContext parent = Mockito.mock(TraceContext.class);
       Mockito.when(parent.traceId()).thenReturn("trace-1");
-      com.wxcount.hatchet.sdk.HatchetObservationHandler handler = nonNoOpHandler(tracer);
+      com.wxcount.hatchet.sdk.internal.HatchetObservationHandler handler = nonNoOpHandler(tracer);
       HatchetWorkerBootstrap bootstrap = newBootstrap();
       ObservationRegistry registry = ObservationRegistry.create();
 
@@ -143,7 +144,7 @@ class HatchetWorkerBootstrapSettersTest {
 
       Observation observation =
           Observation.createNotStarted(
-              com.wxcount.hatchet.sdk.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
+              com.wxcount.hatchet.sdk.internal.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
               registry);
       observation.start();
       observation.stop();
@@ -155,7 +156,7 @@ class HatchetWorkerBootstrapSettersTest {
     @DisplayName("registry 先注入、handler 后注入 → handler 注册成功，observation 启动即开 span")
     void handlerAfterRegistry_registersHandler() {
       Tracer tracer = Mockito.mock(Tracer.class);
-      com.wxcount.hatchet.sdk.HatchetObservationHandler handler = nonNoOpHandler(tracer);
+      com.wxcount.hatchet.sdk.internal.HatchetObservationHandler handler = nonNoOpHandler(tracer);
       HatchetWorkerBootstrap bootstrap = newBootstrap();
       ObservationRegistry registry = ObservationRegistry.create();
 
@@ -164,7 +165,7 @@ class HatchetWorkerBootstrapSettersTest {
 
       Observation observation =
           Observation.createNotStarted(
-              com.wxcount.hatchet.sdk.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
+              com.wxcount.hatchet.sdk.internal.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
               registry);
       observation.start();
       observation.stop();
@@ -181,11 +182,11 @@ class HatchetWorkerBootstrapSettersTest {
 
       bootstrap.setObservationRegistry(registry);
       bootstrap.setHatchetObservationHandler(
-          com.wxcount.hatchet.sdk.HatchetObservationHandler.noOp());
+          com.wxcount.hatchet.sdk.internal.HatchetObservationHandler.noOp());
 
       Observation observation =
           Observation.createNotStarted(
-              com.wxcount.hatchet.sdk.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
+              com.wxcount.hatchet.sdk.internal.HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME,
               registry);
       observation.start();
       observation.stop();
@@ -200,7 +201,7 @@ class HatchetWorkerBootstrapSettersTest {
               () -> {
                 HatchetWorkerBootstrap bootstrap = newBootstrap();
                 bootstrap.setHatchetObservationHandler(
-                    com.wxcount.hatchet.sdk.HatchetObservationHandler.noOp());
+                    com.wxcount.hatchet.sdk.internal.HatchetObservationHandler.noOp());
                 bootstrap.setObservationRegistry(null);
               })
           .doesNotThrowAnyException();

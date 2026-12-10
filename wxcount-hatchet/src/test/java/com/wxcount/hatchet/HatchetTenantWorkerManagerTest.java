@@ -13,6 +13,7 @@ import io.grpc.inprocess.InProcessServerBuilder;
 import io.grpc.stub.StreamObserver;
 import io.grpc.testing.GrpcCleanupRule;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -75,6 +76,7 @@ class HatchetTenantWorkerManagerTest {
             managementClient,
             applicationContext,
             hatchetClient,
+            Duration.ofSeconds(5),
             createdBootstraps::put);
   }
 

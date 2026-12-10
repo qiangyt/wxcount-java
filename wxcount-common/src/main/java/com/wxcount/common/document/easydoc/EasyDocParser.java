@@ -131,8 +131,7 @@ public class EasyDocParser implements Parser, EasyDocConstants {
         node.parentId(),
         newPathInfo,
         node.image(),
-        node.vlmUnderstanding(),
-        node.formula());
+        node.vlmUnderstanding());
   }
 
   public static String joinPathContext(List<PathEntry> path) {

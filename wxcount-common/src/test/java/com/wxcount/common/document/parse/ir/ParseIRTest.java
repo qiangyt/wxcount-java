@@ -112,26 +112,10 @@ class ParseIRTest {
 
     Node orphan =
         new Node(
-            BlockType.TEXT,
-            "orphan",
-            List.of(),
-            999,
-            888,
-            new PathInfo("", List.of()),
-            null,
-            null,
-            null);
+            BlockType.TEXT, "orphan", List.of(), 999, 888, new PathInfo("", List.of()), null, null);
     Node normal =
         new Node(
-            BlockType.TITLE,
-            "root",
-            List.of(),
-            1,
-            -1,
-            new PathInfo("", List.of()),
-            null,
-            null,
-            null);
+            BlockType.TITLE, "root", List.of(), 1, -1, new PathInfo("", List.of()), null, null);
     ParseIR irWithOrphan = new ParseIR("f.pdf", List.of(normal, orphan), "md");
 
     List<TreeNode> roots = irWithOrphan.toTree();

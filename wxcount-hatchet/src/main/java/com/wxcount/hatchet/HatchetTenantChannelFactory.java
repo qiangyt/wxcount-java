@@ -43,7 +43,7 @@ public class HatchetTenantChannelFactory {
     return channels.computeIfAbsent(
         tenantCode,
         code -> {
-          ManagedChannel channel = buildChannel(code, token, false);
+          ManagedChannel channel = buildChannel(code, token);
           onCreate.accept(code, channel);
           log.info("[hatchet-channel] created channel for tenant={}", code);
           return channel;
@@ -90,9 +90,9 @@ public class HatchetTenantChannelFactory {
     }
   }
 
-  private ManagedChannel buildChannel(String tenantCode, String token, boolean tlsEnabled) {
+  private ManagedChannel buildChannel(String tenantCode, String token) {
     log.debug("[hatchet-channel] building channel for tenant={}", tenantCode);
 
-    return HatchetChannelManager.buildManagedChannel(host, port, token, tlsEnabled);
+    return HatchetChannelManager.buildManagedChannel(host, port, token, false);
   }
 }

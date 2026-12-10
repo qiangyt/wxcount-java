@@ -11,7 +11,9 @@ public enum EventHubErrorCode implements StandardErrorCode {
 
   EVENT_CHAIN_TOO_DEEP("EVENT", 5003, "event.chain.too_deep", 500),
 
-  EVENT_HANDLER_ERROR("EVENT", 5004, "event.handler_error", 500);
+  EVENT_HANDLER_ERROR("EVENT", 5004, "event.handler_error", 500),
+
+  EVENT_NOT_IMPLEMENTED("EVENT", 5005, "event.not_implemented", 500);
 
   private final String modulePrefix;
   private final int sequence;

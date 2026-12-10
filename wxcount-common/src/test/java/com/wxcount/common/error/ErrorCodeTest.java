@@ -229,6 +229,12 @@ class ErrorCodeTest {
   }
 
   @Test
+  @DisplayName("preserveRawMessage defaults to false (opt-in semantic flag)")
+  void preserveRawMessage_defaultFalse() {
+    assertFalse(iam1001().preserveRawMessage());
+  }
+
+  @Test
   @DisplayName("all 6 core methods are accessible")
   void sixCoreMethods_accessible() {
     ErrorCode ec = iam1001();

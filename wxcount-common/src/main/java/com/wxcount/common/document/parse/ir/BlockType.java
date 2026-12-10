@@ -18,8 +18,6 @@ public enum BlockType {
 
   FIGURE,
 
-  FORMULA,
-
   FOOTNOTE,
 
   LIST_ITEM;

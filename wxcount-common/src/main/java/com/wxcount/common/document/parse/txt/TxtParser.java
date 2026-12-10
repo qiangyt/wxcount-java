@@ -33,15 +33,7 @@ public class TxtParser implements Parser {
       }
       nodes.add(
           new Node(
-              BlockType.TEXT,
-              paragraph,
-              List.of(),
-              ids.next(),
-              -1,
-              emptyPathInfo(),
-              null,
-              null,
-              null));
+              BlockType.TEXT, paragraph, List.of(), ids.next(), -1, emptyPathInfo(), null, null));
     }
     return new ParseIR(null, nodes, text);
   }

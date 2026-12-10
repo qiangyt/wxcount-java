@@ -17,6 +17,7 @@ import org.springframework.boot.health.contributor.Status;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -67,7 +68,9 @@ class ElasticsearchHealthIndicatorTest {
   @DisplayName("returns DOWN status when ES health check times out")
   void healthDown_whenTimeout() throws Exception {
     healthIndicator = new ElasticsearchHealthIndicator(elasticsearchClient, Duration.ofMillis(50));
-    when(elasticsearchClient.ping())
+
+    lenient()
+        .when(elasticsearchClient.ping())
         .thenAnswer(
             inv -> {
               Thread.sleep(2000);

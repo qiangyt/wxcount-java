@@ -45,7 +45,10 @@ class HatchetWorkflowAutoRegistrarTest {
 
   @BeforeEach
   void setUp() {
-    registrar = new HatchetWorkflowAutoRegistrar(applicationContext, bootstrap, hatchetClient, env);
+
+    registrar =
+        new HatchetWorkflowAutoRegistrar(
+            applicationContext, bootstrap, hatchetClient, env, new HatchetProperties());
 
     org.mockito.Mockito.lenient()
         .when(env.getProperty(eq("wxcount.hatchet.worker-name"), anyString()))

@@ -23,13 +23,12 @@ public class HatchetTenantWorkerManager {
 
   private static final String WORKER_NAME_PREFIX = "worker-";
 
-  private static final Duration HEARTBEAT_INTERVAL = Duration.ofSeconds(5);
-
   private final TenantAccessor tenantAccessor;
   private final HatchetTenantChannelFactory channelFactory;
   private final HatchetManagementClient managementClient;
   private final ApplicationContext applicationContext;
   private final HatchetClient hatchetClient;
+  private final Duration heartbeatInterval;
   private final BiConsumer<String, HatchetWorkerBootstrap> onCreate;
 
   private final Map<String, HatchetWorkerBootstrap> bootstraps = new ConcurrentHashMap<>();
@@ -39,13 +38,15 @@ public class HatchetTenantWorkerManager {
       HatchetTenantChannelFactory channelFactory,
       HatchetManagementClient managementClient,
       ApplicationContext applicationContext,
-      HatchetClient hatchetClient) {
+      HatchetClient hatchetClient,
+      Duration heartbeatInterval) {
     this(
         tenantAccessor,
         channelFactory,
         managementClient,
         applicationContext,
         hatchetClient,
+        heartbeatInterval,
         (code, bootstrap) -> {});
   }
 
@@ -55,12 +56,14 @@ public class HatchetTenantWorkerManager {
       HatchetManagementClient managementClient,
       ApplicationContext applicationContext,
       HatchetClient hatchetClient,
+      Duration heartbeatInterval,
       BiConsumer<String, HatchetWorkerBootstrap> onCreate) {
     this.tenantAccessor = tenantAccessor;
     this.channelFactory = channelFactory;
     this.managementClient = managementClient;
     this.applicationContext = applicationContext;
     this.hatchetClient = hatchetClient;
+    this.heartbeatInterval = heartbeatInterval;
     this.onCreate = onCreate;
   }
 
@@ -159,7 +162,7 @@ public class HatchetTenantWorkerManager {
     String workerName = workerName(currentTenant.code());
     bootstrap.register(workerName, List.of(), List.of());
 
-    bootstrap.startHeartbeat(HEARTBEAT_INTERVAL);
+    bootstrap.startHeartbeat(heartbeatInterval);
 
     bootstrap.listenWithDispatcher();
 

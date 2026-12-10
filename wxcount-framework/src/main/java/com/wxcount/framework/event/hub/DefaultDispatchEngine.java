@@ -91,15 +91,19 @@ public class DefaultDispatchEngine implements DispatchEngine {
     }
 
     if (def.durable()) {
-
-      dispatchLocally(event, def, depth);
-      return;
+      throw new EventHubException(
+          EventHubErrorCode.EVENT_NOT_IMPLEMENTED,
+          "durable not implemented in v1: do not declare durable=true (event key="
+              + def.key()
+              + ")");
     }
 
     if (def.scope() == EventScope.CROSS_PROCESS) {
-
-      dispatchLocally(event, def, depth);
-      return;
+      throw new EventHubException(
+          EventHubErrorCode.EVENT_NOT_IMPLEMENTED,
+          "cross-process not implemented in v1: do not declare scope=CROSS_PROCESS (event key="
+              + def.key()
+              + ")");
     }
 
     dispatchLocally(event, def, depth);

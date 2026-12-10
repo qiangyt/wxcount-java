@@ -23,6 +23,10 @@ public interface ErrorCode {
 
   int sequence();
 
+  default boolean preserveRawMessage() {
+    return false;
+  }
+
   default boolean isValid() {
     return CODE_PATTERN.matcher(code()).matches();
   }

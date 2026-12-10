@@ -13,6 +13,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.LinkedHashSet;
 import java.util.Optional;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
@@ -44,8 +45,10 @@ public class TenantResolverFilter extends OncePerRequestFilter {
       @Value("${wxcount.tenant.resolver.filter.excluded-prefixes:}") Set<String> excludedPrefixes) {
     this.chain = chain;
     this.tenantContext = tenantContext;
-    this.excludedPrefixes =
-        excludedPrefixes.isEmpty() ? DEFAULT_EXCLUDED_PREFIXES : excludedPrefixes;
+
+    Set<String> merged = new LinkedHashSet<>(DEFAULT_EXCLUDED_PREFIXES);
+    merged.addAll(excludedPrefixes);
+    this.excludedPrefixes = Set.copyOf(merged);
   }
 
   @Override

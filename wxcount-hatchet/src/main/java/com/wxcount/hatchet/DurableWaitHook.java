@@ -4,7 +4,7 @@
  */
 package com.wxcount.hatchet;
 
-import com.wxcount.hatchet.sdk.DurableEvictionManager;
+import com.wxcount.hatchet.sdk.internal.DurableEvictionManager;
 
 @SuppressWarnings(
     "PMD.UnnecessaryImport")

@@ -10,7 +10,7 @@
 | Tag | `v0.105.16` |
 | 来源 URL（tree） | https://github.com/hatchet-dev/hatchet/tree/v0.105.16/api-contracts |
 | 拉取日期 | 2026-09-07 |
-| 对齐 engine image | `hatchet-lite:v0.105.16@sha256:e450739e...`（镜像 tag 由仓库根 `.env` 的 `HATCHET_IMAGE` 自持，kailash-app 的 `SharedHatchetContainer` 消费；proto 版本与 engine tag 需人工保持一致） |
+| 对齐 engine image | `hatchet-lite:v0.105.16@sha256:e450739e...`（镜像 tag 由仓库根 `.env` 的 `HATCHET_IMAGE` 自持，kailash hatchet 插件 IT 设施 `SharedHatchetContainer`（kailash-plugin-hatchet-driver src/it）消费；proto 版本与 engine tag 需人工保持一致） |
 
 ## 为什么 vendored
 
@@ -67,7 +67,7 @@ vendored proto 显式声明 `option java_package` / `option java_outer_classname
 
 升级到新 Hatchet 版本（如 v0.90.x）时按以下顺序操作：
 
-1. **先升 engine image**：改仓库根 `.env` 的 `HATCHET_IMAGE` 到新 tag（kailash-app 的 `SharedHatchetContainer` 消费），跑 kailash IT 验证 engine 正常
+1. **先升 engine image**：改仓库根 `.env` 的 `HATCHET_IMAGE` 到新 tag（kailash hatchet 插件 IT 设施 `SharedHatchetContainer` 消费），跑 kailash IT 验证 engine 正常
 2. **再升 proto tag**：
    - 改本模块 `pom.xml` 的 `<hatchet.proto.version>` property
    - 替换 `api-contracts/` 目录全部内容（从 https://github.com/hatchet-dev/hatchet/tree/<new-tag>/api-contracts 下载）

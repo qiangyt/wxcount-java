@@ -68,7 +68,6 @@ class NodeTest {
 
     assertNull(node.image(), "Title node has no image");
     assertNull(node.vlmUnderstanding(), "Title node has no vlm_understanding");
-    assertNull(node.formula(), "formula is a reserved field, EasyDoc does not produce it");
   }
 
   @Test
@@ -88,7 +87,6 @@ class NodeTest {
 
     assertNull(node.image());
     assertNull(node.vlmUnderstanding());
-    assertNull(node.formula());
   }
 
   @Test
@@ -107,7 +105,6 @@ class NodeTest {
 
     assertNull(node.image(), "Table node has no image");
     assertNull(node.vlmUnderstanding(), "Table node has no vlm_understanding");
-    assertNull(node.formula());
   }
 
   @Test
@@ -129,8 +126,6 @@ class NodeTest {
     assertNotNull(node.vlmUnderstanding(), "Figure node should have vlm_understanding");
     assertTrue(
         node.vlmUnderstanding().contains("整图解读"), "vlm_understanding should be VLM semantic text");
-
-    assertNull(node.formula(), "formula is a reserved field");
   }
 
   @Test

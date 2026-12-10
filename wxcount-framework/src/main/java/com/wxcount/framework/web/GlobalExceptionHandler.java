@@ -98,13 +98,14 @@ public class GlobalExceptionHandler {
   }
 
   private String resolveMessage(BaseException ex, Locale locale) {
+    ErrorCode errorCode = ex.getErrorCode();
 
-    if (isDevtoolsErrorCode(ex.getErrorCode())) {
+    if (errorCode != null && errorCode.preserveRawMessage()) {
       return ex.getMessage();
     }
 
-    if (ex.getErrorCode() != null) {
-      String messageKey = ex.getErrorCode().messageKey();
+    if (errorCode != null) {
+      String messageKey = errorCode.messageKey();
 
       if (log.isDebugEnabled()) {
         log.debug(
@@ -125,11 +126,6 @@ public class GlobalExceptionHandler {
     }
 
     return ex.getMessage();
-  }
-
-  private static boolean isDevtoolsErrorCode(ErrorCode errorCode) {
-
-    return errorCode != null && "KB-2015".equals(errorCode.code());
   }
 
   @ExceptionHandler({

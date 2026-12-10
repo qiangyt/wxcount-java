@@ -93,6 +93,34 @@ class TenantResolverFilterTest {
     assertTrue(tenantContextEmpty());
   }
 
+  @Test
+  @DisplayName("custom prefix configured → default exclusions still apply (append semantics)")
+  void custom_prefix_default_exclusions_still_apply() throws Exception {
+
+    TenantResolverFilter appendFilter =
+        new TenantResolverFilter(chain, tenantContext, java.util.Set.of("/internal/"));
+    when(chain.resolve(any())).thenReturn(Optional.of("guolian"));
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/actuator/health");
+
+    appendFilter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+    verify(chain, never()).resolve(any());
+    assertTrue(tenantContextEmpty());
+  }
+
+  @Test
+  @DisplayName("custom prefix configured → custom prefix also excluded")
+  void custom_prefix_also_excluded() throws Exception {
+    TenantResolverFilter appendFilter =
+        new TenantResolverFilter(chain, tenantContext, java.util.Set.of("/internal/"));
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/internal/probe");
+
+    appendFilter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
+
+    verify(chain, never()).resolve(any());
+    assertTrue(tenantContextEmpty());
+  }
+
   private boolean tenantContextEmpty() {
     try {
       tenantContext.getCurrentTenantCode();

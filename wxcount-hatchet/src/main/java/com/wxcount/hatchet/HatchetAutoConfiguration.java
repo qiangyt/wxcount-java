@@ -9,11 +9,11 @@ import com.hatchet.v1.workflows.AdminServiceGrpc;
 import com.hatchet.workflows.WorkflowServiceGrpc;
 import com.wxcount.hatchet.sdk.EventPublisher;
 import com.wxcount.hatchet.sdk.HatchetClient;
-import com.wxcount.hatchet.sdk.HatchetMetrics;
-import com.wxcount.hatchet.sdk.HatchetObservationHandler;
-import com.wxcount.hatchet.sdk.HatchetRestTransport;
 import com.wxcount.hatchet.sdk.PojoStructMapper;
 import com.wxcount.hatchet.sdk.TraceContextPropagator;
+import com.wxcount.hatchet.sdk.internal.HatchetMetrics;
+import com.wxcount.hatchet.sdk.internal.HatchetObservationHandler;
+import com.wxcount.hatchet.sdk.internal.HatchetRestTransport;
 import io.grpc.ManagedChannel;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -190,7 +190,8 @@ public class HatchetAutoConfiguration {
       HatchetTenantChannelFactory channelFactory,
       ObjectProvider<HatchetManagementClient> managementClientProvider,
       ApplicationContext applicationContext,
-      HatchetClient hatchetClient) {
+      HatchetClient hatchetClient,
+      HatchetProperties properties) {
     HatchetManagementClient managementClient = managementClientProvider.getIfAvailable();
     if (managementClient == null) {
 
@@ -198,7 +199,12 @@ public class HatchetAutoConfiguration {
     }
     HatchetTenantWorkerManager manager =
         new HatchetTenantWorkerManager(
-            tenantAccessor, channelFactory, managementClient, applicationContext, hatchetClient);
+            tenantAccessor,
+            channelFactory,
+            managementClient,
+            applicationContext,
+            hatchetClient,
+            properties.getHeartbeatInterval());
     manager.start();
     return manager;
   }

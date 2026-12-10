@@ -84,6 +84,7 @@ public class SubscriberRegistry implements SmartInitializingSingleton {
       return factory.getBean(beanName);
     } catch (RuntimeException e) {
 
+      log.debug("skip bean {}: getBean failed: {}", beanName, e.getMessage());
       return null;
     }
   }

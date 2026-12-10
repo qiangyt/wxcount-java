@@ -15,5 +15,4 @@ public record Node(
     @JsonProperty("parent_id") int parentId,
     @JsonProperty("path_info") PathInfo pathInfo,
     @JsonProperty("image") List<ImageRef> image,
-    @JsonProperty("vlm_understanding") String vlmUnderstanding,
-    @JsonProperty("formula") String formula) {}
+    @JsonProperty("vlm_understanding") String vlmUnderstanding) {}

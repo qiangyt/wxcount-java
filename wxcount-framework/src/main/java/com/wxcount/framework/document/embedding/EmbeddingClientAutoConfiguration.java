@@ -4,6 +4,7 @@
  */
 package com.wxcount.framework.document.embedding;
 
+import com.knuddels.jtokkit.api.Encoding;
 import org.springframework.ai.embedding.EmbeddingModel;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -17,7 +18,8 @@ import org.springframework.context.annotation.Bean;
 
     afterName =
         "org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration")
-@ConditionalOnClass(EmbeddingModel.class)
+
+@ConditionalOnClass({EmbeddingModel.class, Encoding.class})
 @ConditionalOnBean(EmbeddingModel.class)
 @ConditionalOnProperty(
     prefix = "wxcount.framework.embedding",

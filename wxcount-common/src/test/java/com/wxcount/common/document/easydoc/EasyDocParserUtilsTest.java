@@ -165,8 +165,7 @@ class EasyDocParserUtilsTest {
     @DisplayName("other fields (blockType/text/id/parentId/...) preserved as-is")
     void rebuild_preservesOtherFields() {
       Node node =
-          new Node(
-              BlockType.FIGURE, "img-text", List.of(), 9, 1, null, List.of(), "vlm summary", null);
+          new Node(BlockType.FIGURE, "img-text", List.of(), 9, 1, null, List.of(), "vlm summary");
       PathEntry root = new PathEntry(-1, "Title", "doc");
 
       Node out = EasyDocParser.rebuildWithRootPath(node, root);
@@ -177,7 +176,6 @@ class EasyDocParserUtilsTest {
       assertEquals(1, out.parentId());
       assertNotNull(out.image(), "image field preserved");
       assertEquals("vlm summary", out.vlmUnderstanding());
-      assertNull(out.formula());
     }
   }
 
@@ -324,7 +322,7 @@ class EasyDocParserUtilsTest {
   }
 
   private static Node newNode(int id, String text, PathInfo pathInfo) {
-    return new Node(BlockType.TEXT, text, List.of(), id, -1, pathInfo, null, null, null);
+    return new Node(BlockType.TEXT, text, List.of(), id, -1, pathInfo, null, null);
   }
 
   private static EasyDocParser newParser(long pollIntervalMillis) {

@@ -22,8 +22,10 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -161,6 +163,20 @@ class SpringAiEmbeddingClientTest {
 
     assertArrayEquals(expected, vector);
     verify(model, times(1)).embed("你好");
+  }
+
+  @Test
+  @DisplayName(
+      "embed single exceeding the token cap fails fast with INFRA-4005 (same rule as embedAll)")
+  void embedSingleTooLargeFailsFast() {
+    EmbeddingModel model = mock(EmbeddingModel.class);
+
+    SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 9000, 8000, 4);
+
+    BadRequestException e = assertThrows(BadRequestException.class, () -> client.embed("x"));
+
+    assertEquals("INFRA-4005", e.getErrorCode().code());
+    verify(model, never()).embed(any(String.class));
   }
 
   @Test

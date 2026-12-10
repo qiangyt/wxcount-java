@@ -16,10 +16,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.boot.health.contributor.Status;
 
+@Slf4j
 public abstract class AbstractHealthProbeIndicator implements HealthIndicator {
 
   public static final String OK = "OK";
@@ -65,6 +67,8 @@ public abstract class AbstractHealthProbeIndicator implements HealthIndicator {
                   return ProbeOutcome.ok();
                 } catch (Exception e) {
 
+                  log.debug(
+                      "[health-probe] probe {} failed: {}", entry.getKey(), e.getMessage(), e);
                   return ProbeOutcome.failed(describe(e));
                 }
               },
@@ -78,11 +82,12 @@ public abstract class AbstractHealthProbeIndicator implements HealthIndicator {
       all.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
     } catch (TimeoutException e) {
 
+      log.debug("[health-probe] probe window timeout after {}", timeout);
     } catch (ExecutionException e) {
 
       throw new SystemException(SystemErrorCode.INTERNAL_ERROR, e);
     } catch (InterruptedException e) {
-
+      log.debug("[health-probe] probe wait interrupted");
       Thread.currentThread().interrupt();
     }
 

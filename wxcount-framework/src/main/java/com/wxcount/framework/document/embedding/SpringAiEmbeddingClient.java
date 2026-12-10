@@ -52,6 +52,7 @@ public class SpringAiEmbeddingClient implements EmbeddingClient {
   @Override
   public float[] embed(String text) {
 
+    estimateAndPrecheck(List.of(text));
     return embeddingModel.embed(text);
   }
 

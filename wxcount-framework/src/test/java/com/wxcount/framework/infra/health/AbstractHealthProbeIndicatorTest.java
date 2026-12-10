@@ -193,6 +193,46 @@ class AbstractHealthProbeIndicatorTest {
 
   @Test
   @DisplayName(
+      "calling thread interrupted while waiting -> interrupt flag restored, probes cancel-marked")
+  void callingThreadInterrupted_restoresInterruptFlag() {
+
+    StubIndicator indicator = new StubIndicator(Duration.ofSeconds(5));
+    indicator.add(
+        "slow",
+        () -> {
+          Thread.sleep(5000);
+          return null;
+        });
+
+    Thread target = Thread.currentThread();
+    Thread interrupter =
+        new Thread(
+            () -> {
+              try {
+                Thread.sleep(100);
+              } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+              }
+              target.interrupt();
+            });
+
+    try {
+      interrupter.start();
+      Health health = indicator.health();
+
+      assertThat(health.getStatus()).isEqualTo(Status.DOWN);
+
+      assertThat(Thread.currentThread().isInterrupted())
+          .as("calling thread interrupt flag should be restored")
+          .isTrue();
+    } finally {
+      interrupter.interrupt();
+      Thread.interrupted();
+    }
+  }
+
+  @Test
+  @DisplayName(
       "multi-probe concurrent wait: total time ~ slowest single probe (max) not serial accumulation (sum)")
   void parallelProbes_totalTimeIsMaxNotSum() {
 
