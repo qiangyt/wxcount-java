@@ -54,6 +54,12 @@ class ItInfraImagesEnvSetTest {
   }
 
   @Test
+  @DisplayName("env RABBITMQ_IMAGE set -> returns the value verbatim")
+  void rabbitmq_envSet_returnsVerbatim() {
+    assertEquals("test-rabbitmq-image", ItInfraImages.rabbitmq());
+  }
+
+  @Test
   @DisplayName("env LITELLM_IMAGE set -> returns the value verbatim")
   void litellm_envSet_returnsVerbatim() {
     assertEquals("test-litellm-image", ItInfraImages.litellm());

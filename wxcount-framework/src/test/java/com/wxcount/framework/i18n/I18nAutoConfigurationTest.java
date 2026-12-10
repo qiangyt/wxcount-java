@@ -62,6 +62,18 @@ class I18nAutoConfigurationTest {
 
   @Test
   @DisplayName(
+      "extension point: an additional basename already carrying the classpath: prefix is used as-is (idempotent normalization, no double prefix)")
+  void shouldKeepAlreadyPrefixedAdditionalBasename() {
+    I18nProperties properties = new I18nProperties();
+    properties.setAdditionalBasenames(List.of("classpath:i18n/test-extra-messages"));
+    MessageSource source = new I18nAutoConfiguration().messageSource(properties);
+
+    String resolved = source.getMessage("test.extra.only", null, Locale.CHINA);
+    assertEquals("extra-bundle-only-value", resolved);
+  }
+
+  @Test
+  @DisplayName(
       "extension point order: additional-basenames appended after built-ins (same key hits built-in first, not overridden by extra bundle)")
   void shouldAppendAdditionalBasenamesAfterBuiltIns() {
     I18nProperties properties = new I18nProperties();

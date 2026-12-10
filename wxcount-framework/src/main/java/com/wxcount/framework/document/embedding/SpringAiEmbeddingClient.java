@@ -113,6 +113,13 @@ public class SpringAiEmbeddingClient implements EmbeddingClient {
   @SuppressWarnings("PMD.DoNotUseThreads")
   private List<float[]> executeBatches(
       List<String> texts, int[] estimates, List<List<Integer>> batches) {
+
+    if (Thread.currentThread().isInterrupted()) {
+      throw new BadGatewayException(
+          InfraErrorCode.EMBEDDING_FAILED,
+          "interrupted while awaiting embedding batches",
+          new InterruptedException());
+    }
     Semaphore semaphore = new Semaphore(properties.getMaxConcurrentBatches());
     List<float[]> merged = new ArrayList<>(Collections.nCopies(texts.size(), null));
     try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {

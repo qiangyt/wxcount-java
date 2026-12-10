@@ -27,7 +27,22 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 @Slf4j
 public final class GroupBootstrap {
 
-  public static final String KAILASH_BASE_URL = "http://localhost:18080";
+  public static final String KAILASH_BASE_URL = resolveKailashBaseUrl();
+
+  private static String resolveKailashBaseUrl() {
+    return resolveKailashBaseUrl(System.getenv("KAILASH_HOST"), System.getenv("KAILASH_API_PORT"));
+  }
+
+  static String resolveKailashBaseUrl(String host, String port) {
+    if (host != null && !host.isBlank() && port != null && !port.isBlank()) {
+      return "http://" + host.trim() + ":" + port.trim();
+    }
+    throw new IllegalStateException(
+        "KAILASH_HOST/KAILASH_API_PORT is not set (Kailash is a shared external deployment "
+            + "since 2026-09-29; connection params live in workspace-root .env). "
+            + "Fix: export KAILASH_HOST=<ip> KAILASH_API_PORT=<port>, or run via the "
+            + "repo build.py, which injects them from the root env layers automatically.");
+  }
 
   private static final String CALLER_APP = "wxcount-it";
 
@@ -52,20 +67,20 @@ public final class GroupBootstrap {
   }
 
   public static final String KAILASH_AUTH_USER =
-      System.getenv().getOrDefault("KAILASH_E2E_USER", "e2e-runner");
+      System.getenv().getOrDefault("KAILASH_CLIENT_USER", "e2e-runner");
 
   public static final String KAILASH_AUTH_PASSWORD = requireE2ePassword();
 
   private static String requireE2ePassword() {
-    return requireE2ePassword(System.getenv("KAILASH_E2E_PASSWORD"));
+    return requireE2ePassword(System.getenv("KAILASH_CLIENT_PASSWORD"));
   }
 
   static String requireE2ePassword(String password) {
     if (password == null || password.isBlank()) {
       throw new IllegalStateException(
-          "KAILASH_E2E_PASSWORD is not set (Kailash acquire requires auth since 2026-09-02). "
-              + "Fix: export KAILASH_E2E_PASSWORD=<value from kailash/deploy/.env>, or run via the "
-              + "repo build.py, which injects it from kailash/deploy/.env automatically.");
+          "KAILASH_CLIENT_PASSWORD is not set (Kailash acquire requires auth since 2026-09-02). "
+              + "Fix: export KAILASH_CLIENT_PASSWORD=<value from workspace-root .env.local>, or run via the "
+              + "repo build.py, which injects it from the root env layers automatically.");
     }
     return password;
   }

@@ -306,13 +306,10 @@ class SpringAiEmbeddingClientTest {
   @DisplayName(
       "awaitAll: pending interrupt at get() entry -> BadGatewayException(INFRA-5004) and flag restored")
   void directInterruptedException_mapsToBadGatewayAndRestoresFlag() {
-
-    CountDownLatch taskHeld = new CountDownLatch(1);
     EmbeddingModel model = mock(EmbeddingModel.class);
     when(model.embed(anyList()))
         .thenAnswer(
             inv -> {
-              taskHeld.await();
               List<String> batch = inv.getArgument(0);
               return batch.stream().map(t -> new float[] {1}).toList();
             });
@@ -326,8 +323,50 @@ class SpringAiEmbeddingClientTest {
       assertTrue(
           Thread.currentThread().isInterrupted(), "awaitAll must restore the interrupt flag");
     } finally {
-      taskHeld.countDown();
       Thread.interrupted();
+    }
+  }
+
+  @Test
+  @DisplayName(
+      "awaitAll: interrupt while blocked in get() -> BadGatewayException(INFRA-5004) and flag restored")
+  void runningInterrupt_mapsToBadGatewayAndRestoresFlag() throws Exception {
+    CountDownLatch embedStarted = new CountDownLatch(1);
+    CountDownLatch releaseEmbed = new CountDownLatch(1);
+    EmbeddingModel model = mock(EmbeddingModel.class);
+    when(model.embed(anyList()))
+        .thenAnswer(
+            inv -> {
+              embedStarted.countDown();
+              assertTrue(releaseEmbed.await(10, TimeUnit.SECONDS), "embed latch released");
+              return List.of(new float[] {1});
+            });
+    SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 10, 8000, 4);
+
+    Thread testThread = Thread.currentThread();
+    Thread interrupter =
+        new Thread(
+            () -> {
+              try {
+                assertTrue(embedStarted.await(10, TimeUnit.SECONDS), "embed started");
+                Thread.sleep(100);
+                testThread.interrupt();
+                releaseEmbed.countDown();
+              } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+              }
+            });
+    interrupter.start();
+    try {
+      BadGatewayException e =
+          assertThrows(BadGatewayException.class, () -> client.embedAll(List.of("x")));
+      assertEquals("INFRA-5004", e.getErrorCode().code());
+      assertTrue(
+          Thread.currentThread().isInterrupted(), "awaitAll must restore the interrupt flag");
+    } finally {
+      Thread.interrupted();
+      releaseEmbed.countDown();
+      interrupter.join();
     }
   }
 

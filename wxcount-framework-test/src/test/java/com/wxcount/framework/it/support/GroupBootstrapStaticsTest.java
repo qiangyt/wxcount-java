@@ -116,7 +116,7 @@ class GroupBootstrapStaticsTest {
   void requireE2ePassword_null_throws() {
     assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword(null))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("KAILASH_E2E_PASSWORD")
+        .hasMessageContaining("KAILASH_CLIENT_PASSWORD")
         .hasMessageContaining("build.py");
   }
 
@@ -125,15 +125,34 @@ class GroupBootstrapStaticsTest {
   void requireE2ePassword_blank_throws() {
     assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword(""))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("KAILASH_E2E_PASSWORD");
+        .hasMessageContaining("KAILASH_CLIENT_PASSWORD");
     assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword("   "))
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining("KAILASH_E2E_PASSWORD");
+        .hasMessageContaining("KAILASH_CLIENT_PASSWORD");
   }
 
   @Test
   @DisplayName("requireE2ePassword：合法值原样返回")
   void requireE2ePassword_valid_returnsValue() {
     assertThat(GroupBootstrap.requireE2ePassword("some-secret")).isEqualTo("some-secret");
+  }
+
+  @Test
+  @DisplayName("resolveKailashBaseUrl：host/port 任一缺失 → IllegalStateException，消息含补配指引")
+  void resolveKailashBaseUrl_missing_throws() {
+    assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl(null, "48080"))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("KAILASH_HOST")
+        .hasMessageContaining("build.py");
+    assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("192.168.6.143", "  "))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("KAILASH_API_PORT");
+  }
+
+  @Test
+  @DisplayName("resolveKailashBaseUrl：host+port 合法 → 组装 http://host:port")
+  void resolveKailashBaseUrl_valid_composesUrl() {
+    assertThat(GroupBootstrap.resolveKailashBaseUrl("192.168.6.143", "48080"))
+        .isEqualTo("http://192.168.6.143:48080");
   }
 }

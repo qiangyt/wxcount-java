@@ -63,6 +63,12 @@ class ItInfraImagesTest {
   }
 
   @Test
+  @DisplayName("env RABBITMQ_IMAGE not set -> fail-fast throws IllegalStateException")
+  void rabbitmq_envMissing_failFast() {
+    assertFailFast(ItInfraImages::rabbitmq, "RABBITMQ_IMAGE");
+  }
+
+  @Test
   @DisplayName("env LITELLM_IMAGE not set -> fail-fast throws IllegalStateException")
   void litellm_envMissing_failFast() {
     assertFailFast(ItInfraImages::litellm, "LITELLM_IMAGE");

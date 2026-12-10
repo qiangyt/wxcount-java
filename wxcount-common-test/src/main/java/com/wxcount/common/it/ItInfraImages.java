@@ -36,6 +36,10 @@ public final class ItInfraImages {
     return require("MYSQL_9_IMAGE");
   }
 
+  public static String rabbitmq() {
+    return require("RABBITMQ_IMAGE");
+  }
+
   public static String litellm() {
     return require("LITELLM_IMAGE");
   }
