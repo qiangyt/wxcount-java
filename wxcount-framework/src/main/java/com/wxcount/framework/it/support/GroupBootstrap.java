@@ -4,13 +4,13 @@
  */
 package com.wxcount.framework.it.support;
 
-import com.kailash.client.test.KailashSlot;
-import com.kailash.client.test.KailashSlotExtension;
-import com.kailash.plugin.pg.PgSeedSpec;
-import com.kailash.plugin.pg.PgSlotSpec;
-import com.kailash.plugin.redis.KailashRedisSupport;
-import com.kailash.plugin.redis.RedisSeedSpec;
-import com.kailash.plugin.redis.RedisSlotSpec;
+import com.wxcount.kailash.client.test.KailashSlot;
+import com.wxcount.kailash.client.test.KailashSlotExtension;
+import com.wxcount.kailash.plugin.pg.PgSeedSpec;
+import com.wxcount.kailash.plugin.pg.PgSlotSpec;
+import com.wxcount.kailash.plugin.redis.KailashRedisSupport;
+import com.wxcount.kailash.plugin.redis.RedisSeedSpec;
+import com.wxcount.kailash.plugin.redis.RedisSlotSpec;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;

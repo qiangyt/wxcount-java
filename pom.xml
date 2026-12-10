@@ -105,23 +105,23 @@
             </dependency>
 
             <dependency>
-                <groupId>com.kailash</groupId>
+                <groupId>com.wxcount</groupId>
                 <artifactId>kailash-sdk</artifactId>
                 <version>${kailash.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.kailash</groupId>
+                <groupId>com.wxcount</groupId>
                 <artifactId>kailash-client-java</artifactId>
                 <version>${kailash.version}</version>
             </dependency>
 
             <dependency>
-                <groupId>com.kailash</groupId>
+                <groupId>com.wxcount</groupId>
                 <artifactId>kailash-plugin-pg-sdk</artifactId>
                 <version>${kailash.version}</version>
             </dependency>
             <dependency>
-                <groupId>com.kailash</groupId>
+                <groupId>com.wxcount</groupId>
                 <artifactId>kailash-plugin-redis-sdk</artifactId>
                 <version>${kailash.version}</version>
             </dependency>

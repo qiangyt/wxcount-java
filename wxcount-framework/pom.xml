@@ -220,21 +220,21 @@
         </dependency>
 
         <dependency>
-            <groupId>com.kailash</groupId>
+            <groupId>com.wxcount</groupId>
             <artifactId>kailash-client-java</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.kailash</groupId>
+            <groupId>com.wxcount</groupId>
             <artifactId>kailash-sdk</artifactId>
         </dependency>
 
         <dependency>
-            <groupId>com.kailash</groupId>
+            <groupId>com.wxcount</groupId>
             <artifactId>kailash-plugin-pg-sdk</artifactId>
             <optional>true</optional>
         </dependency>
         <dependency>
-            <groupId>com.kailash</groupId>
+            <groupId>com.wxcount</groupId>
             <artifactId>kailash-plugin-redis-sdk</artifactId>
             <optional>true</optional>
         </dependency>

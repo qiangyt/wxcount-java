@@ -4,7 +4,7 @@
  */
 package com.wxcount.framework.it.support;
 
-import com.kailash.client.test.KailashSlot;
+import com.wxcount.kailash.client.test.KailashSlot;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.sql.Connection;
 import java.sql.DriverManager;
