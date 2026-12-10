@@ -6,11 +6,11 @@ import os
 import subprocess
 import sys
 
-from build import apply_gitea_token, TOKEN_KEY
+from devkit import TOKEN_KEY, apply_env
 
 def main() -> int:
-    token_available: bool = apply_gitea_token()
-    if not token_available:
+    apply_env()
+    if not os.environ.get(TOKEN_KEY):
         print(
             f"[deploy.py] ✗ {TOKEN_KEY} 未设置（.env.local 与环境均无）——gitea2 全站需登录，"
             f"匿名 deploy 必 401（2026-08-20 实测）。请 cp .env.local.example .env.local 并填"
@@ -19,11 +19,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
-    target: str = os.environ.get("GITEA_MAVEN_URL", "https://gitea2.wxcount.com/api/packages/tangka/maven")
-    print(
-        f"[deploy.py] token 就绪（环境 export 或 .env.local），"
-        f"mvn deploy → {target}（进程内，不经 mvnd daemon）"
-    )
+    target: str = os.environ.get("GITEA_MAVEN_URL", "distributionManagement（pom.xml）")
+    print(f"[deploy.py] token 就绪，mvn deploy → {target}（进程内，不经 mvnd daemon）")
     return subprocess.run(["mvn", "deploy"] + sys.argv[1:]).returncode
 
 if __name__ == "__main__":
