@@ -306,10 +306,13 @@ class SpringAiEmbeddingClientTest {
   @DisplayName(
       "awaitAll: pending interrupt at get() entry -> BadGatewayException(INFRA-5004) and flag restored")
   void directInterruptedException_mapsToBadGatewayAndRestoresFlag() {
+
+    CountDownLatch taskHeld = new CountDownLatch(1);
     EmbeddingModel model = mock(EmbeddingModel.class);
     when(model.embed(anyList()))
         .thenAnswer(
             inv -> {
+              taskHeld.await();
               List<String> batch = inv.getArgument(0);
               return batch.stream().map(t -> new float[] {1}).toList();
             });
@@ -323,6 +326,7 @@ class SpringAiEmbeddingClientTest {
       assertTrue(
           Thread.currentThread().isInterrupted(), "awaitAll must restore the interrupt flag");
     } finally {
+      taskHeld.countDown();
       Thread.interrupted();
     }
   }
