@@ -9,12 +9,15 @@ import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.client.test.KailashSlotExtension;
 import com.wxcount.kailash.plugin.pg.PgSeedSpec;
 import com.wxcount.kailash.plugin.pg.PgSlotSpec;
+import com.wxcount.kailash.plugin.rabbitmq.RabbitmqSlotSpec;
 import com.wxcount.kailash.plugin.redis.KailashRedisSupport;
 import com.wxcount.kailash.plugin.redis.RedisSeedSpec;
 import com.wxcount.kailash.plugin.redis.RedisSlotSpec;
+import com.wxcount.kailash.sdk.dto.SlotCredentials;
 import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,6 +67,44 @@ public final class GroupBootstrap {
     spec.setCallerRun(CALLER_RUN);
     spec.setTimeoutSeconds(900);
     return spec;
+  }
+
+  public static RabbitmqSlotSpec rabbitSpec(String vhostSuffix) {
+    RabbitmqSlotSpec spec = new RabbitmqSlotSpec(vhostSuffix, null);
+    spec.setCallerApp(CALLER_APP);
+    spec.setCallerRun(CALLER_RUN);
+    spec.setTimeoutSeconds(900);
+    return spec;
+  }
+
+  public static KailashSlotExtension pgExtension(String schemaSuffix) {
+    return KailashSlotExtension.forSpecWithoutSnapshot(
+        KAILASH_BASE_URL, pgSpec(schemaSuffix, true), KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
+  }
+
+  public static KailashSlotExtension rabbitExtension(String vhostSuffix) {
+    return KailashSlotExtension.forSpecWithoutSnapshot(
+        KAILASH_BASE_URL, rabbitSpec(vhostSuffix), KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
+  }
+
+  public static String rabbitUri(KailashSlotExtension slot) {
+    if (slot.slot() == null) {
+      throw new IllegalStateException(
+          "rabbit slot not acquired — call acquireNow() (or declare @RegisterExtension and let"
+              + " beforeAll acquire) before reading the amqp uri");
+    }
+    return rabbitUri(slot.endpoint(), slot.credentials(), slot.resourceName());
+  }
+
+  static String rabbitUri(String endpoint, SlotCredentials credentials, String resourceName) {
+    URI uri = URI.create(endpoint);
+    return "amqp://%s:%s@%s:%d/%s"
+        .formatted(
+            credentials.username(),
+            credentials.password(),
+            uri.getHost(),
+            uri.getPort(),
+            resourceName);
   }
 
   public static final String KAILASH_AUTH_USER =

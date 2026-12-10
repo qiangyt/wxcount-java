@@ -6,12 +6,15 @@ package com.wxcount.framework.it.support;
 
 import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.client.test.KailashSlotExtension;
+import com.wxcount.kailash.plugin.pg.PgSlotSpec;
+import com.wxcount.kailash.plugin.rabbitmq.RabbitmqSlotSpec;
 import com.wxcount.kailash.sdk.dto.Slot;
 import com.wxcount.kailash.sdk.dto.SlotCredentials;
 import com.wxcount.kailash.sdk.dto.SlotSpec;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
@@ -176,6 +179,69 @@ class GroupBootstrapStaticsTest {
     } finally {
 
       GroupBootstrap.takeSlot(pgSlotId);
+    }
+  }
+
+  @Test
+  @DisplayName("rabbitSpec：category=rabbitmq；caller 字段已填、TTL=900、后缀透传")
+  void rabbitSpec_fillsCallerAndTimeout() {
+    RabbitmqSlotSpec spec = GroupBootstrap.rabbitSpec("it_suffix");
+    assertThat(spec.category()).isEqualTo("rabbitmq");
+    assertThat(spec.vhostName()).isEqualTo("it_suffix");
+    assertThat(spec.timeoutSeconds()).isEqualTo(900);
+    assertThat(spec.callerApp()).isNotBlank();
+    assertThat(spec.callerRun()).isNotBlank();
+  }
+
+  @Test
+  @DisplayName("rabbitUri：endpoint+凭证+vhost → amqp://user:pass@host:port/vhost（与生产配置同形）")
+  void rabbitUri_composesAmqpUri() {
+    String uri =
+        GroupBootstrap.rabbitUri(
+            "amqp://192.168.6.143:15672",
+            new SlotCredentials("ku_ab12cd34", "pw123456", null),
+            "kg_87e4aac9_it_suffix");
+    assertThat(uri)
+        .isEqualTo("amqp://ku_ab12cd34:pw123456@192.168.6.143:15672/kg_87e4aac9_it_suffix");
+  }
+
+  @Test
+  @DisplayName("rabbitUri：slot 未 acquire（slot()=null）→ IllegalStateException fail-fast")
+  void rabbitUri_notAcquired_failsFast() {
+    KailashSlotExtension notAcquired = GroupBootstrap.rabbitExtension("ut_not_acquired");
+    assertThatThrownBy(() -> GroupBootstrap.rabbitUri(notAcquired))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("acquireNow");
+  }
+
+  @Test
+  @DisplayName(
+      "pgExtension：捕获 spec = PgSlotSpec（schemaSuffix 透传、createSchemaPrivilege=true、caller/TTL 已填）")
+  void pgExtension_buildsPrivilegedPgSpec() {
+    try (MockedStatic<KailashSlotExtension> kailash = mockStatic(KailashSlotExtension.class)) {
+      KailashSlotExtension ext = mock(KailashSlotExtension.class);
+      kailash
+          .when(
+              () ->
+                  KailashSlotExtension.forSpecWithoutSnapshot(
+                      anyString(), any(SlotSpec.class), anyString(), anyString()))
+          .thenReturn(ext);
+
+      assertThat(GroupBootstrap.pgExtension("ut_pg_ext")).isSameAs(ext);
+
+      ArgumentCaptor<SlotSpec> specCaptor = ArgumentCaptor.forClass(SlotSpec.class);
+      kailash.verify(
+          () ->
+              KailashSlotExtension.forSpecWithoutSnapshot(
+                  anyString(), specCaptor.capture(), anyString(), anyString()));
+      PgSlotSpec spec = (PgSlotSpec) specCaptor.getValue();
+      assertThat(spec.category()).isEqualTo("postgresql");
+      assertThat(spec.schemaSuffix()).isEqualTo("ut_pg_ext");
+
+      assertThat(spec.createSchemaPrivilege()).isEqualTo(Boolean.TRUE);
+      assertThat(spec.timeoutSeconds()).isEqualTo(900);
+      assertThat(spec.callerApp()).isNotBlank();
+      assertThat(spec.callerRun()).isNotBlank();
     }
   }
 }

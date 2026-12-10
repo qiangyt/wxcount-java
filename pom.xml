@@ -172,6 +172,11 @@
                 <artifactId>kailash-plugin-redis-sdk</artifactId>
                 <version>${kailash.version}</version>
             </dependency>
+            <dependency>
+                <groupId>com.wxcount</groupId>
+                <artifactId>kailash-plugin-rabbitmq-sdk</artifactId>
+                <version>${kailash.version}</version>
+            </dependency>
 
             <dependency>
                 <groupId>org.springframework.ai</groupId>
