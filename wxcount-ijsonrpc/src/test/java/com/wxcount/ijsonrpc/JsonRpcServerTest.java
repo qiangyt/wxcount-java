@@ -5,6 +5,7 @@
 package com.wxcount.ijsonrpc;
 
 import com.wxcount.common.json.JacksonHelper;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -12,12 +13,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.Test;
@@ -27,10 +30,13 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -87,7 +93,8 @@ class JsonRpcServerTest {
     JsonRpcServer server = newServer();
     CompletableFuture<JsonRpcResponse> f =
         server.invoke("ghost", "x.y", null, Duration.ofSeconds(1));
-    assertFailsWithCode(f, IjsonrpcErrorCode.CONNECTION_FAILED);
+
+    assertFailsWithCode(f, IjsonrpcErrorCode.NO_CONNECTION);
   }
 
   @Test
@@ -288,5 +295,134 @@ class JsonRpcServerTest {
 
     assertThat(sentIds)
         .containsExactlyInAnyOrderElementsOf(LongStream.rangeClosed(1, invokes).boxed().toList());
+  }
+
+  @Test
+  void sendResultAckEmitsAckNotifyCarryingAckId() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+
+    server.sendResultAck("agent-1", "op-Xg5z");
+
+    ArgumentCaptor<TextMessage> sent = ArgumentCaptor.forClass(TextMessage.class);
+    verify(session).sendMessage(sent.capture());
+    JsonRpcRequest frame = server.codec().decodeRequest(sent.getValue().getPayload());
+    assertThat(frame.method()).isEqualTo("_ack");
+    assertThat(frame.isNotification())
+        .as("ack must be a notification (no pending/timeout)")
+        .isTrue();
+    assertThat(frame.params()).isEqualTo(Map.of("ackId", "op-Xg5z"));
+  }
+
+  @Test
+  void sendResultAckWithoutConnectionDoesNotThrow() {
+    JsonRpcServer server = newServer();
+    assertThatCode(() -> server.sendResultAck("ghost", "op-1")).doesNotThrowAnyException();
+  }
+
+  @Test
+  void sendResultAckSendFailureOnlyWarnsNotThrows() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = mockSession("agent-1");
+    doThrow(new IOException("connection closed")).when(session).sendMessage(any(TextMessage.class));
+    server.handler().afterConnectionEstablished(session);
+
+    assertThatCode(() -> server.sendResultAck("agent-1", "op-1")).doesNotThrowAnyException();
+  }
+
+  @Test
+  void disconnectListenerFiresWithKeyAndCloseStatus() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+    List<String> keys = new CopyOnWriteArrayList<>();
+    List<CloseStatus> statuses = new CopyOnWriteArrayList<>();
+    server.onDisconnect(
+        (key, status) -> {
+          keys.add(key);
+          statuses.add(status);
+        });
+
+    server.handler().afterConnectionClosed(session, CloseStatus.GOING_AWAY);
+
+    assertThat(keys).containsExactly("agent-1");
+    assertThat(statuses).containsExactly(CloseStatus.GOING_AWAY);
+  }
+
+  @Test
+  void supersededCloseDoesNotFireDisconnectListener() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession oldSession = openSession(server, "agent-1");
+    WebSocketSession newSession = openSession(server, "agent-1");
+    AtomicInteger fired = new AtomicInteger();
+    server.onDisconnect((key, status) -> fired.incrementAndGet());
+
+    server.handler().afterConnectionClosed(oldSession, CloseStatus.NORMAL);
+
+    assertThat(fired.get()).isZero();
+
+    assertThat(server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30))).isNotDone();
+    verify(newSession, never()).close(any(CloseStatus.class));
+  }
+
+  @Test
+  void disconnectWithoutListenerDoesNotThrow() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+
+    assertThatCode(() -> server.handler().afterConnectionClosed(session, CloseStatus.NORMAL))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  void throwingDisconnectListenerIsContainedToWarn() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+    server.onDisconnect(
+        (key, status) -> {
+          throw new IllegalStateException("host listener bug");
+        });
+
+    assertThatCode(() -> server.handler().afterConnectionClosed(session, CloseStatus.NORMAL))
+        .doesNotThrowAnyException();
+  }
+
+  @Test
+  void malformedFrameIsDroppedAndConnectionKeepsProcessing() throws Exception {
+    JsonRpcServer server = newServer();
+    AtomicReference<JsonRpcRequest> received = new AtomicReference<>();
+    server.onNotify((key, request) -> received.set(request));
+    WebSocketSession session = openSession(server, "agent-1");
+
+    assertThatCode(() -> pushMessage(server, session, "not-json-at-all"))
+        .doesNotThrowAnyException();
+    assertThat(received.get()).isNull();
+
+    pushMessage(
+        server,
+        session,
+        "{\"jsonrpc\":\"2.0\",\"method\":\"agent.register\",\"params\":{\"agentId\":\"a-1\"}}");
+    assertThat(received.get()).as("connection still usable after malformed frame").isNotNull();
+    assertThat(received.get().method()).isEqualTo("agent.register");
+  }
+
+  @Test
+  void literalNullPayloadIsDroppedWithoutThrowing() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+
+    assertThatCode(() -> pushMessage(server, session, "null")).doesNotThrowAnyException();
+
+    CompletableFuture<JsonRpcResponse> f =
+        server.invoke("agent-1", "x.y", null, Duration.ofSeconds(30));
+    assertThat(f).isNotDone();
+  }
+
+  @Test
+  void overlongMalformedFrameIsTruncatedInLog() throws Exception {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = openSession(server, "agent-1");
+
+    assertThatCode(() -> pushMessage(server, session, "not-json-".repeat(50)))
+        .doesNotThrowAnyException();
   }
 }

@@ -50,8 +50,8 @@ final class JsonRpcConnection {
     send(payload);
   }
 
-  void sendNotify(String method) throws IOException {
-    send(codec.encodeRequest(JsonRpcRequest.notify(method, null)));
+  void sendNotify(String method, Object params) throws IOException {
+    send(codec.encodeRequest(JsonRpcRequest.notify(method, params)));
   }
 
   private void send(String payload) throws IOException {

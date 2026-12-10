@@ -36,8 +36,17 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
 
   @Override
   protected void handleTextMessage(WebSocketSession session, TextMessage message) {
-    String key = connectionKey(session);
     String payload = message.getPayload();
+    try {
+      dispatchTextMessage(session, payload);
+    } catch (Exception e) {
+      log.warn(
+          "[ijsonrpc-server] inbound message failed, payload=<{}>, err={}", abbreviate(payload), e);
+    }
+  }
+
+  private void dispatchTextMessage(WebSocketSession session, String payload) {
+    String key = connectionKey(session);
     if (server.codec().isResponse(payload)) {
       JsonRpcResponse response = server.codec().decodeResponse(payload);
       if (!server.completePending(key, session, response)) {
@@ -46,6 +55,12 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
     } else {
       routeNotify(key, session, server.codec().decodeRequest(payload));
     }
+  }
+
+  private static String abbreviate(String payload) {
+    return payload.length() <= 200
+        ? payload
+        : payload.substring(0, 200) + "...(" + payload.length() + " chars)";
   }
 
   private void routeLateResult(String key, JsonRpcResponse response) {

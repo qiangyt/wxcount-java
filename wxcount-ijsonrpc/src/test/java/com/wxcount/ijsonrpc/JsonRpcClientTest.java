@@ -45,18 +45,49 @@ class JsonRpcClientTest {
   }
 
   @Test
-  void ackNotifyRoutesAckIdAsLong() throws Exception {
+  void ackNotifyRoutesStringAckId() throws Exception {
     JsonRpcDispatcher dispatcher = new JsonRpcDispatcher();
     JsonRpcClient client = new JsonRpcClient(JacksonHelper.DEFAULT, dispatcher, Runnable::run);
-    List<Long> acks = new CopyOnWriteArrayList<>();
+    List<String> acks = new CopyOnWriteArrayList<>();
+    client.onAck(acks::add);
+    WebSocketSession session = mock(WebSocketSession.class);
+
+    client.handleIncoming(
+        session, "{\"jsonrpc\":\"2.0\",\"method\":\"_ack\",\"params\":{\"ackId\":\"op-Xg5z\"}}");
+
+    assertThat(acks).containsExactly("op-Xg5z");
+    verify(session, never()).sendMessage(any());
+  }
+
+  @Test
+  void numericAckIdIsAcceptedAsString() throws Exception {
+    JsonRpcDispatcher dispatcher = new JsonRpcDispatcher();
+    JsonRpcClient client = new JsonRpcClient(JacksonHelper.DEFAULT, dispatcher, Runnable::run);
+    List<String> acks = new CopyOnWriteArrayList<>();
     client.onAck(acks::add);
     WebSocketSession session = mock(WebSocketSession.class);
 
     client.handleIncoming(
         session, "{\"jsonrpc\":\"2.0\",\"method\":\"_ack\",\"params\":{\"ackId\":42}}");
 
-    assertThat(acks).containsExactly(42L);
-    verify(session, never()).sendMessage(any());
+    assertThat(acks).containsExactly("42");
+  }
+
+  @Test
+  void nonScalarAckIdIsIgnoredWithoutThrowing() throws Exception {
+    JsonRpcDispatcher dispatcher = new JsonRpcDispatcher();
+    JsonRpcClient client = new JsonRpcClient(JacksonHelper.DEFAULT, dispatcher, Runnable::run);
+    List<String> acks = new CopyOnWriteArrayList<>();
+    client.onAck(acks::add);
+    WebSocketSession session = mock(WebSocketSession.class);
+
+    assertThatCode(
+            () ->
+                client.handleIncoming(
+                    session,
+                    "{\"jsonrpc\":\"2.0\",\"method\":\"_ack\",\"params\":{\"ackId\":true}}"))
+        .doesNotThrowAnyException();
+    assertThat(acks).isEmpty();
   }
 
   @Test

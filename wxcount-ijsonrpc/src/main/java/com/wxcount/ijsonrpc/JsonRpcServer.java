@@ -34,6 +34,9 @@ public class JsonRpcServer {
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile BiConsumer<String, JsonRpcResponse> lateResultHandler;
 
+  @SuppressWarnings("PMD.AvoidUsingVolatile")
+  private volatile BiConsumer<String, CloseStatus> disconnectListener;
+
   public JsonRpcServer(Jackson jackson) {
     this(jackson, DEFAULT_PING_SILENCE);
   }
@@ -81,6 +84,10 @@ public class JsonRpcServer {
     this.lateResultHandler = handler;
   }
 
+  public void onDisconnect(BiConsumer<String, CloseStatus> listener) {
+    this.disconnectListener = listener;
+  }
+
   public void registerConnection(String connectionKey, WebSocketSession session) {
     session.getAttributes().put(JsonRpcServerHandler.ATTR_CONNECTION_KEY, connectionKey);
     JsonRpcConnection conn = new JsonRpcConnection(session, codec);
@@ -104,7 +111,7 @@ public class JsonRpcServer {
     }
     conn.touchPingDeadline(pingScheduler, pingSilenceMs);
     try {
-      conn.sendNotify("_pong");
+      conn.sendNotify("_pong", null);
       log.debug("[ijsonrpc-server] ping answered with pong, key={}", key);
     } catch (Exception e) {
       log.warn("[ijsonrpc-server] pong send failed, key={}, err={}", key, e);
@@ -134,6 +141,44 @@ public class JsonRpcServer {
     conn.pending()
         .failAll(new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "disconnected"));
     log.info("[ijsonrpc-server] connection closed, key={}, status={}", key, status);
+    notifyDisconnect(key, status);
+  }
+
+  private void notifyDisconnect(String key, CloseStatus status) {
+    BiConsumer<String, CloseStatus> listener = disconnectListener;
+    if (listener == null) {
+      return;
+    }
+    try {
+      listener.accept(key, status);
+    } catch (Exception e) {
+      log.warn(
+          "[ijsonrpc-server] disconnect listener failed, key={}, status={}, err={}",
+          key,
+          status,
+          e);
+    }
+  }
+
+  public void sendResultAck(String connectionKey, String ackId) {
+    JsonRpcConnection conn = connections.get(connectionKey);
+    if (conn == null) {
+      log.warn(
+          "[ijsonrpc-server] result-ack dropped (no connection), key={}, ackId={}",
+          connectionKey,
+          ackId);
+      return;
+    }
+    try {
+      conn.sendNotify("_ack", Map.of("ackId", ackId));
+      log.debug("[ijsonrpc-server] result-ack sent, key={}, ackId={}", connectionKey, ackId);
+    } catch (Exception e) {
+      log.warn(
+          "[ijsonrpc-server] result-ack send failed, key={}, ackId={}, err={}",
+          connectionKey,
+          ackId,
+          e);
+    }
   }
 
   public CompletableFuture<JsonRpcResponse> invoke(
@@ -142,8 +187,7 @@ public class JsonRpcServer {
     if (conn == null) {
       CompletableFuture<JsonRpcResponse> failed = new CompletableFuture<>();
       failed.completeExceptionally(
-          new JsonRpcException(
-              IjsonrpcErrorCode.CONNECTION_FAILED, "no connection: " + connectionKey));
+          new JsonRpcException(IjsonrpcErrorCode.NO_CONNECTION, "no connection: " + connectionKey));
       return failed;
     }
     long id = conn.nextId();

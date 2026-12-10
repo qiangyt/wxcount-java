@@ -16,7 +16,9 @@ public enum IjsonrpcErrorCode implements StandardErrorCode {
 
   PEER_ERROR(6003, "ijsonrpc.peer_error", 500),
 
-  UNKNOWN_METHOD(6004, "ijsonrpc.unknown_method", 500);
+  UNKNOWN_METHOD(6004, "ijsonrpc.unknown_method", 500),
+
+  NO_CONNECTION(6005, "ijsonrpc.no_connection", 503);
 
   private final int sequence;
   private final String messageKey;

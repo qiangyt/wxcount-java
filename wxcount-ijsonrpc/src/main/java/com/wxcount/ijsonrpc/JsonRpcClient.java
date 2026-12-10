@@ -49,7 +49,7 @@ public class JsonRpcClient {
   private final ReentrantLock sendLock = new ReentrantLock();
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
-  private volatile Consumer<Long> ackListener;
+  private volatile Consumer<String> ackListener;
 
   @SuppressWarnings("PMD.AvoidUsingVolatile")
   private volatile Runnable connectedListener;
@@ -121,7 +121,7 @@ public class JsonRpcClient {
             });
   }
 
-  public void onAck(Consumer<Long> listener) {
+  public void onAck(Consumer<String> listener) {
     this.ackListener = listener;
   }
 
@@ -448,13 +448,24 @@ public class JsonRpcClient {
   }
 
   private void handleAck(JsonRpcRequest request) {
-    Object ackId = request.params() instanceof Map<?, ?> m ? m.get("ackId") : null;
-    Consumer<Long> listener = ackListener;
-    if (ackId instanceof Number n && listener != null) {
-      listener.accept(n.longValue());
-      log.debug("[ijsonrpc-client] ack received, ackId={}", n.longValue());
+    Object raw = request.params() instanceof Map<?, ?> m ? m.get("ackId") : null;
+    String ackId = stringifyAckId(raw);
+    Consumer<String> listener = ackListener;
+    if (ackId != null && listener != null) {
+      listener.accept(ackId);
+      log.debug("[ijsonrpc-client] ack received, ackId={}", ackId);
     } else {
-      log.warn("[ijsonrpc-client] ack ignored (no ackId or no listener), ackId={}", ackId);
+      log.warn("[ijsonrpc-client] ack ignored (no ackId or no listener), ackId={}", raw);
     }
+  }
+
+  private static String stringifyAckId(Object raw) {
+    if (raw instanceof String s) {
+      return s;
+    }
+    if (raw instanceof Number n) {
+      return n.toString();
+    }
+    return null;
   }
 }
