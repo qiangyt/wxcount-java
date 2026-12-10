@@ -17,6 +17,19 @@
         <spring-boot.version>4.1.0</spring-boot.version>
 
         <lombok.version>1.18.38</lombok.version>
+
+        <pmd.version>3.28.0</pmd.version>
+        <spotbugs.version>4.9.8.3</spotbugs.version>
+        <spotless.version>2.46.1</spotless.version>
+
+        <spotbugs-annotations.version>4.9.8</spotbugs-annotations.version>
+        <httpclient5.version>5.5.2</httpclient5.version>
+        <guava.version>33.3.1-jre</guava.version>
+        <pdfbox.version>3.0.5</pdfbox.version>
+        <jsoup.version>1.23.1</jsoup.version>
+
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+        <google-java-format.version>1.28.0</google-java-format.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.source>${java.version}</maven.compiler.source>
@@ -40,31 +53,31 @@
             <dependency>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-annotations</artifactId>
-                <version>4.9.8</version>
+                <version>${spotbugs-annotations.version}</version>
             </dependency>
 
             <dependency>
                 <groupId>org.apache.httpcomponents.client5</groupId>
                 <artifactId>httpclient5</artifactId>
-                <version>5.5.2</version>
+                <version>${httpclient5.version}</version>
             </dependency>
 
             <dependency>
                 <groupId>com.google.guava</groupId>
                 <artifactId>guava</artifactId>
-                <version>33.3.1-jre</version>
+                <version>${guava.version}</version>
             </dependency>
 
             <dependency>
                 <groupId>org.apache.pdfbox</groupId>
                 <artifactId>pdfbox</artifactId>
-                <version>3.0.5</version>
+                <version>${pdfbox.version}</version>
             </dependency>
 
             <dependency>
                 <groupId>org.jsoup</groupId>
                 <artifactId>jsoup</artifactId>
-                <version>1.23.1</version>
+                <version>${jsoup.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -75,7 +88,7 @@
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.15.0</version>
+                    <version>${maven-compiler-plugin.version}</version>
                     <configuration>
                         <release>${java.version}</release>
                         <encoding>UTF-8</encoding>
@@ -94,11 +107,11 @@
                 <plugin>
                     <groupId>com.diffplug.spotless</groupId>
                     <artifactId>spotless-maven-plugin</artifactId>
-                    <version>2.46.1</version>
+                    <version>${spotless.version}</version>
                     <configuration>
                         <java>
                             <googleJavaFormat>
-                                <version>1.28.0</version>
+                                <version>${google-java-format.version}</version>
                                 <style>GOOGLE</style>
                             </googleJavaFormat>
                             <removeUnusedImports/>
@@ -108,6 +121,51 @@
                         </java>
                     </configuration>
                 </plugin>
+
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-pmd-plugin</artifactId>
+                    <version>${pmd.version}</version>
+                    <configuration>
+                        <targetJdk>25</targetJdk>
+                        <rulesets>
+                            <ruleset>${session.executionRootDirectory}/config/pmd-rules.xml</ruleset>
+                        </rulesets>
+                        <printFailingErrors>true</printFailingErrors>
+                        <failOnViolation>true</failOnViolation>
+
+                        <failurePriority>5</failurePriority>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+
+                <plugin>
+                    <groupId>com.github.spotbugs</groupId>
+                    <artifactId>spotbugs-maven-plugin</artifactId>
+                    <version>${spotbugs.version}</version>
+                    <configuration>
+                        <failOnError>true</failOnError>
+                        <maxAllowedViolations>0</maxAllowedViolations>
+                        <threshold>Low</threshold>
+                        <effort>Max</effort>
+                        <excludeFilterFile>${session.executionRootDirectory}/config/spotbugs-exclude.xml</excludeFilterFile>
+
+                        <jvmArgs>-XX:+UseSerialGC -XX:TieredStopAtLevel=1</jvmArgs>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
             </plugins>
         </pluginManagement>
 
@@ -116,48 +174,11 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-pmd-plugin</artifactId>
-                <version>3.28.0</version>
-                <configuration>
-                    <targetJdk>25</targetJdk>
-                    <rulesets>
-                        <ruleset>${session.executionRootDirectory}/config/pmd-rules.xml</ruleset>
-                    </rulesets>
-                    <printFailingErrors>true</printFailingErrors>
-                    <failOnViolation>true</failOnViolation>
-
-                    <failurePriority>5</failurePriority>
-                </configuration>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
-
             <plugin>
                 <groupId>com.github.spotbugs</groupId>
                 <artifactId>spotbugs-maven-plugin</artifactId>
-                <version>4.9.8.3</version>
-                <configuration>
-                    <failOnError>true</failOnError>
-                    <maxAllowedViolations>0</maxAllowedViolations>
-                    <threshold>Low</threshold>
-                    <effort>Max</effort>
-                    <excludeFilterFile>${session.executionRootDirectory}/config/spotbugs-exclude.xml</excludeFilterFile>
-
-                    <jvmArgs>-XX:+UseSerialGC -XX:TieredStopAtLevel=1</jvmArgs>
-                </configuration>
-                <executions>
-                    <execution>
-                        <goals>
-                            <goal>check</goal>
-                        </goals>
-                    </execution>
-                </executions>
             </plugin>
-
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
