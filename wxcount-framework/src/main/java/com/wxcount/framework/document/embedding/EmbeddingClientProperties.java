@@ -9,7 +9,7 @@ public class EmbeddingClientProperties {
 
   private boolean enabled = true;
 
-  private int maxTokensPerBatch = 8000;
+  private int maxTokensPerBatch = 1200;
 
   private double requestsPerMinute = 500;
 
