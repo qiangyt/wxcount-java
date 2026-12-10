@@ -21,8 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TenantResolverFilterTest {
@@ -66,7 +65,7 @@ class TenantResolverFilterTest {
 
     filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-    verify(chain, never()).resolve(any());
+    verifyNoInteractions(chain);
     assertTrue(tenantContextEmpty());
   }
 
@@ -78,7 +77,7 @@ class TenantResolverFilterTest {
 
     filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-    verify(chain, never()).resolve(any());
+    verifyNoInteractions(chain);
     assertTrue(tenantContextEmpty());
   }
 
@@ -90,7 +89,7 @@ class TenantResolverFilterTest {
 
     filter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-    verify(chain, never()).resolve(any());
+    verifyNoInteractions(chain);
     assertTrue(tenantContextEmpty());
   }
 
@@ -116,7 +115,7 @@ class TenantResolverFilterTest {
 
     appendFilter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-    verify(chain, never()).resolve(any());
+    verifyNoInteractions(chain);
     assertTrue(tenantContextEmpty());
   }
 
@@ -129,7 +128,7 @@ class TenantResolverFilterTest {
 
     appendFilter.doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
 
-    verify(chain, never()).resolve(any());
+    verifyNoInteractions(chain);
     assertTrue(tenantContextEmpty());
   }
 

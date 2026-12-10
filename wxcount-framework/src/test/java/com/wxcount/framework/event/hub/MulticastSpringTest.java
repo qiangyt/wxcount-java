@@ -436,7 +436,7 @@ class MulticastSpringTest {
         sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
       }
 
-      verify(springPublisher, never()).publishEvent(any());
+      verifyNoInteractions(springPublisher);
 
       TransactionSynchronizationManager.clearSynchronization();
     }

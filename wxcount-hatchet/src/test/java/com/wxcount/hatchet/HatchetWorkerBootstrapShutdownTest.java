@@ -167,6 +167,10 @@ class HatchetWorkerBootstrapShutdownTest {
         }
       } catch (RuntimeException ignored) {
 
+        org.slf4j.LoggerFactory.getLogger(HatchetWorkerBootstrapShutdownTest.class)
+            .atDebug()
+            .setCause(ignored)
+            .log("pushActionsRawPostClose 撞已关闭 observer（预期）");
       }
     }
   }

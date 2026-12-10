@@ -25,9 +25,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @DisplayName("AbstractGroupITBase.resetRedis - SCAN+DEL 键域清理")
@@ -64,7 +65,7 @@ class AbstractGroupITBaseResetRedisTest {
 
     base.resetRedis();
 
-    verify(template, never()).execute(any(RedisCallback.class));
+    verifyNoInteractions(template);
   }
 
   @Test
@@ -77,8 +78,8 @@ class AbstractGroupITBaseResetRedisTest {
 
     base.resetRedis();
 
-    verify(keyCommands).scan(any(KeyScanOptions.class));
-    verify(keyCommands, never()).del(any(byte[][].class));
+    verify(keyCommands).scan(KeyScanOptions.NONE);
+    verifyNoMoreInteractions(keyCommands);
   }
 
   @Test
@@ -113,7 +114,9 @@ class AbstractGroupITBaseResetRedisTest {
     assertThat(captor.getAllValues().get(0).length).isEqualTo(500);
     assertThat(captor.getAllValues().get(1).length).isEqualTo(1);
 
-    verify(keyCommands, never()).keys(any(byte[].class));
+    verify(keyCommands, times(1)).scan(KeyScanOptions.NONE);
+    verify(keyCommands, times(2)).del(captor.capture());
+    verifyNoMoreInteractions(keyCommands);
   }
 
   private Environment env() {

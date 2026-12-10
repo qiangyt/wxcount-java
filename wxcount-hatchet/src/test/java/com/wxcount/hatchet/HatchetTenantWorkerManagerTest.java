@@ -34,8 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -157,7 +157,8 @@ class HatchetTenantWorkerManagerTest {
       manager.start();
       HatchetWorkerBootstrap second = createdBootstraps.get("tenant-a");
 
-      assertThat(first).isSameAs(second);
+      assertThat(first)
+          .isSameAs(second);
     }
   }
 
@@ -243,8 +244,8 @@ class HatchetTenantWorkerManagerTest {
 
       manager.start();
 
-      verify(managementClient, never()).createTenantOrGetExisting(anyString(), anyString());
       verify(managementClient).mintToken("uuid-a", "worker-tenant-a");
+      verifyNoMoreInteractions(managementClient);
     }
 
     @Test

@@ -436,7 +436,7 @@ class HatchetObservationHandlerTest {
 
       handler.onError(ctx);
 
-      Mockito.verify(span, Mockito.never()).error(Mockito.any(Throwable.class));
+      Mockito.verifyNoInteractions(span);
     }
 
     @Test

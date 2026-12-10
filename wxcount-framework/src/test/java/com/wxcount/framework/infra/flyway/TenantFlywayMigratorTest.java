@@ -89,6 +89,8 @@ class TenantFlywayMigratorTest {
       migrator.migrate("x", "abc");
     } catch (Exception ignored) {
 
+      org.slf4j.LoggerFactory.getLogger(TenantFlywayMigratorTest.class)
+          .debug("[tenant-flyway] migrate 后续步骤按设计失败（mock 未配置完整链）: {}", ignored.toString());
     }
     verify(conn).prepareStatement(sqlCaptor.capture());
     verify(stmt).executeUpdate();

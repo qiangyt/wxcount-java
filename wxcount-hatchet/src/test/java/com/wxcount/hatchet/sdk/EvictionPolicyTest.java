@@ -83,8 +83,9 @@ class EvictionPolicyTest {
             .priority(2)
             .build();
 
-    assertThat(policy2).isNotSameAs(policy1);
-    assertThat(policy2).isEqualTo(policy1);
+    assertThat(policy2)
+        .isNotSameAs(policy1)
+        .isEqualTo(policy1);
     assertThat(policy2.hashCode()).isEqualTo(policy1.hashCode());
   }
 

@@ -30,9 +30,9 @@ import org.springframework.amqp.rabbit.listener.api.ChannelAwareMessageListener;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class RabbitTransportSubscriberTest {
@@ -55,11 +55,7 @@ class RabbitTransportSubscriberTest {
     newSubscriber().consumeMessage("q", received::set, message, channel);
 
     verify(channel).basicAck(7L, false);
-    verify(channel, never())
-        .basicNack(
-            org.mockito.ArgumentMatchers.anyLong(),
-            org.mockito.ArgumentMatchers.anyBoolean(),
-            org.mockito.ArgumentMatchers.anyBoolean());
+    verifyNoMoreInteractions(channel);
     assertThat(received.get().eventId()).isEqualTo("evt-ok-1");
   }
 
@@ -78,9 +74,7 @@ class RabbitTransportSubscriberTest {
             channel);
 
     verify(channel).basicNack(3L, false, true);
-    verify(channel, never())
-        .basicAck(
-            org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyBoolean());
+    verifyNoMoreInteractions(channel);
   }
 
   @Test

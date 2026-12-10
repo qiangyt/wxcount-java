@@ -14,7 +14,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentMatchers;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 
@@ -24,10 +23,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class TenantSchemaMigratorTest {
@@ -72,8 +71,7 @@ class TenantSchemaMigratorTest {
 
     migrator.migrateAllTenants();
 
-    verify(tenantFlywayMigrator, never())
-        .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+    verifyNoInteractions(tenantFlywayMigrator);
   }
 
   @Test
@@ -90,8 +88,7 @@ class TenantSchemaMigratorTest {
 
     verify(tenantFlywayMigrator).migrate("a", "tenant_a");
     verify(tenantFlywayMigrator).migrate("b", "tenant_b");
-    verify(tenantFlywayMigrator, times(2))
-        .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+    verifyNoMoreInteractions(tenantFlywayMigrator);
   }
 
   @Test
@@ -110,8 +107,7 @@ class TenantSchemaMigratorTest {
       assertDoesNotThrow(migrator::migrateAllTenants);
 
       verify(tenantFlywayMigrator).migrate("ok", "tenant_ok");
-      verify(tenantFlywayMigrator, times(1))
-          .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+      verifyNoMoreInteractions(tenantFlywayMigrator);
       long skipLogs =
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)
@@ -174,8 +170,8 @@ class TenantSchemaMigratorTest {
       List<String> schemas = migrator.loadActiveTenantSchemas();
 
       assertTrue(schemas.isEmpty(), "absent port should be treated as an empty list");
-      verify(tenantFlywayMigrator, never())
-          .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
+
+      verifyNoInteractions(tenantFlywayMigrator);
       assertTrue(
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)

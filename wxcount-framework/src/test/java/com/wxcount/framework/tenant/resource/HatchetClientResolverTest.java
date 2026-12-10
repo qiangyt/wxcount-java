@@ -36,9 +36,9 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -139,7 +139,8 @@ class HatchetClientResolverTest {
       InOrder inOrder = inOrder(tenantContext, perTenantClient);
       inOrder.verify(tenantContext).getCurrentTenantCode();
       inOrder.verify(perTenantClient).trigger(eq("sample-workflow"));
-      verify(defaultHatchetClient, never()).trigger(any(String.class));
+
+      verifyNoInteractions(defaultHatchetClient);
 
       assertThat(runId).isEqualTo("mock-run-id");
     }
@@ -215,7 +216,8 @@ class HatchetClientResolverTest {
       resolver.cancelRun("run-id-123");
 
       verify(perTenantClient).cancel(eq("run-id-123"));
-      verify(defaultHatchetClient, never()).cancel(any(String.class));
+
+      verifyNoInteractions(defaultHatchetClient);
     }
   }
 

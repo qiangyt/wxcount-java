@@ -64,7 +64,16 @@ class GroupResourceCleanupTest {
   void destroy_noSlotProperties_noop() {
     cleanup.destroy();
 
-    verify(env, times(5)).getProperty(anyString());
+    org.mockito.ArgumentCaptor<String> keysCaptor =
+        org.mockito.ArgumentCaptor.forClass(String.class);
+    verify(env, times(5)).getProperty(keysCaptor.capture());
+    org.assertj.core.api.Assertions.assertThat(keysCaptor.getAllValues())
+        .containsExactly(
+            "wxcount.it.group.pg-slot",
+            "wxcount.it.group.redis-slot",
+            "wxcount.it.group.es-slot",
+            "wxcount.it.group.minio-slot-test",
+            "wxcount.it.group.minio-slot-other");
   }
 
   @Test

@@ -25,12 +25,11 @@ import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -76,9 +75,9 @@ class HatchetWorkflowAutoRegistrarTest {
     verify(hatchetClient, times(1)).registerWorkflow(FakeDurableWorkflow.class);
 
     InOrder inOrder = Mockito.inOrder(bootstrap);
-    inOrder.verify(bootstrap).registerWorkflows(anyList());
-    inOrder.verify(bootstrap).register(any(String.class), anyList(), anyList());
-    inOrder.verify(bootstrap).startHeartbeat(any(Duration.class));
+    inOrder.verify(bootstrap).registerWorkflows(List.of(stepBean, durableBean));
+    inOrder.verify(bootstrap).register(eq("test-worker"), eq(List.of()), eq(List.of()));
+    inOrder.verify(bootstrap).startHeartbeat(Duration.ofSeconds(5));
     inOrder.verify(bootstrap).listenWithDispatcher();
   }
 
@@ -89,10 +88,7 @@ class HatchetWorkflowAutoRegistrarTest {
 
     registrar.run(new DefaultApplicationArguments());
 
-    verify(bootstrap, times(0)).registerWorkflows(anyList());
-    verify(bootstrap, times(0)).register(any(String.class), anyList(), anyList());
-    verify(hatchetClient, times(0)).registerWorkflow(any());
-    verify(bootstrap, times(0)).listenWithDispatcher();
+    verifyNoInteractions(bootstrap, hatchetClient);
   }
 
   @Workflow(name = "fake-step-wf", version = "v1.0.0")

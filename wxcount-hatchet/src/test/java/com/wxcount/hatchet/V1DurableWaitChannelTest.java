@@ -414,8 +414,16 @@ class V1DurableWaitChannelTest {
                       List.of(WaitCondition.sleepFor(Duration.ofMinutes(1))));
                 } catch (com.wxcount.hatchet.sdk.HatchetStateException e) {
 
+                  org.slf4j.LoggerFactory.getLogger(V1DurableWaitChannelTest.class)
+                      .atDebug()
+                      .setCause(e)
+                      .log("waitFor 以预期 HatchetStateException 退出（stopped）");
                 } catch (IllegalStateException e) {
 
+                  org.slf4j.LoggerFactory.getLogger(V1DurableWaitChannelTest.class)
+                      .atDebug()
+                      .setCause(e)
+                      .log("waitFor 以预期 IllegalStateException 退出（stream half-closed 竞态）");
                 } catch (InterruptedException e) {
                   Thread.currentThread().interrupt();
                 } finally {

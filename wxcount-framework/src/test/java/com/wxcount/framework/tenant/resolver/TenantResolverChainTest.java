@@ -19,11 +19,10 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class TenantResolverChainTest {
@@ -55,7 +54,8 @@ class TenantResolverChainTest {
 
     assertTrue(result.isPresent());
     assertEquals("yuncui", result.get());
-    verify(jwtResolver, never()).resolve(any());
+
+    verifyNoInteractions(jwtResolver);
   }
 
   @Test
@@ -97,7 +97,8 @@ class TenantResolverChainTest {
         new TenantResolverChain(List.of(headerResolver, jwtResolver), lookup);
 
     assertThrows(BadRequestException.class, () -> chain.resolve(request));
-    verify(jwtResolver, never()).resolve(any());
+
+    verifyNoInteractions(jwtResolver);
   }
 
   @Test

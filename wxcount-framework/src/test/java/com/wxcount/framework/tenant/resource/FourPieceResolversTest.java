@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class FourPieceResolversTest {
@@ -322,7 +323,7 @@ class FourPieceResolversTest {
         TenantNotFoundException.class,
         () -> resolver.triggerWorkflow("provision_tenant", Map.of()));
 
-    verify(client, org.mockito.Mockito.never()).trigger(org.mockito.ArgumentMatchers.anyString());
+    verifyNoInteractions(client);
   }
 
   @Test

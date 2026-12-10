@@ -55,7 +55,8 @@ class HatchetTenantChannelFactoryTest {
     ManagedChannel first = factory.getChannel(TENANT_A, TOKEN_A);
     ManagedChannel second = factory.getChannel(TENANT_A, TOKEN_A);
 
-    assertThat(first).isSameAs(second);
+    assertThat(first)
+        .isSameAs(second);
 
     assertThat(createdChannels).hasSize(1);
   }
@@ -112,7 +113,8 @@ class HatchetTenantChannelFactoryTest {
 
     ManagedChannel recreated = factory.getChannel(TENANT_A, TOKEN_A);
     assertThat(recreated).isNotNull();
-    assertThat(recreated).isNotSameAs(original);
+    assertThat(recreated)
+        .isNotSameAs(original);
   }
 
   @Test

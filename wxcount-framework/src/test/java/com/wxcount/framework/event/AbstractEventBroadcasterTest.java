@@ -15,7 +15,6 @@ import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -139,8 +138,8 @@ class AbstractEventBroadcasterTest {
     broadcaster.capturedHandler.handle("json");
 
     assertThat(received).hasSize(1);
-    verify(tenantContext, never()).setCurrentTenantCode(any());
-    verify(tenantContext, never()).clear();
+
+    verifyNoInteractions(tenantContext);
   }
 
   static class TestBroadcaster extends AbstractEventBroadcaster {

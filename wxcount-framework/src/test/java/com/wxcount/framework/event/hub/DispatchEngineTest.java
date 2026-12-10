@@ -311,7 +311,7 @@ class DispatchEngineTest {
       verify(unicastSelector, times(1)).select(anyList(), eq(def));
       assertTrue(subscriber.wasCalled());
 
-      verify(springPublisher, never()).publishEvent(any());
+      verifyNoInteractions(springPublisher);
     }
   }
 

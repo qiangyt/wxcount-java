@@ -121,8 +121,16 @@ class V1DurableWaitChannelNettyConcurrencyTest {
                   }
                 } catch (HatchetStateException e) {
 
+                  org.slf4j.LoggerFactory.getLogger(V1DurableWaitChannelNettyConcurrencyTest.class)
+                      .atDebug()
+                      .setCause(e)
+                      .log("waitFor 以预期 HatchetStateException 退出（stop 后 failAllPending）");
                 } catch (IllegalStateException e) {
 
+                  org.slf4j.LoggerFactory.getLogger(V1DurableWaitChannelNettyConcurrencyTest.class)
+                      .atDebug()
+                      .setCause(e)
+                      .log("waitFor 以预期 IllegalStateException 退出（stream half-closed 竟态）");
                 } catch (StatusRuntimeException e) {
 
                   String msg = e.getMessage() == null ? "" : e.getMessage();

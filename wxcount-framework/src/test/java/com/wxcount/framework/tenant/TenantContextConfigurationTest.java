@@ -38,7 +38,9 @@ class TenantContextConfigurationTest {
         context -> {
           TenantContext first = context.getBean("threadLocalTenantContext", TenantContext.class);
           TenantContext second = context.getBean("threadLocalTenantContext", TenantContext.class);
-          assertThat(first).isSameAs(second);
+
+          assertThat(first)
+              .isSameAs(second);
         });
   }
 }

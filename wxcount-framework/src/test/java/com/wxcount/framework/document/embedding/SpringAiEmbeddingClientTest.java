@@ -28,10 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -182,7 +180,8 @@ class SpringAiEmbeddingClientTest {
     BadRequestException e = assertThrows(BadRequestException.class, () -> client.embed("x"));
 
     assertEquals("INFRA-4005", e.getErrorCode().code());
-    verify(model, never()).embed(any(String.class));
+
+    verifyNoInteractions(model);
   }
 
   @Test
@@ -252,7 +251,12 @@ class SpringAiEmbeddingClientTest {
     List<float[]> vectors = client.embedAll(texts);
 
     assertEquals(8, vectors.size());
-    verify(model, times(8)).embed(anyList());
+
+    org.mockito.ArgumentCaptor<List<String>> batchCaptor =
+        org.mockito.ArgumentCaptor.forClass(List.class);
+    verify(model, times(8)).embed(batchCaptor.capture());
+    List<String> batchedTexts = batchCaptor.getAllValues().stream().flatMap(List::stream).toList();
+    assertEquals(texts, batchedTexts);
 
     assertTrue(maxInFlight.get() <= 2, "maxInFlight=" + maxInFlight.get());
   }

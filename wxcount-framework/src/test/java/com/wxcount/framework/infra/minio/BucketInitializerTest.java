@@ -7,7 +7,6 @@ package com.wxcount.framework.infra.minio;
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.SystemException;
 import io.minio.BucketExistsArgs;
-import io.minio.MakeBucketArgs;
 import io.minio.MinioClient;
 import io.minio.RemoveBucketArgs;
 import io.minio.errors.ErrorResponseException;
@@ -21,8 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class BucketInitializerTest {
@@ -44,7 +44,8 @@ class BucketInitializerTest {
   void createBucket_blankBucketName_throws() throws Exception {
     assertThrows(BadRequestException.class, () -> initializer.createBucket(null));
     assertThrows(BadRequestException.class, () -> initializer.createBucket(""));
-    verify(minioClient, never()).bucketExists(any(BucketExistsArgs.class));
+
+    verifyNoInteractions(minioClient);
   }
 
   @Test
@@ -52,8 +53,13 @@ class BucketInitializerTest {
   void createBucket_alreadyExists_skips() throws Exception {
     when(minioClient.bucketExists(any(BucketExistsArgs.class))).thenReturn(true);
     initializer.createBucket("existing-bucket");
-    verify(minioClient).bucketExists(any(BucketExistsArgs.class));
-    verify(minioClient, never()).makeBucket(any(MakeBucketArgs.class));
+
+    org.mockito.ArgumentCaptor<io.minio.BucketExistsArgs> existsCaptor =
+        org.mockito.ArgumentCaptor.forClass(io.minio.BucketExistsArgs.class);
+    verify(minioClient).bucketExists(existsCaptor.capture());
+    org.junit.jupiter.api.Assertions.assertEquals(
+        "existing-bucket", existsCaptor.getValue().bucket());
+    verifyNoMoreInteractions(minioClient);
   }
 
   @Test
@@ -61,7 +67,8 @@ class BucketInitializerTest {
   void deleteBucket_blankBucketName_throws() throws Exception {
     assertThrows(BadRequestException.class, () -> initializer.deleteBucket(null));
     assertThrows(BadRequestException.class, () -> initializer.deleteBucket(""));
-    verify(minioClient, never()).removeBucket(any(RemoveBucketArgs.class));
+
+    verifyNoInteractions(minioClient);
   }
 
   @Test
@@ -94,6 +101,9 @@ class BucketInitializerTest {
   @DisplayName("deleteBucket: successful delete -> calls removeBucket")
   void deleteBucket_success() throws Exception {
     initializer.deleteBucket("test-bucket");
-    verify(minioClient).removeBucket(any(RemoveBucketArgs.class));
+    org.mockito.ArgumentCaptor<io.minio.RemoveBucketArgs> removeCaptor =
+        org.mockito.ArgumentCaptor.forClass(io.minio.RemoveBucketArgs.class);
+    verify(minioClient).removeBucket(removeCaptor.capture());
+    org.junit.jupiter.api.Assertions.assertEquals("test-bucket", removeCaptor.getValue().bucket());
   }
 }
