@@ -10,7 +10,15 @@ import java.util.Map;
 import javax.sql.DataSource;
 
 public record GroupSpec(
-    String groupName, List<String> tenantCodes, boolean redis, SeedHook seedHook) {
+    String groupName,
+    List<String> tenantCodes,
+    boolean redis,
+    String sharedMigrationLocation,
+    SeedHook seedHook) {
+
+  public GroupSpec(String groupName, List<String> tenantCodes, boolean redis, SeedHook seedHook) {
+    this(groupName, tenantCodes, redis, "classpath:db/migration/shared", seedHook);
+  }
 
   @FunctionalInterface
   public interface SeedHook {

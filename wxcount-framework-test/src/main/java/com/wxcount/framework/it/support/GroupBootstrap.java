@@ -163,9 +163,7 @@ public final class GroupBootstrap {
     config.setMaximumPoolSize(4);
     config.setConnectionInitSql("SET search_path TO " + sharedSchema + ", public");
     try (HikariDataSource ds = new HikariDataSource(config)) {
-      flyway(ds, "classpath:db/migration/shared", sharedSchema);
-
-      seedIamBuiltinData(ds, sharedSchema, tenantSchemas.keySet());
+      flyway(ds, spec.sharedMigrationLocation(), sharedSchema);
       insertTenants(ds, sharedSchema, tenantSchemas, tenantBucketPrefix);
       for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
         flyway(ds, "classpath:db/migration/tenant", e.getValue());
