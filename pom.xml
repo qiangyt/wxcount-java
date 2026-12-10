@@ -12,7 +12,7 @@
 
     <groupId>com.wxcount</groupId>
     <artifactId>wxcount-parent</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>${revision}</version>
     <packaging>pom</packaging>
 
     <name>wxcount-parent</name>
@@ -30,6 +30,8 @@
 
         <spotbugs-annotations.version>4.9.8</spotbugs-annotations.version>
         <license-maven-plugin.version>5.1.2</license-maven-plugin.version>
+
+        <flatten-maven-plugin.version>1.7.3</flatten-maven-plugin.version>
         <httpclient5.version>5.5.2</httpclient5.version>
         <guava.version>33.3.1-jre</guava.version>
         <pdfbox.version>3.0.5</pdfbox.version>
@@ -251,6 +253,16 @@
                     <artifactId>license-maven-plugin</artifactId>
                     <version>${license-maven-plugin.version}</version>
                 </plugin>
+
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>flatten-maven-plugin</artifactId>
+                    <version>${flatten-maven-plugin.version}</version>
+                    <configuration>
+                        <updatePomFile>true</updatePomFile>
+                        <flattenMode>resolveCiFriendliesOnly</flattenMode>
+                    </configuration>
+                </plugin>
             </plugins>
         </pluginManagement>
 
@@ -300,6 +312,27 @@
                         </licenseSet>
                     </licenseSets>
                 </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>flatten-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>flatten</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>flatten</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>flatten.clean</id>
+                        <phase>clean</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>

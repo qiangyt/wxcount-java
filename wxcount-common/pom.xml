@@ -13,7 +13,7 @@
     <parent>
         <groupId>com.wxcount</groupId>
         <artifactId>wxcount-parent</artifactId>
-        <version>0.1.0-SNAPSHOT</version>
+        <version>${revision}</version>
     </parent>
 
     <artifactId>wxcount-common</artifactId>
