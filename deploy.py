@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# Copyright (c) 2026 tangka
+# Copyright (c) 2026 Yiting Qiang
 # SPDX-License-Identifier: MIT
 #
 

@@ -1,10 +1,12 @@
 /*
- * Copyright (c) 2026 tangka
+ * Copyright (c) 2026 Yiting Qiang
  * SPDX-License-Identifier: MIT
  */
 package com.wxcount.common.rest;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import org.apache.hc.client5.http.config.RequestConfig;
@@ -56,6 +58,14 @@ public class ApiClient implements AutoCloseable {
 
   public ApiClient withBearerToken(String token) {
     headerProvider.withBearerToken(token);
+    return this;
+  }
+
+  public ApiClient withBasicAuth(String username, String password) {
+    String credentials = username + ":" + password;
+    String encoded =
+        Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
+    headerProvider.withHeader("Authorization", "Basic " + encoded);
     return this;
   }
 
