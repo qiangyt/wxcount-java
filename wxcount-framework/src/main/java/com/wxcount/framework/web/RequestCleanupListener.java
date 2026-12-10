@@ -31,6 +31,7 @@ final class RequestCleanupListener implements AsyncListener {
   }
 
   @Override
+  @SuppressWarnings("PMD.UncommentedEmptyMethodBody")
   public void onStartAsync(AsyncEvent event) {
 
   }
