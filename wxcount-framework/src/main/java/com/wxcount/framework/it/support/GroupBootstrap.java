@@ -34,6 +34,12 @@ public final class GroupBootstrap {
   public static final String KAILASH_AUTH_PASSWORD =
       System.getenv().getOrDefault("KAILASH_E2E_PASSWORD", "kailash_dev_e2e");
 
+  private static final String CALLER_APP = "wxcount-it";
+
+  private static String callerRun(String label) {
+    return label + "-" + System.currentTimeMillis();
+  }
+
   private static final Map<String, KailashSlot> SLOTS = new ConcurrentHashMap<>();
 
   private GroupBootstrap() {}
@@ -63,13 +69,13 @@ public final class GroupBootstrap {
         sharedSchema,
         tenantSchemas.keySet());
 
+    PgSlotSpec pgSpec =
+        new PgSlotSpec(spec.groupName() + "_it_" + suffix, new PgSeedSpec(List.of()), true);
+    pgSpec.setCallerApp(CALLER_APP);
+    pgSpec.setCallerRun(callerRun(spec.groupName() + "-pg"));
     KailashSlotExtension pgSlot =
         KailashSlotExtension.forSpec(
-            KAILASH_BASE_URL,
-            new PgSlotSpec(spec.groupName() + "_it_" + suffix, new PgSeedSpec(List.of()), true),
-            false,
-            KAILASH_AUTH_USER,
-            KAILASH_AUTH_PASSWORD);
+            KAILASH_BASE_URL, pgSpec, false, KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
     pgSlot.acquireNow();
 
     KailashSlot pg = pgSlot.slot();
@@ -81,13 +87,12 @@ public final class GroupBootstrap {
     String redisSlotId = null;
     KailashSlotExtension redisSlot = null;
     if (spec.redis()) {
+      RedisSlotSpec redisSpec = new RedisSlotSpec(new RedisSeedSpec(List.of()));
+      redisSpec.setCallerApp(CALLER_APP);
+      redisSpec.setCallerRun(callerRun(spec.groupName() + "-redis"));
       redisSlot =
           KailashSlotExtension.forSpec(
-              KAILASH_BASE_URL,
-              new RedisSlotSpec(new RedisSeedSpec(List.of())),
-              false,
-              KAILASH_AUTH_USER,
-              KAILASH_AUTH_PASSWORD);
+              KAILASH_BASE_URL, redisSpec, false, KAILASH_AUTH_USER, KAILASH_AUTH_PASSWORD);
       redisSlot.acquireNow();
       KailashSlot redis = redisSlot.slot();
       redisSlotId = redis.slot().slotId();
