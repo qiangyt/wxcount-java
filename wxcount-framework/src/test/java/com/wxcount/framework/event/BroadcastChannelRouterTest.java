@@ -64,6 +64,36 @@ class BroadcastChannelRouterTest {
   }
 
   @Test
+  @DisplayName("tenantChannel: non-empty prefix -> t:<code>:events:<prefix>:<topic>")
+  void tenantChannel_withSlotPrefix() {
+    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    var r = new BroadcastChannelRouter(tenantContext, "kg_abc12345");
+
+    assertThat(r.tenantChannel("config.reload"))
+        .isEqualTo("t:guolian:events:kg_abc12345:config.reload");
+  }
+
+  @Test
+  @DisplayName(
+      "tenantChannel: empty prefix -> legacy format t:<code>:events:<topic> unchanged char-by-char")
+  void tenantChannel_emptyPrefix_fallsBackToLegacyFormat() {
+    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    var r = new BroadcastChannelRouter(tenantContext, "");
+
+    assertThat(r.tenantChannel("config.reload")).isEqualTo("t:guolian:events:config.reload");
+  }
+
+  @Test
+  @DisplayName(
+      "tenantChannel: null prefix normalized to empty -> legacy format t:<code>:events:<topic>")
+  void tenantChannel_nullPrefix_treatedAsEmpty() {
+    when(tenantContext.getCurrentTenantCode()).thenReturn("guolian");
+    var r = new BroadcastChannelRouter(tenantContext, null);
+
+    assertThat(r.tenantChannel("tenant.changed")).isEqualTo("t:guolian:events:tenant.changed");
+  }
+
+  @Test
   @DisplayName("tenantChannel: no TenantContext -> fail-fast throws TenantContextNotSetException")
   void tenant_channel_no_context_fail_fast() {
     when(tenantContext.getCurrentTenantCode())

@@ -23,7 +23,11 @@ public class BroadcastChannelRouter {
   }
 
   public String tenantChannel(String topic) {
-    return String.format(TENANT_CHANNEL_FORMAT, tenantContext.getCurrentTenantCode(), topic);
+    String code = tenantContext.getCurrentTenantCode();
+    if (globalChannelPrefix.isEmpty()) {
+      return String.format(TENANT_CHANNEL_FORMAT, code, topic);
+    }
+    return "t:" + code + ":events:" + globalChannelPrefix + ":" + topic;
   }
 
   public String globalChannel(String topic) {

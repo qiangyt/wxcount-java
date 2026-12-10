@@ -389,7 +389,7 @@ public final class GroupBootstrap {
     }
   }
 
-  private static void registerProperties(
+  static void registerProperties(
       DynamicPropertyRegistry registry,
       GroupSpec spec,
       KailashSlotExtension pgSlot,
@@ -410,7 +410,11 @@ public final class GroupBootstrap {
     registry.add("wxcount.it.group.pg-slot", () -> pgSlotId);
     registry.add("wxcount.it.group.schema.shared", () -> sharedSchema);
 
-    registry.add("wxcount.broadcast.global-channel-prefix", () -> sharedSchema);
+    String broadcastPrefix =
+        redisSlot != null && redisSlot.slot().channelPrefix() != null
+            ? redisSlot.slot().channelPrefix()
+            : sharedSchema;
+    registry.add("wxcount.broadcast.global-channel-prefix", () -> broadcastPrefix);
 
     registry.add("wxcount.infra.minio.tenant-bucket-prefix", () -> tenantBucketPrefix);
     for (Map.Entry<String, String> e : tenantSchemas.entrySet()) {
@@ -424,15 +428,13 @@ public final class GroupBootstrap {
     }
     if (redisSlot != null) {
       registry.add("wxcount.it.group.redis-slot", () -> redisSlotId);
-      registry.add(
-          "spring.data.redis.host",
-          () -> KailashRedisConnections.extractHost(redisSlot.endpoint()));
-      registry.add(
-          "spring.data.redis.port",
-          () -> KailashRedisConnections.extractPort(redisSlot.endpoint()));
+      registry.add("spring.data.redis.host", () -> extractHost(redisSlot.endpoint()));
+      registry.add("spring.data.redis.port", () -> extractPort(redisSlot.endpoint()));
 
-      if (redisSlot.credentials() != null && redisSlot.credentials().password() != null) {
+      if (redisSlot.credentials() != null && redisSlot.credentials().username() != null) {
         registry.add("spring.data.redis.username", () -> redisSlot.credentials().username());
+      }
+      if (redisSlot.credentials() != null && redisSlot.credentials().password() != null) {
         registry.add("spring.data.redis.password", () -> redisSlot.credentials().password());
       }
       Integer dbIndex = KailashRedisSupport.parseDatabase(redisSlot.slot().resourceName());
@@ -441,5 +443,31 @@ public final class GroupBootstrap {
         registry.add("spring.data.redis.database", () -> dbIndex);
       }
     }
+  }
+
+  static String extractHost(String endpoint) {
+    if (endpoint == null) {
+      return "localhost";
+    }
+    int slash = endpoint.indexOf("//");
+    if (slash < 0) {
+      return "localhost";
+    }
+    String afterScheme = endpoint.substring(slash + 2);
+    int colon = afterScheme.indexOf(':');
+    return colon > 0 ? afterScheme.substring(0, colon) : afterScheme;
+  }
+
+  static String extractPort(String endpoint) {
+    if (endpoint == null) {
+      return "6379";
+    }
+    int slash = endpoint.indexOf("//");
+    if (slash < 0) {
+      return "6379";
+    }
+    String afterScheme = endpoint.substring(slash + 2);
+    int colon = afterScheme.indexOf(':');
+    return colon > 0 ? afterScheme.substring(colon + 1) : "6379";
   }
 }
