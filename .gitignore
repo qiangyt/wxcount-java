@@ -22,6 +22,7 @@ replay_pid*
 .env.local
 
 __pycache__/
+.mypy_cache/
 
 /venv/
 /build.log
