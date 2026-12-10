@@ -424,10 +424,15 @@ public final class GroupBootstrap {
     }
     if (redisSlot != null) {
       registry.add("wxcount.it.group.redis-slot", () -> redisSlotId);
-      registry.add("spring.data.redis.host", () -> extractHost(redisSlot.endpoint()));
-      registry.add("spring.data.redis.port", () -> extractPort(redisSlot.endpoint()));
+      registry.add(
+          "spring.data.redis.host",
+          () -> KailashRedisConnections.extractHost(redisSlot.endpoint()));
+      registry.add(
+          "spring.data.redis.port",
+          () -> KailashRedisConnections.extractPort(redisSlot.endpoint()));
 
       if (redisSlot.credentials() != null && redisSlot.credentials().password() != null) {
+        registry.add("spring.data.redis.username", () -> redisSlot.credentials().username());
         registry.add("spring.data.redis.password", () -> redisSlot.credentials().password());
       }
       Integer dbIndex = KailashRedisSupport.parseDatabase(redisSlot.slot().resourceName());
@@ -436,31 +441,5 @@ public final class GroupBootstrap {
         registry.add("spring.data.redis.database", () -> dbIndex);
       }
     }
-  }
-
-  static String extractHost(String endpoint) {
-    if (endpoint == null) {
-      return "localhost";
-    }
-    int slash = endpoint.indexOf("//");
-    if (slash < 0) {
-      return "localhost";
-    }
-    String afterScheme = endpoint.substring(slash + 2);
-    int colon = afterScheme.indexOf(':');
-    return colon > 0 ? afterScheme.substring(0, colon) : afterScheme;
-  }
-
-  static String extractPort(String endpoint) {
-    if (endpoint == null) {
-      return "6379";
-    }
-    int slash = endpoint.indexOf("//");
-    if (slash < 0) {
-      return "6379";
-    }
-    String afterScheme = endpoint.substring(slash + 2);
-    int colon = afterScheme.indexOf(':');
-    return colon > 0 ? afterScheme.substring(colon + 1) : "6379";
   }
 }
