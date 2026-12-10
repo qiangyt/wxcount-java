@@ -55,7 +55,7 @@ public final class GroupBootstrap {
     KailashSlotExtension pgSlot =
         KailashSlotExtension.forSpec(
             KAILASH_BASE_URL,
-            new PgSlotSpec(spec.groupName() + "_it_" + suffix, "", new PgSeedSpec(List.of())),
+            new PgSlotSpec(spec.groupName() + "_it_" + suffix, new PgSeedSpec(List.of()), true),
             false);
     pgSlot.acquireNow();
 

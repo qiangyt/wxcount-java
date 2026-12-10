@@ -24,6 +24,10 @@ public final class ItInfraImages {
     return require("MINIO_MC_IMAGE");
   }
 
+  public static String mysql() {
+    return require("MYSQL_IMAGE");
+  }
+
   public static String litellm() {
     return require("LITELLM_IMAGE");
   }
