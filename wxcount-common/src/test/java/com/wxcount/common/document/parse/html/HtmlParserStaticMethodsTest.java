@@ -183,24 +183,16 @@ class HtmlParserStaticMethodsTest {
       assertEquals(h1root.id(), h2child.parentId());
       assertEquals("root", h2child.pathInfo().pathContext());
 
-      assertEquals(
-          h1root.id(),
-          h2sibling.parentId(),
-          "h2 sibling 同级替换栈顶后 parent 回到 h1root");
+      assertEquals(h1root.id(), h2sibling.parentId(), "h2 sibling 同级替换栈顶后 parent 回到 h1root");
       assertEquals("root", h2sibling.pathInfo().pathContext(), "栈 = [root, sibling] → root");
 
       assertEquals(BlockType.TEXT, pX.blockType());
       assertEquals(h2sibling.id(), pX.parentId());
       assertEquals(
-          "root//sibling",
-          pX.pathInfo().pathContext(),
-          "p 路径只含 root→sibling（child 已出栈，不在路径上）");
+          "root//sibling", pX.pathInfo().pathContext(), "p 路径只含 root→sibling（child 已出栈，不在路径上）");
 
-      List<Integer> pathNodeIds =
-          pX.pathInfo().path().stream().map(e -> e.nodeId()).toList();
-      assertTrue(
-          !pathNodeIds.contains(h2child.id()),
-          "p.path 不应含已出栈的 h2 child");
+      List<Integer> pathNodeIds = pX.pathInfo().path().stream().map(e -> e.nodeId()).toList();
+      assertTrue(!pathNodeIds.contains(h2child.id()), "p.path 不应含已出栈的 h2 child");
     }
 
     @Test
@@ -221,8 +213,7 @@ class HtmlParserStaticMethodsTest {
     @DisplayName("ul/ol/li → LIST_ITEM，父 = 当前标题；嵌套 li 内其它标签不影响")
     void parseHierarchical_listItems() {
       Element body =
-          Jsoup.parse(
-                  "<body><h1>H</h1><ul><li>一</li><li>二</li></ul><ol><li>三</li></ol></body>")
+          Jsoup.parse("<body><h1>H</h1><ul><li>一</li><li>二</li></ul><ol><li>三</li></ol></body>")
               .body();
       ParseIR ir = HtmlParser.parseHierarchical(body);
 
@@ -238,8 +229,7 @@ class HtmlParserStaticMethodsTest {
     @Test
     @DisplayName("未识别容器（span）下钻到结构元素（title/p）")
     void parseHierarchical_descendsIntoSpan() {
-      Element body =
-          Jsoup.parse("<body><span><h1>深</h1><p>段落</p></span></body>").body();
+      Element body = Jsoup.parse("<body><span><h1>深</h1><p>段落</p></span></body>").body();
       ParseIR ir = HtmlParser.parseHierarchical(body);
 
       assertEquals(2, ir.nodes().size(), "span 不算结构元素，下钻到 h1 + p");
@@ -251,8 +241,7 @@ class HtmlParserStaticMethodsTest {
     @DisplayName("未识别自定义标签（custom）走 default 分支下钻到子级结构元素")
     void parseHierarchical_unknownTagFallsThroughToDescend() {
 
-      Element body =
-          Jsoup.parse("<body><custom><h1>深</h1></custom></body>").body();
+      Element body = Jsoup.parse("<body><custom><h1>深</h1></custom></body>").body();
       ParseIR ir = HtmlParser.parseHierarchical(body);
 
       assertEquals(1, ir.nodes().size());

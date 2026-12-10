@@ -61,8 +61,7 @@ class EasyDocClientUtilsTest {
     void classify_5xx_transient() {
       for (int status : new int[] {500, 502, 503, 504}) {
         EasyDocException e = EasyDocClient.classifyHttpError("submit", status, "upstream");
-        assertFalse(
-            e instanceof EasyDocPermanentException, status + " 不应是永久异常子类");
+        assertFalse(e instanceof EasyDocPermanentException, status + " 不应是永久异常子类");
         assertFalse(e.isPermanent(), status + " 应分类为瞬时");
       }
     }
@@ -72,8 +71,7 @@ class EasyDocClientUtilsTest {
     void classify_other4xx_transient() {
       for (int status : new int[] {403, 404, 408}) {
         EasyDocException e = EasyDocClient.classifyHttpError("submit", status, "client err");
-        assertFalse(
-            e instanceof EasyDocPermanentException, status + " 不应被盲目升级为永久");
+        assertFalse(e instanceof EasyDocPermanentException, status + " 不应被盲目升级为永久");
         assertFalse(e.isPermanent(), status + " 应走瞬时档（保守重试）");
       }
     }
@@ -111,12 +109,11 @@ class EasyDocClientUtilsTest {
     @DisplayName("165 KiB 大 body → 全量读出（防 C1 回归：旧实现截到 8 KiB 把 JSON 砍坏）")
     void readBody_large() throws IOException {
       String sample = readResource("/parse/easydoc-sample-output.json");
-      assertTrue(
-          sample.length() > 8 * 1024,
-          "样本应 > 8 KiB 才暴露截断缺陷，实际=" + sample.length());
+      assertTrue(sample.length() > 8 * 1024, "样本应 > 8 KiB 才暴露截断缺陷，实际=" + sample.length());
 
       ByteArrayEntity entity =
-          new ByteArrayEntity(sample.getBytes(StandardCharsets.UTF_8), ContentType.APPLICATION_OCTET_STREAM);
+          new ByteArrayEntity(
+              sample.getBytes(StandardCharsets.UTF_8), ContentType.APPLICATION_OCTET_STREAM);
 
       String out = EasyDocClient.readBody(entity);
       assertEquals(sample.length(), out.length(), "全量读出，字节长度一致");

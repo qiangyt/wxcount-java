@@ -157,15 +157,7 @@ class EasyDocParserUtilsTest {
     void rebuild_preservesOtherFields() {
       Node node =
           new Node(
-              BlockType.FIGURE,
-              "img-text",
-              List.of(),
-              9,
-              1,
-              null,
-              List.of(),
-              "vlm summary",
-              null);
+              BlockType.FIGURE, "img-text", List.of(), 9, 1, null, List.of(), "vlm summary", null);
       PathEntry root = new PathEntry(-1, "Title", "doc");
 
       Node out = EasyDocParser.rebuildWithRootPath(node, root);
@@ -280,12 +272,12 @@ class EasyDocParserUtilsTest {
       long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000;
 
       assertTrue(
-          elapsedMillis >= 70 && elapsedMillis < 1000,
-          "应至少睡 70ms，实测=" + elapsedMillis + "ms");
+          elapsedMillis >= 70 && elapsedMillis < 1000, "应至少睡 70ms，实测=" + elapsedMillis + "ms");
     }
 
     @Test
-    @DisplayName("Thread.currentThread().interrupt() 后 sleep → 抛瞬时 EasyDocException + 恢复 interrupt flag")
+    @DisplayName(
+        "Thread.currentThread().interrupt() 后 sleep → 抛瞬时 EasyDocException + 恢复 interrupt flag")
     void sleep_interrupt_resetsFlagAndThrowsTransient() {
       EasyDocParser parser = newParser(10000L);
       Thread.currentThread().interrupt();
@@ -298,8 +290,7 @@ class EasyDocParserUtilsTest {
                 () -> {
                   parser.sleepQuietly();
                 });
-        assertFalse(
-            e instanceof EasyDocPermanentException, "中断导致的异常应是瞬时（非永久）");
+        assertFalse(e instanceof EasyDocPermanentException, "中断导致的异常应是瞬时（非永久）");
         assertFalse(e.isPermanent());
       } finally {
 
@@ -309,16 +300,7 @@ class EasyDocParserUtilsTest {
   }
 
   private static Node newNode(int id, String text, PathInfo pathInfo) {
-    return new Node(
-        BlockType.TEXT,
-        text,
-        List.of(),
-        id,
-        -1,
-        pathInfo,
-        null,
-        null,
-        null);
+    return new Node(BlockType.TEXT, text, List.of(), id, -1, pathInfo, null, null, null);
   }
 
   private static EasyDocParser newParser(long pollIntervalMillis) {
@@ -338,7 +320,6 @@ class EasyDocParserUtilsTest {
           }
         };
     EasyDocProperties props = new EasyDocProperties();
-    return new EasyDocParser(
-        fakeClient, JacksonHelper.DEFAULT, props, pollIntervalMillis);
+    return new EasyDocParser(fakeClient, JacksonHelper.DEFAULT, props, pollIntervalMillis);
   }
 }

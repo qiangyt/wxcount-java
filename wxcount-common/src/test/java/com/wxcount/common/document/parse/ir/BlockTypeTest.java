@@ -14,16 +14,16 @@ class BlockTypeTest {
 
   @ParameterizedTest(name = "toUpperSnake(\"{0}\") → \"{1}\"")
   @org.junit.jupiter.params.provider.CsvSource({
-      "Title,TITLE",
-      "Text,TEXT",
-      "ListItem,LIST_ITEM",
-      "Formula,FORMULA",
-      "LIST_ITEM,LIST_ITEM",
-      "TITLE,TITLE",
-      "title,TITLE",
-      "PascalCase,PASCAL_CASE",
-      "ListItemX,LIST_ITEM_X",
-      "A,A",
+    "Title,TITLE",
+    "Text,TEXT",
+    "ListItem,LIST_ITEM",
+    "Formula,FORMULA",
+    "LIST_ITEM,LIST_ITEM",
+    "TITLE,TITLE",
+    "title,TITLE",
+    "PascalCase,PASCAL_CASE",
+    "ListItemX,LIST_ITEM_X",
+    "A,A",
   })
   @DisplayName("toUpperSnake：PascalCase/camelCase → UPPER_SNAKE（小写→大写驼峰边界插下划线）")
   void toUpperSnake_variants(String input, String expected) {

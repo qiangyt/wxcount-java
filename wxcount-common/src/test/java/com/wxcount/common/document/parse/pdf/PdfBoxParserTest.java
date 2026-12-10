@@ -153,8 +153,7 @@ class PdfBoxParserTest {
         };
 
     InternalErrorException ex =
-        assertThrows(
-            InternalErrorException.class, () -> PdfBoxParser.readAllBytes(brokenStream));
+        assertThrows(InternalErrorException.class, () -> PdfBoxParser.readAllBytes(brokenStream));
     assertTrue(ex.getMessage().contains("PDF 文本提取失败"), "msg 含语义「PDF 文本提取失败」");
   }
 
