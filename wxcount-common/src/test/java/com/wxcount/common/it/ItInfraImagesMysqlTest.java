@@ -23,4 +23,15 @@ class ItInfraImagesMysqlTest {
     assertNotNull(ex.getMessage());
     assertTrue(ex.getMessage().contains("MYSQL_IMAGE"), "actual=" + ex.getMessage());
   }
+
+  @Test
+  @DisplayName(
+      "env MYSQL_9_IMAGE not set -> fail-fast throws IllegalStateException (includes the variable name and injection guidance)")
+  void mysql9_envMissing_failFast() {
+    IllegalStateException ex =
+        assertThrows(IllegalStateException.class, () -> ItInfraImages.mysql9());
+
+    assertNotNull(ex.getMessage());
+    assertTrue(ex.getMessage().contains("MYSQL_9_IMAGE"), "actual=" + ex.getMessage());
+  }
 }

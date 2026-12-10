@@ -32,6 +32,10 @@ public final class ItInfraImages {
     return require("MYSQL_IMAGE");
   }
 
+  public static String mysql9() {
+    return require("MYSQL_9_IMAGE");
+  }
+
   public static String litellm() {
     return require("LITELLM_IMAGE");
   }
