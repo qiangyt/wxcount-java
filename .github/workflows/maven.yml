@@ -18,6 +18,24 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+
+    - name: Validate tools pin
+      env:
+        MAVEN_TOOLS_SHA: ${{ vars.MAVEN_TOOLS_SHA }}
+      run: |
+        set -euo pipefail
+        [[ "$MAVEN_TOOLS_SHA" =~ ^[0-9a-f]{40}$ ]]
+    - name: Checkout pinned tools
+      uses: actions/checkout@v4
+      with:
+        repository: qiangyt/maven
+        ref: ${{ vars.MAVEN_TOOLS_SHA }}
+        path: tools-repo
+    - name: Write public-only Maven settings
+      run: |
+        set -euo pipefail
+        PYTHONPATH=tools-repo python3 -m tools.maven_publish write-public-settings \
+          --output "$RUNNER_TEMP/public-settings.xml"
     - name: Set up JDK 25
       uses: actions/setup-java@v4
       with:
@@ -25,8 +43,8 @@ jobs:
         distribution: 'liberica'
         cache: maven
     - name: Build (includes license header check)
-      run: mvn -B install
+      run: mvn -B -s "$RUNNER_TEMP/public-settings.xml" install
     - name: License header check (explicit)
-      run: mvn -B license:check
+      run: mvn -B -s "$RUNNER_TEMP/public-settings.xml" license:check
     - name: Verify
-      run: mvn -B verify
+      run: mvn -B -s "$RUNNER_TEMP/public-settings.xml" verify
