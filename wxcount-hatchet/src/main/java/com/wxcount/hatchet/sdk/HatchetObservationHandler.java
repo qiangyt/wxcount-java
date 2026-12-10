@@ -16,9 +16,13 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class HatchetObservationHandler implements ObservationHandler<Observation.Context> {
 
+  public static final String STEP_RUN_OBSERVATION_NAME = "hatchet.step_run";
+
   public static final String PARENT_CONTEXT_KEY = "hatchet.parent";
 
   public static final String SPAN_CONTEXT_KEY = "hatchet.span";
+
+  public static final String SPAN_SCOPE_CONTEXT_KEY = "hatchet.span.scope";
 
   private final boolean noOp;
 
@@ -45,10 +49,12 @@ public final class HatchetObservationHandler implements ObservationHandler<Obser
 
   @Override
   public boolean supportsContext(Observation.Context context) {
-    return !noOp;
+
+    return !noOp && STEP_RUN_OBSERVATION_NAME.equals(context.getName());
   }
 
   @Override
+  @SuppressWarnings("PMD.CloseResource")
   public void onStart(Observation.Context context) {
     if (noOp) {
       return;
@@ -56,6 +62,13 @@ public final class HatchetObservationHandler implements ObservationHandler<Obser
     Span span;
     try {
       Span.Builder builder = tracer.spanBuilder();
+
+      String contextualName = context.getContextualName();
+      if (contextualName != null && !contextualName.isEmpty()) {
+        builder.name(contextualName);
+      } else {
+        builder.name(context.getName());
+      }
       TraceContext parent = context.get(PARENT_CONTEXT_KEY);
       if (parent != null) {
         builder.setParent(parent);
@@ -77,6 +90,18 @@ public final class HatchetObservationHandler implements ObservationHandler<Obser
           e.getMessage(),
           e);
       return;
+    }
+
+    try {
+      Tracer.SpanInScope scope = tracer.withSpan(span);
+      if (scope != null) {
+        context.put(SPAN_SCOPE_CONTEXT_KEY, scope);
+      }
+    } catch (RuntimeException e) {
+      log.warn(
+          "[hatchet-observation] onStart open scope failed (span kept, no currentSpan): {}",
+          e.getMessage(),
+          e);
     }
 
     int written = 0;
@@ -117,9 +142,20 @@ public final class HatchetObservationHandler implements ObservationHandler<Obser
   }
 
   @Override
+  @SuppressWarnings("PMD.CloseResource")
   public void onStop(Observation.Context context) {
     if (noOp) {
       return;
+    }
+
+    try {
+      Object scopeRaw = context.remove(SPAN_SCOPE_CONTEXT_KEY);
+      if (scopeRaw instanceof Tracer.SpanInScope scope) {
+        scope.close();
+      }
+    } catch (RuntimeException e) {
+
+      log.warn("[hatchet-observation] onStop close scope failed: {}", e.getMessage(), e);
     }
     try {
       Object raw = context.remove(SPAN_CONTEXT_KEY);

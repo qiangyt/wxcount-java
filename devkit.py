@@ -138,3 +138,19 @@ def mvn_cmd() -> list[str]:
     if load_use_mvnd() and shutil.which("mvnd"):
         return ["mvnd"]
     return ["mvn"]
+
+def require_venv(script_path: str) -> None:
+
+    repo_dir: str = os.path.dirname(os.path.abspath(script_path))
+    venv_root: str = os.path.join(repo_dir, "venv")
+    if not os.path.isdir(venv_root):
+        sys.exit(
+            "✗ venv/ does not exist. Initialize the venv first (first time only):\n"
+            "    python3.11 -m venv venv\n"
+            "    venv/bin/pip install -r requirements.txt"
+        )
+    if not os.path.abspath(sys.executable).startswith(venv_root + os.sep):
+        script_name: str = os.path.basename(script_path)
+        sys.exit(
+            f"✗ this script must be run with the Python inside this repo's venv/: venv/bin/python {script_name}"
+        )

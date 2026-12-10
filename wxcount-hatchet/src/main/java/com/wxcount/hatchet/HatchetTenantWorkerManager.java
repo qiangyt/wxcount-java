@@ -175,7 +175,7 @@ public class HatchetTenantWorkerManager {
   private boolean selfHeal(TenantAccessor.TenantInfo tenant) {
     try {
 
-      String newTenantId = managementClient.createTenant(tenant.name(), tenant.code());
+      String newTenantId = managementClient.createTenantOrGetExisting(tenant.name(), tenant.code());
       log.info(
           "[hatchet-worker] self-heal created tenant: tenantId={}, slug={}",
           newTenantId,

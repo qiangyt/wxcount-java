@@ -9,7 +9,6 @@ import io.micrometer.observation.ObservationRegistry;
 import io.micrometer.tracing.Span;
 import io.micrometer.tracing.TraceContext;
 import io.micrometer.tracing.Tracer;
-import java.lang.reflect.Field;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -20,21 +19,35 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("HatchetObservationHandler observation→span bridge")
 class HatchetObservationHandlerTest {
 
-  private static final String CONTEXT_NAME_FIELD = "name";
-
   @Nested
   @DisplayName("supportsContext")
   class SupportsContext {
 
     @Test
     @DisplayName(
-        "returns true for any Observation.Context -- handler acts as a registry-global handler")
-    void supportsContext_anyContext_shouldReturnTrue() {
+        "returns true only for the hatchet.step_run observation name -- filters unrelated observations")
+    void supportsContext_stepRunObservationName_shouldReturnTrue() {
       Tracer tracer = Mockito.mock(Tracer.class);
-      ObservationRegistry registry = ObservationRegistry.NOOP;
       HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
 
-      assertThat(handler.supportsContext(new Observation.Context())).isTrue();
+      Observation.Context ctx = new Observation.Context();
+      ctx.setName(HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME);
+
+      assertThat(handler.supportsContext(ctx)).isTrue();
+    }
+
+    @Test
+    @DisplayName(
+        "returns false for other observation names (HTTP server / Redis observations are skipped)")
+    void supportsContext_otherObservationName_shouldReturnFalse() {
+      Tracer tracer = Mockito.mock(Tracer.class);
+      HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
+
+      Observation.Context ctx = new Observation.Context();
+      ctx.setName("http.server.requests");
+      assertThat(handler.supportsContext(ctx)).isFalse();
+
+      assertThat(handler.supportsContext(new Observation.Context())).isFalse();
     }
   }
 
@@ -57,7 +70,7 @@ class HatchetObservationHandlerTest {
       HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
 
       Observation.Context ctx = new Observation.Context();
-      setContextName(ctx, "hatchet.step_run");
+      ctx.setName(HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME);
 
       ctx.put("hatchet.parent", extracted);
 
@@ -121,20 +134,24 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("onStop -> calls span.end() (once)")
-    void onStop_shouldEndSpanOnce() {
+    @DisplayName("onStop -> closes the scope first, then calls span.end() (once)")
+    void onStop_shouldCloseScopeThenEndSpan() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
       Span.Builder builder = Mockito.mock(Span.Builder.class);
+      Tracer.SpanInScope scope = Mockito.mock(Tracer.SpanInScope.class);
       Mockito.when(builder.start()).thenReturn(span);
       Mockito.when(tracer.spanBuilder()).thenReturn(builder);
-      ObservationRegistry registry = ObservationRegistry.NOOP;
+      Mockito.when(tracer.withSpan(span)).thenReturn(scope);
       HatchetObservationHandler handler = new HatchetObservationHandler(tracer);
       Observation.Context ctx = new Observation.Context();
       handler.onStart(ctx);
 
       handler.onStop(ctx);
-      Mockito.verify(span, Mockito.times(1)).end();
+
+      org.mockito.InOrder inOrder = Mockito.inOrder(span, scope);
+      inOrder.verify(scope).close();
+      inOrder.verify(span).end();
     }
 
     @Test
@@ -306,16 +323,6 @@ class HatchetObservationHandlerTest {
       Mockito.verify(span, Mockito.never())
           .tag(Mockito.eq(HatchetOtelAttributes.WORKER_ID), Mockito.anyString());
       Mockito.verify(span).tag(HatchetOtelAttributes.WORKFLOW_RUN_ID, "wf-1");
-    }
-  }
-
-  private static void setContextName(Observation.Context ctx, String name) {
-    try {
-      Field f = Observation.Context.class.getDeclaredField(CONTEXT_NAME_FIELD);
-      f.setAccessible(true);
-      f.set(ctx, name);
-    } catch (NoSuchFieldException | IllegalAccessException e) {
-      throw new IllegalStateException("setContextName failed", e);
     }
   }
 }

@@ -313,9 +313,12 @@ public class HatchetWorkerBootstrap {
     ObservationRegistry registry = observationRegistry;
     Observation observation = null;
     if (registry != null) {
+
       observation =
-          Observation.createNotStarted("hatchet.step_run", registry)
-              .contextualName("hatchet.step_run " + action.getActionId());
+          Observation.createNotStarted(
+                  HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME, registry)
+              .contextualName(
+                  HatchetObservationHandler.STEP_RUN_OBSERVATION_NAME + " " + action.getActionId());
       if (parent != null) {
         observation.lowCardinalityKeyValue("hatchet.parent_trace_id", parent.traceId());
 

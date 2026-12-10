@@ -209,7 +209,8 @@ class HatchetTenantWorkerManagerTest {
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", null, null);
       when(tenantAccessor.findActiveTenants()).thenReturn(List.of(tenant));
 
-      when(managementClient.createTenant("tenant_a", "tenant-a")).thenReturn("new-uuid-a");
+      when(managementClient.createTenantOrGetExisting("tenant_a", "tenant-a"))
+          .thenReturn("new-uuid-a");
       when(managementClient.mintToken("new-uuid-a", "tangka-worker-tenant-a"))
           .thenReturn("new-token-a");
       lenient().when(channelFactory.getChannel("tenant-a", "new-token-a")).thenReturn(realChannel);
@@ -220,7 +221,7 @@ class HatchetTenantWorkerManagerTest {
 
       manager.start();
 
-      verify(managementClient).createTenant("tenant_a", "tenant-a");
+      verify(managementClient).createTenantOrGetExisting("tenant_a", "tenant-a");
       verify(managementClient).mintToken("new-uuid-a", "tangka-worker-tenant-a");
       verify(channelFactory).getChannel("tenant-a", "new-token-a");
     }
@@ -242,7 +243,7 @@ class HatchetTenantWorkerManagerTest {
 
       manager.start();
 
-      verify(managementClient, never()).createTenant(anyString(), anyString());
+      verify(managementClient, never()).createTenantOrGetExisting(anyString(), anyString());
       verify(managementClient).mintToken("uuid-a", "tangka-worker-tenant-a");
     }
 
@@ -253,7 +254,8 @@ class HatchetTenantWorkerManagerTest {
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", null, null);
       when(tenantAccessor.findActiveTenants()).thenReturn(List.of(tenant));
 
-      when(managementClient.createTenant("tenant_a", "tenant-a")).thenReturn("new-uuid-a");
+      when(managementClient.createTenantOrGetExisting("tenant_a", "tenant-a"))
+          .thenReturn("new-uuid-a");
       when(managementClient.mintToken("new-uuid-a", "tangka-worker-tenant-a"))
           .thenReturn("new-token-a");
       lenient().when(channelFactory.getChannel("tenant-a", "new-token-a")).thenReturn(realChannel);
@@ -269,13 +271,13 @@ class HatchetTenantWorkerManagerTest {
     }
 
     @Test
-    @DisplayName("self-heal createTenant failure should be logged and the tenant skipped")
+    @DisplayName("self-heal tenant-create failure should be logged and the tenant skipped")
     void attach_selfHealCreateTenantFails_shouldSkipTenant() {
 
       TenantAccessor.TenantInfo tenant = createTenant("tenant-a", "tenant_a", null, null);
       when(tenantAccessor.findActiveTenants()).thenReturn(List.of(tenant));
 
-      when(managementClient.createTenant("tenant_a", "tenant-a"))
+      when(managementClient.createTenantOrGetExisting("tenant_a", "tenant-a"))
           .thenThrow(new HatchetManagementException("create failed"));
 
       manager.start();

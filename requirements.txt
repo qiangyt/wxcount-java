@@ -5,3 +5,10 @@ tree-sitter-java==0.23.5
 tree-sitter-python==0.25.0
 tree-sitter-xml==0.7.0
 tree-sitter-yaml==0.7.2
+
+pytest==9.1.1                # e2e 套件（版本对齐 qc/requirements.txt）
+requests==2.34.2             # e2e REST 客户端（版本对齐 qc）
+httpx==0.28.1                # otel_hatchet fixtures（Tempo/Grafana 查询）
+psycopg2-binary==2.9.12      # flyway/multi_tenant 测试直查 PG slot（版本对齐 qc）
+pyyaml==6.0.3                # unify flyway 测试解析 compose yml（版本对齐 qc）
+minio==7.2.20                # minio_client 测试直连 slot endpoint 验桶（版本对齐 qc）
