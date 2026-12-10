@@ -35,7 +35,6 @@ public final class HatchetManagementClient implements AutoCloseable {
   private static final String MEMBERSHIPS_PATH = "/api/v1/users/memberships";
 
   private static final String COOKIE_NAME = "hatchet";
-  private static final int MAX_BODY_BYTES = 64 * 1024;
 
   private final HatchetProperties props;
   private final CloseableHttpClient http;
@@ -255,9 +254,8 @@ public final class HatchetManagementClient implements AutoCloseable {
     if (entity == null) {
       return "";
     }
-    byte[] bytes = EntityUtils.toByteArray(entity);
-    int len = Math.min(bytes.length, MAX_BODY_BYTES);
-    return new String(bytes, 0, len, StandardCharsets.UTF_8);
+
+    return new String(EntityUtils.toByteArray(entity), StandardCharsets.UTF_8);
   }
 
   private static String truncate(String s) {

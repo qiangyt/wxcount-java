@@ -226,6 +226,35 @@ class HatchetManagementClientTest {
   }
 
   @Test
+  void findTenantIdBySlug_响应超64KB不截断_目标行在边界之后仍能命中() throws Exception {
+
+    StringBuilder rows = new StringBuilder();
+    String filler = "f".repeat(600);
+    for (int i = 0; i < 130; i++) {
+      if (i > 0) {
+        rows.append(',');
+      }
+      rows.append("{\"metadata\":{\"id\":\"m-")
+          .append(i)
+          .append("\"},\"user\":{},\"role\":\"OWNER\",\"tenant\":{\"metadata\":{\"id\":\"uuid-")
+          .append(i)
+          .append("\"},\"slug\":\"filler-tenant-")
+          .append(i)
+          .append("\",\"name\":\"")
+          .append(filler)
+          .append("\"}}");
+    }
+    rows.append(",{\"metadata\":{\"id\":\"m-hit\"},\"user\":{},\"role\":\"OWNER\",")
+        .append(
+            "\"tenant\":{\"metadata\":{\"id\":\"uuid-hit\"},\"slug\":\"tenant-abc\",\"name\":\"n\"}}");
+    stubSequence(
+        new ResponseStub("/api/v1/users/login", loginOkResponse()),
+        new ResponseStub("/api/v1/users/memberships", response(200, "{\"rows\":[" + rows + "]}")));
+
+    assertThat(client.findTenantIdBySlug("tenant-abc")).contains("uuid-hit");
+  }
+
+  @Test
   void mintToken_返回JWT() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
