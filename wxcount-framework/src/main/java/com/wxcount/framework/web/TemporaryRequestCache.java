@@ -73,7 +73,7 @@ final class TemporaryRequestCache {
           ex.addSuppressed(cleanupFailure);
         }
       }
-      if (!cleaned) {
+      if (!cleaned && log.isDebugEnabled()) {
 
         log.debug("Retaining failed request cache cleanup for retry, directory={}", directory);
       }

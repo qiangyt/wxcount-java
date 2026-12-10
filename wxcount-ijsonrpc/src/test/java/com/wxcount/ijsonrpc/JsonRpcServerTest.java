@@ -63,6 +63,13 @@ class JsonRpcServerTest {
     return session;
   }
 
+  private WebSocketSession mockAnonymousSession() {
+    WebSocketSession session = mock(WebSocketSession.class);
+    when(session.getId()).thenReturn("anon");
+    when(session.getAttributes()).thenReturn(new HashMap<>());
+    return session;
+  }
+
   private WebSocketSession openSession(JsonRpcServer server, String key) throws Exception {
     WebSocketSession session = mockSession(key);
     server.handler().afterConnectionEstablished(session);
@@ -564,11 +571,68 @@ class JsonRpcServerTest {
   @Test
   void transportErrorOnUnregisteredSessionDoesNotThrow() {
     JsonRpcServer server = newServer();
-    WebSocketSession session = mock(WebSocketSession.class);
-    when(session.getAttributes()).thenReturn(new HashMap<>());
-    when(session.getId()).thenReturn("anon");
+    WebSocketSession session = mockAnonymousSession();
     assertThatCode(() -> server.handler().handleTransportError(session, new IOException("x")))
         .doesNotThrowAnyException();
+  }
+
+  @Test
+  void establishWithoutKeyWarnsAndDoesNotRegister() {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = mockAnonymousSession();
+    Logger handlerLogger = (Logger) LoggerFactory.getLogger(JsonRpcServerHandler.class);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    handlerLogger.addAppender(appender);
+    try {
+      assertThatCode(() -> server.handler().afterConnectionEstablished(session))
+          .doesNotThrowAnyException();
+
+      String warn =
+          appender.list.stream()
+              .map(ILoggingEvent::getFormattedMessage)
+              .filter(m -> m.contains("connection established without key"))
+              .findFirst()
+              .orElseThrow(() -> new AssertionError("keyless establish must warn"));
+      assertThat(warn).contains("sessionId=anon");
+    } finally {
+      handlerLogger.detachAppender(appender);
+    }
+  }
+
+  @Test
+  void closeOfUnregisteredSessionIsIgnoredQuietly() {
+    JsonRpcServer server = newServer();
+    WebSocketSession session = mockAnonymousSession();
+    Logger handlerLogger = (Logger) LoggerFactory.getLogger(JsonRpcServerHandler.class);
+    ch.qos.logback.classic.Level oldLevel = handlerLogger.getLevel();
+    handlerLogger.setLevel(ch.qos.logback.classic.Level.DEBUG);
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    handlerLogger.addAppender(appender);
+    try {
+      assertThatCode(() -> server.handler().afterConnectionClosed(session, CloseStatus.NORMAL))
+          .doesNotThrowAnyException();
+
+      String debug =
+          appender.list.stream()
+              .map(ILoggingEvent::getFormattedMessage)
+              .filter(m -> m.contains("closed unregistered connection"))
+              .findFirst()
+              .orElseThrow(() -> new AssertionError("unregistered close must debug"));
+      assertThat(debug).contains("sessionId=anon");
+    } finally {
+      handlerLogger.detachAppender(appender);
+      handlerLogger.setLevel(oldLevel);
+    }
+  }
+
+  @Test
+  void summarizeFallsBackToExceptionClassNameWhenMessageMissing() {
+    assertThat(JsonRpcServerHandler.summarize(new NullPointerException()))
+        .isEqualTo("NullPointerException");
+    assertThat(JsonRpcServerHandler.summarize(new IllegalStateException(" ")))
+        .isEqualTo("IllegalStateException");
   }
 
   @Test

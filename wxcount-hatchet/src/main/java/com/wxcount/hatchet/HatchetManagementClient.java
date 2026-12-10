@@ -235,7 +235,9 @@ public final class HatchetManagementClient implements AutoCloseable {
           throw new HatchetManagementException(
               "hatchet management call failed: status=" + status + " path=" + path, status);
         }
-        log.debug("[hatchet-mgmt] {} ok: status={}", path, status);
+        if (log.isDebugEnabled()) {
+          log.debug("[hatchet-mgmt] {} ok: status={}", path, status);
+        }
         return readJson(resp.getEntity());
       } finally {
         resp.close();

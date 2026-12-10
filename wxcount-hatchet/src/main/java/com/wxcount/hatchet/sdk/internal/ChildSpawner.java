@@ -138,10 +138,12 @@ public class ChildSpawner {
             .setChildIndex(spawnSequence)
             .setChildKey(childKey);
     if (traceparent.isEmpty()) {
-      log.debug(
-          "[child-spawn] no active span, skipping traceparent injection, parentTask={}, child={}",
-          parentTaskRunExternalId,
-          workflowName);
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[child-spawn] no active span, skipping traceparent injection, parentTask={}, child={}",
+            parentTaskRunExternalId,
+            workflowName);
+      }
     } else {
       requestBuilder.setAdditionalMetadata(
           TraceContextPropagator.serializeAdditionalMetadata(traceparent));

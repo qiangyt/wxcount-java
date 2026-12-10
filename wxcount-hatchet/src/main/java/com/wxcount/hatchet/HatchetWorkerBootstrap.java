@@ -167,8 +167,10 @@ public class HatchetWorkerBootstrap {
         && !this.hatchetObservationHandler.isNoOp()
         && observationRegistry != null) {
       observationRegistry.observationConfig().observationHandler(this.hatchetObservationHandler);
-      log.debug(
-          "[hatchet-observation] bootstrap registered handler into ObservationRegistry (via registry setter)");
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[hatchet-observation] bootstrap registered handler into ObservationRegistry (via registry setter)");
+      }
     }
   }
 
@@ -178,7 +180,9 @@ public class HatchetWorkerBootstrap {
         && !hatchetObservationHandler.isNoOp()
         && this.observationRegistry != null) {
       this.observationRegistry.observationConfig().observationHandler(hatchetObservationHandler);
-      log.debug("[hatchet-observation] bootstrap registered handler into ObservationRegistry");
+      if (log.isDebugEnabled()) {
+        log.debug("[hatchet-observation] bootstrap registered handler into ObservationRegistry");
+      }
     }
   }
 

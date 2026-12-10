@@ -55,7 +55,7 @@ public class HatchetTenantChannelFactory {
     if (removed != null && !removed.isShutdown()) {
       removed.shutdown();
       log.info("[hatchet-channel] evicted and closed channel for tenant={}", tenantCode);
-    } else if (removed == null) {
+    } else if (removed == null && log.isDebugEnabled()) {
       log.debug("[hatchet-channel] evict skipped: tenant={} not in cache", tenantCode);
     }
   }
@@ -63,7 +63,9 @@ public class HatchetTenantChannelFactory {
   @PreDestroy
   public void close() {
     if (channels.isEmpty()) {
-      log.debug("[hatchet-channel] no channels to close");
+      if (log.isDebugEnabled()) {
+        log.debug("[hatchet-channel] no channels to close");
+      }
       return;
     }
 
@@ -72,7 +74,9 @@ public class HatchetTenantChannelFactory {
         (tenantCode, channel) -> {
           if (!channel.isShutdown()) {
             channel.shutdown();
-            log.debug("[hatchet-channel] closed channel for tenant={}", tenantCode);
+            if (log.isDebugEnabled()) {
+              log.debug("[hatchet-channel] closed channel for tenant={}", tenantCode);
+            }
           }
         });
     channels.clear();
@@ -91,7 +95,9 @@ public class HatchetTenantChannelFactory {
   }
 
   private ManagedChannel buildChannel(String tenantCode, String token) {
-    log.debug("[hatchet-channel] building channel for tenant={}", tenantCode);
+    if (log.isDebugEnabled()) {
+      log.debug("[hatchet-channel] building channel for tenant={}", tenantCode);
+    }
 
     return HatchetChannelManager.buildManagedChannel(host, port, token, false);
   }

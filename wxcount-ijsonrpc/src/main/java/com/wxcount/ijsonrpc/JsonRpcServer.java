@@ -134,13 +134,17 @@ public class JsonRpcServer {
   void handlePing(String key, WebSocketSession session) {
     JsonRpcConnection conn = connections.get(key);
     if (conn == null || !conn.ownsSession(session)) {
-      log.debug("[ijsonrpc-server] ping of unknown/superseded connection ignored, key={}", key);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-server] ping of unknown/superseded connection ignored, key={}", key);
+      }
       return;
     }
     conn.touchPingDeadline(pingScheduler, pingSilenceMs);
     try {
       conn.sendNotify("_pong", null);
-      log.debug("[ijsonrpc-server] ping answered with pong, key={}", key);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-server] ping answered with pong, key={}", key);
+      }
     } catch (Exception e) {
       log.warn("[ijsonrpc-server] pong send failed, key={}, err={}", key, e);
     }
@@ -168,17 +172,21 @@ public class JsonRpcServer {
   private void notifyLateResult(String key, String correlation, JsonRpcResponse response) {
     LateResultListener listener = lateResultHandler;
     if (listener == null) {
-      log.debug(
-          "[ijsonrpc-server] unmatched response dropped (no lateResultHandler), key={}, id={}",
-          key,
-          response.id());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-server] unmatched response dropped (no lateResultHandler), key={}, id={}",
+            key,
+            response.id());
+      }
       return;
     }
-    log.debug(
-        "[ijsonrpc-server] unmatched response routed, key={}, id={}, correlation={}",
-        key,
-        response.id(),
-        correlation);
+    if (log.isDebugEnabled()) {
+      log.debug(
+          "[ijsonrpc-server] unmatched response routed, key={}, id={}, correlation={}",
+          key,
+          response.id(),
+          correlation);
+    }
     try {
       listener.onLateResult(key, correlation, response);
     } catch (Exception e) {
@@ -194,14 +202,18 @@ public class JsonRpcServer {
   void handleDisconnect(String key, WebSocketSession session, CloseStatus status) {
     JsonRpcConnection conn = connections.get(key);
     if (conn == null) {
-      log.debug("[ijsonrpc-server] close of unknown connection, key={}", key);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-server] close of unknown connection, key={}", key);
+      }
       return;
     }
     if (!conn.ownsSession(session)) {
-      log.debug(
-          "[ijsonrpc-server] close of superseded connection ignored, key={}, sessionId={}",
-          key,
-          session.getId());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-server] close of superseded connection ignored, key={}, sessionId={}",
+            key,
+            session.getId());
+      }
       return;
     }
     connections.remove(key, conn);
@@ -239,7 +251,9 @@ public class JsonRpcServer {
     }
     try {
       conn.sendNotify("_ack", Map.of("ackId", ackId));
-      log.debug("[ijsonrpc-server] result-ack sent, key={}, ackId={}", connectionKey, ackId);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-server] result-ack sent, key={}, ackId={}", connectionKey, ackId);
+      }
     } catch (Exception e) {
       log.warn(
           "[ijsonrpc-server] result-ack send failed, key={}, ackId={}, err={}",
@@ -302,8 +316,10 @@ public class JsonRpcServer {
     future.whenComplete((r, e) -> timeoutTask.cancel(false));
     try {
       conn.sendCall(method, params, id);
-      log.debug(
-          "[ijsonrpc-server] invoke sent, key={}, method={}, id={}", connectionKey, method, id);
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-server] invoke sent, key={}, method={}, id={}", connectionKey, method, id);
+      }
     } catch (Exception e) {
       conn.pending()
           .fail(id, new JsonRpcException(IjsonrpcErrorCode.CONNECTION_FAILED, "send failed", e));

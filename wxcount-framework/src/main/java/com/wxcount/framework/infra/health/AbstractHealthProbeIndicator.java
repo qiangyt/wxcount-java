@@ -67,8 +67,10 @@ public abstract class AbstractHealthProbeIndicator implements HealthIndicator {
                   return ProbeOutcome.ok();
                 } catch (Exception e) {
 
-                  log.debug(
-                      "[health-probe] probe {} failed: {}", entry.getKey(), e.getMessage(), e);
+                  if (log.isDebugEnabled()) {
+                    log.debug(
+                        "[health-probe] probe {} failed: {}", entry.getKey(), e.getMessage(), e);
+                  }
                   return ProbeOutcome.failed(describe(e));
                 }
               },
@@ -82,12 +84,16 @@ public abstract class AbstractHealthProbeIndicator implements HealthIndicator {
       all.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
     } catch (TimeoutException e) {
 
-      log.debug("[health-probe] probe window timeout after {}", timeout);
+      if (log.isDebugEnabled()) {
+        log.debug("[health-probe] probe window timeout after {}", timeout);
+      }
     } catch (ExecutionException e) {
 
       throw new SystemException(SystemErrorCode.INTERNAL_ERROR, e);
     } catch (InterruptedException e) {
-      log.debug("[health-probe] probe wait interrupted");
+      if (log.isDebugEnabled()) {
+        log.debug("[health-probe] probe wait interrupted");
+      }
       Thread.currentThread().interrupt();
     }
 

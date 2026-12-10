@@ -81,10 +81,12 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
       return;
     }
     if (!server.ownsConnection(key, session)) {
-      log.debug(
-          "[ijsonrpc-server] notify of superseded/unknown connection dropped, key={}, method={}",
-          key,
-          request.method());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-server] notify of superseded/unknown connection dropped, key={}, method={}",
+            key,
+            request.method());
+      }
       return;
     }
     BiConsumer<String, JsonRpcRequest> listener = server.notifyListener();
@@ -95,7 +97,9 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
           request.method());
       return;
     }
-    log.debug("[ijsonrpc-server] notify routed, key={}, method={}", key, request.method());
+    if (log.isDebugEnabled()) {
+      log.debug("[ijsonrpc-server] notify routed, key={}, method={}", key, request.method());
+    }
     listener.accept(key, request);
   }
 
@@ -105,7 +109,10 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
     if (key instanceof String connectionKey && !connectionKey.isBlank()) {
       server.handleDisconnect(connectionKey, session, status);
     } else {
-      log.debug("[ijsonrpc-server] closed unregistered connection, sessionId={}", session.getId());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-server] closed unregistered connection, sessionId={}", session.getId());
+      }
     }
   }
 
@@ -120,9 +127,11 @@ public class JsonRpcServerHandler extends TextWebSocketHandler {
           exception);
       server.handleDisconnect(connectionKey, session, CloseStatus.SERVER_ERROR);
     } else {
-      log.debug(
-          "[ijsonrpc-server] transport error on unregistered connection, sessionId={}",
-          session.getId());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-server] transport error on unregistered connection, sessionId={}",
+            session.getId());
+      }
     }
   }
 

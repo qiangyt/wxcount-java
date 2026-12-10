@@ -44,7 +44,9 @@ public final class TraceContextPropagator {
   public Map<String, String> inject() {
     Span current = tracer.currentSpan();
     if (current == null || current.isNoop()) {
-      log.debug("[trace-context] inject no-op: no active span");
+      if (log.isDebugEnabled()) {
+        log.debug("[trace-context] inject no-op: no active span");
+      }
       return new HashMap<>();
     }
 
@@ -69,7 +71,9 @@ public final class TraceContextPropagator {
         log.debug("[trace-context] extract traceparent={} length={}", raw, raw.length());
       }
     } else {
-      log.debug("[trace-context] extract no traceparent key in carrier, returning noop parent");
+      if (log.isDebugEnabled()) {
+        log.debug("[trace-context] extract no traceparent key in carrier, returning noop parent");
+      }
     }
     return propagator.extract(
         carrier == null ? new HashMap<>() : carrier, MapPropagatorGetter.INSTANCE);

@@ -212,10 +212,12 @@ public class HatchetClientResolver {
 
   protected HatchetClient createPerTenantClient(
       String tenantCode, ManagedChannel channel, String hatchetToken, String hatchetTenantId) {
-    log.debug(
-        "[hatchet-resolver] building per-tenant client: tenant={}, channel={}",
-        tenantCode,
-        channel.authority());
+    if (log.isDebugEnabled()) {
+      log.debug(
+          "[hatchet-resolver] building per-tenant client: tenant={}, channel={}",
+          tenantCode,
+          channel.authority());
+    }
 
     HatchetRestTransport restTransport = null;
     String restApiUrl = hatchetProperties.getRestApiUrl();

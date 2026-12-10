@@ -139,7 +139,9 @@ public class JsonRpcClient {
     this.lastUri = uri;
     this.lastAuthorizationHeader = authorizationHeader;
     if (!connectInFlight.compareAndSet(false, true)) {
-      log.debug("[ijsonrpc-client] connect already in flight, skip, uri={}", uri);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] connect already in flight, skip, uri={}", uri);
+      }
       return;
     }
 
@@ -157,7 +159,9 @@ public class JsonRpcClient {
   private boolean establish(URI uri, String authorizationHeader) {
     if (isConnected()) {
 
-      log.debug("[ijsonrpc-client] already connected, skip connect, uri={}", uri);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] already connected, skip connect, uri={}", uri);
+      }
       return false;
     }
     try {
@@ -297,9 +301,11 @@ public class JsonRpcClient {
     sessionLock.lock();
     try {
       if (this.session != deadSession) {
-        log.debug(
-            "[ijsonrpc-client] disconnect of superseded/unadopted session ignored, sessionId={}",
-            deadSession.getId());
+        if (log.isDebugEnabled()) {
+          log.debug(
+              "[ijsonrpc-client] disconnect of superseded/unadopted session ignored, sessionId={}",
+              deadSession.getId());
+        }
         return;
       }
       this.session = null;
@@ -316,13 +322,17 @@ public class JsonRpcClient {
     if (pending != null) {
 
       pending.cancel(false);
-      log.debug("[ijsonrpc-client] pending reconnect task cancelled (connected)");
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] pending reconnect task cancelled (connected)");
+      }
     }
   }
 
   private void scheduleReconnect() {
     if (stopped.get()) {
-      log.debug("[ijsonrpc-client] reconnect not scheduled (client shut down)");
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] reconnect not scheduled (client shut down)");
+      }
       return;
     }
     int attempt = reconnectAttempt.incrementAndGet();
@@ -356,7 +366,9 @@ public class JsonRpcClient {
           pingPolicy.pongTimeoutMs());
     } catch (RejectedExecutionException e) {
 
-      log.debug("[ijsonrpc-client] ping loop not started (scheduler stopped)");
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] ping loop not started (scheduler stopped)");
+      }
     }
   }
 
@@ -442,10 +454,12 @@ public class JsonRpcClient {
   }
 
   private void handleCall(WebSocketSession session, JsonRpcRequest request) {
-    log.debug(
-        "[ijsonrpc-client] reverse call received, method={}, id={}",
-        request.method(),
-        request.id());
+    if (log.isDebugEnabled()) {
+      log.debug(
+          "[ijsonrpc-client] reverse call received, method={}, id={}",
+          request.method(),
+          request.id());
+    }
     dispatcher
         .dispatchAsync(request)
         .whenComplete(
@@ -455,10 +469,12 @@ public class JsonRpcClient {
                 sendLock.lock();
                 try {
                   session.sendMessage(new TextMessage(payload));
-                  log.debug(
-                      "[ijsonrpc-client] response sent, method={}, id={}",
-                      request.method(),
-                      request.id());
+                  if (log.isDebugEnabled()) {
+                    log.debug(
+                        "[ijsonrpc-client] response sent, method={}, id={}",
+                        request.method(),
+                        request.id());
+                  }
                 } finally {
                   sendLock.unlock();
                 }
@@ -481,18 +497,24 @@ public class JsonRpcClient {
       refreshPongOnSameSession(session);
       return;
     }
-    log.debug("[ijsonrpc-client] notify ignored, method={}", request.method());
+    if (log.isDebugEnabled()) {
+      log.debug("[ijsonrpc-client] notify ignored, method={}", request.method());
+    }
   }
 
   @SuppressWarnings("PMD.CompareObjectsWithEquals")
   private void refreshPongOnSameSession(WebSocketSession session) {
     if (session == this.session) {
       this.lastPongAt = System.nanoTime();
-      log.debug("[ijsonrpc-client] pong received, liveness refreshed");
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] pong received, liveness refreshed");
+      }
     } else {
-      log.debug(
-          "[ijsonrpc-client] stale pong from superseded/unadopted session ignored, sessionId={}",
-          session.getId());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[ijsonrpc-client] stale pong from superseded/unadopted session ignored, sessionId={}",
+            session.getId());
+      }
     }
   }
 
@@ -502,7 +524,9 @@ public class JsonRpcClient {
     Consumer<String> listener = ackListener;
     if (ackId != null && listener != null) {
       listener.accept(ackId);
-      log.debug("[ijsonrpc-client] ack received, ackId={}", ackId);
+      if (log.isDebugEnabled()) {
+        log.debug("[ijsonrpc-client] ack received, ackId={}", ackId);
+      }
     } else {
       log.warn("[ijsonrpc-client] ack ignored (no ackId or no listener), ackId={}", raw);
     }

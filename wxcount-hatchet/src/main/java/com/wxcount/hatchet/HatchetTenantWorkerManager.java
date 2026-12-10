@@ -94,7 +94,9 @@ public class HatchetTenantWorkerManager {
   private void attachInternal(TenantAccessor.TenantInfo initialTenant) {
 
     if (bootstraps.containsKey(initialTenant.code())) {
-      log.debug("[hatchet-worker] tenant already attached: {}", initialTenant.code());
+      if (log.isDebugEnabled()) {
+        log.debug("[hatchet-worker] tenant already attached: {}", initialTenant.code());
+      }
       return;
     }
 

@@ -82,11 +82,13 @@ public final class RequestCacheBudget {
       reservedBytes.addAndGet(bytes);
       activeRequests.incrementAndGet();
       acquired.incrementAndGet();
-      log.debug(
-          "Request cache reserved: bytes={}, reservedBytes={}, activeRequests={}",
-          bytes,
-          reservedBytes.get(),
-          activeRequests.get());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "Request cache reserved: bytes={}, reservedBytes={}, activeRequests={}",
+            bytes,
+            reservedBytes.get(),
+            activeRequests.get());
+      }
       return new Reservation(bytes);
     } finally {
       lock.unlock();
@@ -105,11 +107,13 @@ public final class RequestCacheBudget {
     } finally {
       lock.unlock();
     }
-    log.debug(
-        "Request cache released: bytes={}, reservedBytes={}, activeRequests={}",
-        reservation.bytes(),
-        reservedBytes.get(),
-        activeRequests.get());
+    if (log.isDebugEnabled()) {
+      log.debug(
+          "Request cache released: bytes={}, reservedBytes={}, activeRequests={}",
+          reservation.bytes(),
+          reservedBytes.get(),
+          activeRequests.get());
+    }
   }
 
   void registerActiveCache(Path directory, Reservation reservation, CleanupAction cleanupAction) {
@@ -137,9 +141,11 @@ public final class RequestCacheBudget {
       try {
         entry.cleanup(this, entry.reservation());
       } catch (IOException | RuntimeException ex) {
-        log.debug(
-            "Request cache cleanup still pending after shutdown attempt, directory={}",
-            entry.directory());
+        if (log.isDebugEnabled()) {
+          log.debug(
+              "Request cache cleanup still pending after shutdown attempt, directory={}",
+              entry.directory());
+        }
       }
     }
   }
@@ -148,7 +154,10 @@ public final class RequestCacheBudget {
     try {
       entry.cleanup(this, entry.reservation());
     } catch (IOException | RuntimeException ex) {
-      log.debug("Request cache cleanup still pending after retry, directory={}", entry.directory());
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "Request cache cleanup still pending after retry, directory={}", entry.directory());
+      }
     }
   }
 

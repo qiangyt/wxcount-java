@@ -80,8 +80,10 @@ public final class TriggerBuilder {
 
     Map<String, String> traceparent = traceContextPropagator.inject();
     if (traceparent.isEmpty()) {
-      log.debug(
-          "[trigger] no active span, skipping traceparent injection, workflow={}", workflowName);
+      if (log.isDebugEnabled()) {
+        log.debug(
+            "[trigger] no active span, skipping traceparent injection, workflow={}", workflowName);
+      }
     } else {
       String serialized = TraceContextPropagator.serializeAdditionalMetadata(traceparent);
       builder.setAdditionalMetadata(ByteString.copyFromUtf8(serialized));
