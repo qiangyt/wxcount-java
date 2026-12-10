@@ -1,3 +1,8 @@
+#
+# Copyright (c) 2026 tangka
+# SPDX-License-Identifier: MIT
+#
+
 from __future__ import annotations
 
 import logging

@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 tangka
+ * SPDX-License-Identifier: MIT
+ */
 package com.wxcount.common.document.parse.pdf;
 
 import com.wxcount.common.document.parse.ir.BlockType;

@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 tangka
+ * SPDX-License-Identifier: MIT
+ */
 package com.wxcount.hatchet.sdk;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;

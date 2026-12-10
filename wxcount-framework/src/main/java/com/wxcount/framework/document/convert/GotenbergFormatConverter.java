@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 tangka
+ * SPDX-License-Identifier: MIT
+ */
 package com.wxcount.framework.document.convert;
 
 import com.wxcount.common.exception.BadGatewayException;

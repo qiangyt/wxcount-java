@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 tangka
+ * SPDX-License-Identifier: MIT
+ */
 package com.wxcount.framework.tenant.resolver;
 
 import com.wxcount.common.exception.BadRequestException;

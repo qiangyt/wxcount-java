@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 tangka
+ * SPDX-License-Identifier: MIT
+ */
 package com.wxcount.framework.infra.es;
 
 import co.elastic.clients.elasticsearch.ElasticsearchClient;
