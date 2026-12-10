@@ -9,7 +9,7 @@
                 "nodes": [
                     {
                         "type": "Title",
-                        "text": "环境部署指南",
+                        "text": "Environment Deployment Guide",
                         "composing_blocks": [
                             {
                                 "page_number": 1,
@@ -33,7 +33,7 @@
                     },
                     {
                         "type": "Title",
-                        "text": "部署拓扑",
+                        "text": "Deployment topology",
                         "composing_blocks": [
                             {
                                 "page_number": 1,
@@ -81,20 +81,20 @@
                         "id": 3,
                         "parent_id": 2,
                         "path_info": {
-                            "path_context": "部署拓扑",
+                            "path_context": "Deployment topology",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ]
                             ]
                         },
-                        "vlm_understanding": "1. 整图解读：\n   - 图片展示了两个不同的系统架构，一个是Azure云环境，另一个是容易链云环境。\n   - Azure云环境包括Nginx、Redis、MySQL、Embedding LLM、Chat LLM、Azure Blob存储等组件。\n   - 容易链云环境包括解析任务调度、easydoc_parse、MySQL、Redis、Chat LLM等组件。\n   - 两个环境之间通过解析任务调度进行交互。\n\n2. 明确数据：\n   - 未明确的数值类数据。\n\n3. 视觉描述：\n   - 主要物体：Nginx、Redis、MySQL、Embedding LLM、Chat LLM、Azure Blob存储、easydoc_parse、解析任务调度。\n   - 颜色：Nginx为绿色，Redis为红色，MySQL为蓝色，easydoc_parse为橙色，解析任务调度为彩色。\n   - 布局：Azure云环境在左侧，容易链云环境在右侧，通过红色箭头连接。\n\n解读：\n- Azure云环境：Nginx作为网关，连接到Redis和MySQL，负责数据更新服务。嵌入式LLM和Chat LLM分别连接到GPU服务器和Azure Blob存储，进行任务处理。解析任务调度连接到服务器1和服务器2。\n- 容易链云环境：解析任务调度连接到easydoc_parse，然后连接到MySQL和Redis，最后连接到Chat LLM。\n\n通过解析任务调度，两个环境之间实现了数据和任务的交互。"
+                        "vlm_understanding": "1. Whole-image interpretation:\n   - The image shows two different system architectures: one is the Azure cloud environment, the other is the EasyLink cloud environment.\n   - The Azure cloud environment includes components such as Nginx, Redis, MySQL, Embedding LLM, Chat LLM, and Azure Blob storage.\n   - The EasyLink cloud environment includes components such as parse task scheduling, easydoc_parse, MySQL, Redis, and Chat LLM.\n   - The two environments interact through parse task scheduling.\n\n2. Explicit data:\n   - No explicit numeric data.\n\n3. Visual description:\n   - Main objects: Nginx, Redis, MySQL, Embedding LLM, Chat LLM, Azure Blob storage, easydoc_parse, and parse task scheduling.\n   - Colors: Nginx is green, Redis is red, MySQL is blue, easydoc_parse is orange, and parse task scheduling is multicolored.\n   - Layout: the Azure cloud environment is on the left, the EasyLink cloud environment is on the right, connected by red arrows.\n\nInterpretation:\n- Azure cloud environment: Nginx acts as the gateway, connecting to Redis and MySQL, and handles the data update service. The embedded LLM and Chat LLM connect to the GPU server and Azure Blob storage respectively for task processing. Parse task scheduling connects to server1 and server2.\n- EasyLink cloud environment: parse task scheduling connects to easydoc_parse, then to MySQL and Redis, and finally to Chat LLM.\n\nThrough parse task scheduling, data and tasks are exchanged between the two environments."
                     },
                     {
                         "type": "Text",
-                        "text": "系统采用三节点分布式部署架构，除了 ElasticSearch 是裸机部署，每个节点都使用 docker compose 部署多个服务，具体分组如下：",
+                        "text": "The system uses a three-node distributed deployment architecture: except for ElasticSearch, which is deployed on bare metal, every node runs multiple services with docker compose, grouped as follows:",
                         "composing_blocks": [
                             {
                                 "page_number": 1,
@@ -112,19 +112,19 @@
                         "id": 4,
                         "parent_id": 2,
                         "path_info": {
-                            "path_context": "部署拓扑",
+                            "path_context": "Deployment topology",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "1. 应用节点：服务器1 (app)",
+                        "text": "1. Application node: server1 (app)",
                         "composing_blocks": [
                             {
                                 "page_number": 1,
@@ -142,19 +142,19 @@
                         "id": 5,
                         "parent_id": 2,
                         "path_info": {
-                            "path_context": "部署拓扑",
+                            "path_context": "Deployment topology",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "服务器：hxzqxai0 (143.64.233.121) 部署方式：Docker Compose 相关容器：",
+                        "text": "Server: hxzqxai0 (143.64.233.121); deployment method: Docker Compose; related containers:",
                         "composing_blocks": [
                             {
                                 "page_number": 1,
@@ -172,24 +172,24 @@
                         "id": 6,
                         "parent_id": 5,
                         "path_info": {
-                            "path_context": "部署拓扑//1. 应用节点：服务器1 (app)",
+                            "path_context": "Deployment topology//1. Application node: server1 (app)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     5,
                                     "Title",
-                                    "1. 应用节点：服务器1 (app)"
+                                    "1. Application node: server1 (app)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\nhxroot@hxzqxai0:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES                      STATUS                  IMAGE\nprod.xinai.server           Up 14 hours            xinai-\nserver:RC.2025.06.16.A       # 管理和会话服务, Java Springboot 应用\nprod.xinai.recall           Up 14 hours            xinai-\nrecall:RC.2025.06.12.A       # RAG 检索服务, Python 应用\nprod.xinai redis           Up 14 hours (healthy)   redis:7.4.2-bookworm\n# 应用服务使用的 Redis\nprod.xinai.user-web         Up 14 hours            xinai-user-\nweb:RC.2025.06.13.A         # 问答前端, 静态网页\nprod.xinai.admin-web        Up 14 hours            xinai-admin-\nweb:RC.2025.06.10.A         # 管理后台前端, 静态网页\n``````\nprod.xinai.stock-selector Up 14 hours xinai-stock-\nselector:RC.2025.06.10.A # i选股服务, Python 应用\nprod.xinai.nginx Up 14 hours nginx:1.27.0\n# 网关, https termination和反向代理其它服务\n```",
+                        "text": "```\nhxroot@hxzqxai0:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES                      STATUS                  IMAGE\nprod.xinai.server           Up 14 hours            xinai-\nserver:RC.2025.06.16.A       # management and session service, Java Springboot application\nprod.xinai.recall           Up 14 hours            xinai-\nrecall:RC.2025.06.12.A       # RAG retrieval service, Python application\nprod.xinai redis           Up 14 hours (healthy)   redis:7.4.2-bookworm\n# Redis used by the application services\nprod.xinai.user-web         Up 14 hours            xinai-user-\nweb:RC.2025.06.13.A         # Q&A frontend, static web page\nprod.xinai.admin-web        Up 14 hours            xinai-admin-\nweb:RC.2025.06.10.A         # admin backend frontend, static web page\n``````\nprod.xinai.stock-selector Up 14 hours xinai-stock-\nselector:RC.2025.06.10.A # stock selection service, Python application\nprod.xinai.nginx Up 14 hours nginx:1.27.0\n# gateway, https termination and reverse proxy for the other services\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 1,
@@ -219,24 +219,24 @@
                         "id": 7,
                         "parent_id": 5,
                         "path_info": {
-                            "path_context": "部署拓扑//1. 应用节点：服务器1 (app)",
+                            "path_context": "Deployment topology//1. Application node: server1 (app)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     5,
                                     "Title",
-                                    "1. 应用节点：服务器1 (app)"
+                                    "1. Application node: server1 (app)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "此外，执行启动脚本时会执行 flyway 数据库更新服务，版本发布涉及数据库更新时，该 flyway 服务会自动更新 MySQL 数据库。",
+                        "text": "In addition, the startup scripts run the flyway database update service; when a release involves database changes, that flyway service updates the MySQL database automatically.",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -254,24 +254,24 @@
                         "id": 8,
                         "parent_id": 5,
                         "path_info": {
-                            "path_context": "部署拓扑//1. 应用节点：服务器1 (app)",
+                            "path_context": "Deployment topology//1. Application node: server1 (app)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     5,
                                     "Title",
-                                    "1. 应用节点：服务器1 (app)"
+                                    "1. Application node: server1 (app)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "2. 任务调度和数据检索节点：服务器2 (es)",
+                        "text": "2. Task scheduling and data retrieval node: server2 (es)",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -289,19 +289,19 @@
                         "id": 9,
                         "parent_id": 2,
                         "path_info": {
-                            "path_context": "部署拓扑",
+                            "path_context": "Deployment topology",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "服务器：xai-es1 核心模块：",
+                        "text": "Server: xai-es1; core modules:",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -319,24 +319,24 @@
                         "id": 10,
                         "parent_id": 9,
                         "path_info": {
-                            "path_context": "部署拓扑//2. 任务调度和数据检索节点：服务器2 (es)",
+                            "path_context": "Deployment topology//2. Task scheduling and data retrieval node: server2 (es)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     9,
                                     "Title",
-                                    "2. 任务调度和数据检索节点：服务器2 (es)"
+                                    "2. Task scheduling and data retrieval node: server2 (es)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "* ElasticSearch（全文检索和向量检索中间件）：裸机部署\n* Airflow任务调度系统（容器化部署）：相关解析任务调度代码（Airflow DAG Python）和 Airflow 一起打包构建为单个容器镜像。EasyDoc 解析服务调用 EasyLink的 SaaS 服务。",
+                        "text": "* ElasticSearch (full-text and vector search middleware): bare-metal deployment\n* Airflow task scheduling system (containerized deployment): the parse scheduling code (Airflow DAG Python) is packaged and built into a single container image together with Airflow. The EasyDoc parse service calls the EasyLink SaaS service.",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -354,24 +354,24 @@
                         "id": 11,
                         "parent_id": 9,
                         "path_info": {
-                            "path_context": "部署拓扑//2. 任务调度和数据检索节点：服务器2 (es)",
+                            "path_context": "Deployment topology//2. Task scheduling and data retrieval node: server2 (es)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     9,
                                     "Title",
-                                    "2. 任务调度和数据检索节点：服务器2 (es)"
+                                    "2. Task scheduling and data retrieval node: server2 (es)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\nhxroot@xai-es1:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nprod.xinai.airflow-triggerer Up 3 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow 触发器\nprod.xinai.airflow-worker Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow 任务执行器(worker)\nprod.xinai.airflow-webserver Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow web 服务\nprod.xinai.airflow-scheduler Up 2 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow 调度器\nprod.xinai redis Up 2 weeks (healthy) redis:7.4.2-bookworm\n# Airflow 使用的 Redis\n```",
+                        "text": "```\nhxroot@xai-es1:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nprod.xinai.airflow-triggerer Up 3 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow triggerer\nprod.xinai.airflow-worker Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow task executor (worker)\nprod.xinai.airflow-webserver Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow web service\nprod.xinai.airflow-scheduler Up 2 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow scheduler\nprod.xinai redis Up 2 weeks (healthy) redis:7.4.2-bookworm\n# Redis used by Airflow\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -389,24 +389,24 @@
                         "id": 12,
                         "parent_id": 9,
                         "path_info": {
-                            "path_context": "部署拓扑//2. 任务调度和数据检索节点：服务器2 (es)",
+                            "path_context": "Deployment topology//2. Task scheduling and data retrieval node: server2 (es)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     9,
                                     "Title",
-                                    "2. 任务调度和数据检索节点：服务器2 (es)"
+                                    "2. Task scheduling and data retrieval node: server2 (es)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "3. V100 GPU 节点 (gpu) (已废弃，改用客户自行部署的华为 GPU 服务)",
+                        "text": "3. V100 GPU node (gpu) (deprecated; replaced by the customer-deployed Huawei GPU service)",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -424,19 +424,19 @@
                         "id": 13,
                         "parent_id": 2,
                         "path_info": {
-                            "path_context": "部署拓扑",
+                            "path_context": "Deployment topology",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "服务器：xai-embedding 相关容器：",
+                        "text": "Server: xai-embedding; related containers:",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -454,24 +454,24 @@
                         "id": 14,
                         "parent_id": 13,
                         "path_info": {
-                            "path_context": "部署拓扑//3. V100 GPU 节点 (gpu) (已废弃，改用客户自行部署的华为 GPU 服务)",
+                            "path_context": "Deployment topology//3. V100 GPU node (gpu) (deprecated; replaced by the customer-deployed Huawei GPU service)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     13,
                                     "Title",
-                                    "3. V100 GPU 节点 (gpu) (已废弃，改用客户自行部署的华为 GPU 服务)"
+                                    "3. V100 GPU node (gpu) (deprecated; replaced by the customer-deployed Huawei GPU service)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\nhxroot@xai-embedding:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES STATUS IMAGE\nprod.xinai(embedding_1) Up 4 days xinai-embedding:RC.2025.06.12.A # 依赖\nGPU, 检索和解析入库使用，一个 GPU 卡对应一个 embedding 服务容器\nprod.xinai(embedding_2) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_0) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_3) Up 4 days xinai-embedding:RC.2025.06.12.A # 作为\n以上4个 embedding 服务容器的 load balancer，对外提供 embedding 服务\nprod.xinai(embedding) Up 4 days nginx:1.27.0\n```",
+                        "text": "```\nhxroot@xai-embedding:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES STATUS IMAGE\nprod.xinai(embedding_1) Up 4 days xinai-embedding:RC.2025.06.12.A # depends on the GPU; used for retrieval and parse ingestion, with one GPU card corresponding to one embedding service container\nprod.xinai(embedding_2) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_0) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_3) Up 4 days xinai-embedding:RC.2025.06.12.A # acts as the load balancer for the 4 embedding service containers above, providing the embedding service externally\nprod.xinai(embedding) Up 4 days nginx:1.27.0\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 2,
@@ -489,24 +489,24 @@
                         "id": 15,
                         "parent_id": 13,
                         "path_info": {
-                            "path_context": "部署拓扑//3. V100 GPU 节点 (gpu) (已废弃，改用客户自行部署的华为 GPU 服务)",
+                            "path_context": "Deployment topology//3. V100 GPU node (gpu) (deprecated; replaced by the customer-deployed Huawei GPU service)",
                             "path": [
                                 [
                                     2,
                                     "Title",
-                                    "部署拓扑"
+                                    "Deployment topology"
                                 ],
                                 [
                                     13,
                                     "Title",
-                                    "3. V100 GPU 节点 (gpu) (已废弃，改用客户自行部署的华为 GPU 服务)"
+                                    "3. V100 GPU node (gpu) (deprecated; replaced by the customer-deployed Huawei GPU service)"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "环境准备",
+                        "text": "Environment preparation",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -530,7 +530,7 @@
                     },
                     {
                         "type": "Text",
-                        "text": "部署所需文件已上传在应用服务器 (143.64.233.121) 的 /home/hxroot 目录下。",
+                        "text": "The required deployment files have been uploaded to the /home/hxroot directory on the application server (143.64.233.121).",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -548,19 +548,19 @@
                         "id": 17,
                         "parent_id": 16,
                         "path_info": {
-                            "path_context": "环境准备",
+                            "path_context": "Environment preparation",
                             "path": [
                                 [
                                     16,
                                     "Title",
-                                    "环境准备"
+                                    "Environment preparation"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "基础环境",
+                        "text": "Base environment",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -602,19 +602,19 @@
                         "id": 19,
                         "parent_id": 18,
                         "path_info": {
-                            "path_context": "基础环境",
+                            "path_context": "Base environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "V100 GPU驱动",
+                        "text": "V100 GPU drivers",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -632,12 +632,12 @@
                         "id": 20,
                         "parent_id": 18,
                         "path_info": {
-                            "path_context": "基础环境",
+                            "path_context": "Base environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ]
                             ]
                         }
@@ -662,24 +662,24 @@
                         "id": 21,
                         "parent_id": 20,
                         "path_info": {
-                            "path_context": "基础环境//V100 GPU驱动",
+                            "path_context": "Base environment//V100 GPU drivers",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     20,
                                     "Title",
-                                    "V100 GPU驱动"
+                                    "V100 GPU drivers"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "Docker环境",
+                        "text": "Docker environment",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -697,19 +697,19 @@
                         "id": 22,
                         "parent_id": 18,
                         "path_info": {
-                            "path_context": "基础环境",
+                            "path_context": "Base environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "Ubuntu Docker 安装包",
+                        "text": "Ubuntu Docker installation packages",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -727,17 +727,17 @@
                         "id": 23,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
@@ -762,24 +762,24 @@
                         "id": 24,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "安装后的 docker 版本：",
+                        "text": "Docker version after installation:",
                         "composing_blocks": [
                             {
                                 "page_number": 3,
@@ -797,17 +797,17 @@
                         "id": 25,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
@@ -844,24 +844,24 @@
                         "id": 26,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "安装后的 docker compose 版本：",
+                        "text": "Docker Compose version after installation:",
                         "composing_blocks": [
                             {
                                 "page_number": 4,
@@ -879,17 +879,17 @@
                         "id": 27,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
@@ -914,24 +914,24 @@
                         "id": 28,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "运行时配置：",
+                        "text": "Runtime configuration:",
                         "composing_blocks": [
                             {
                                 "page_number": 4,
@@ -949,24 +949,24 @@
                         "id": 29,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "应用节点和任务调度和数据检索节点的 docker 配置：",
+                        "text": "Docker configuration for the application node and the task scheduling and data retrieval node:",
                         "composing_blocks": [
                             {
                                 "page_number": 4,
@@ -984,17 +984,17 @@
                         "id": 30,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
@@ -1019,17 +1019,17 @@
                         "id": 31,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
@@ -1054,24 +1054,24 @@
                         "id": 32,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "V100 GPU 节点的 docker 配置：",
+                        "text": "Docker configuration for the V100 GPU node:",
                         "composing_blocks": [
                             {
                                 "page_number": 4,
@@ -1089,17 +1089,17 @@
                         "id": 33,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
@@ -1136,24 +1136,24 @@
                         "id": 34,
                         "parent_id": 22,
                         "path_info": {
-                            "path_context": "基础环境//Docker环境",
+                            "path_context": "Base environment//Docker environment",
                             "path": [
                                 [
                                     18,
                                     "Title",
-                                    "基础环境"
+                                    "Base environment"
                                 ],
                                 [
                                     22,
                                     "Title",
-                                    "Docker环境"
+                                    "Docker environment"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "部署流程",
+                        "text": "Deployment process",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1177,7 +1177,7 @@
                     },
                     {
                         "type": "Title",
-                        "text": "约定",
+                        "text": "Conventions",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1195,19 +1195,19 @@
                         "id": 36,
                         "parent_id": 35,
                         "path_info": {
-                            "path_context": "部署流程",
+                            "path_context": "Deployment process",
                             "path": [
                                 [
                                     35,
                                     "Title",
-                                    "部署流程"
+                                    "Deployment process"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "* 部署目录：/data/xinai-deploy",
+                        "text": "* Deployment directory: /data/xinai-deploy",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1225,24 +1225,24 @@
                         "id": 37,
                         "parent_id": 36,
                         "path_info": {
-                            "path_context": "部署流程//约定",
+                            "path_context": "Deployment process//Conventions",
                             "path": [
                                 [
                                     35,
                                     "Title",
-                                    "部署流程"
+                                    "Deployment process"
                                 ],
                                 [
                                     36,
                                     "Title",
-                                    "约定"
+                                    "Conventions"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "* 新环境的名字：prod",
+                        "text": "* Name of the new environment: prod",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1260,24 +1260,24 @@
                         "id": 38,
                         "parent_id": 36,
                         "path_info": {
-                            "path_context": "部署流程//约定",
+                            "path_context": "Deployment process//Conventions",
                             "path": [
                                 [
                                     35,
                                     "Title",
-                                    "部署流程"
+                                    "Deployment process"
                                 ],
                                 [
                                     36,
                                     "Title",
-                                    "约定"
+                                    "Conventions"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "详细步骤：",
+                        "text": "Detailed steps:",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1295,24 +1295,24 @@
                         "id": 39,
                         "parent_id": 36,
                         "path_info": {
-                            "path_context": "部署流程//约定",
+                            "path_context": "Deployment process//Conventions",
                             "path": [
                                 [
                                     35,
                                     "Title",
-                                    "部署流程"
+                                    "Deployment process"
                                 ],
                                 [
                                     36,
                                     "Title",
-                                    "约定"
+                                    "Conventions"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "流程概览",
+                        "text": "Process overview",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1336,7 +1336,7 @@
                     },
                     {
                         "type": "Text",
-                        "text": "1. 克隆部署仓库 → 2. 创建环境激活文件 → 3. 导入 Docker 镜像 → 4. 首次启动 → 5. 初始化 Company Index → 6. 打开 Airflow 任务 → 7. 管理员验证和设置系统",
+                        "text": "1. Clone the deployment repository → 2. Create the environment activation file → 3. Import Docker images → 4. First startup → 5. Initialize the Company Index → 6. Enable Airflow tasks → 7. Verify as administrator and set up the system",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1354,19 +1354,19 @@
                         "id": 41,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "注意：后续所有操作都在部署目录 /data/xinai-deploy 下以 非root 用户身份进行",
+                        "text": "Note: perform all subsequent operations in the deployment directory /data/xinai-deploy as a non-root user",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1384,19 +1384,19 @@
                         "id": 42,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "1. 克隆部署仓库",
+                        "text": "1. Clone the deployment repository",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1414,12 +1414,12 @@
                         "id": 43,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
@@ -1444,24 +1444,24 @@
                         "id": 44,
                         "parent_id": 43,
                         "path_info": {
-                            "path_context": "流程概览//1. 克隆部署仓库",
+                            "path_context": "Process overview//1. Clone the deployment repository",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     43,
                                     "Title",
-                                    "1. 克隆部署仓库"
+                                    "1. Clone the deployment repository"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "2. 创建环境激活文件",
+                        "text": "2. Create the environment activation file",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1479,19 +1479,19 @@
                         "id": 45,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "设定当前主机所运行的是哪一组服务 (app、es 或 gpu)",
+                        "text": "Set which group of services the current host runs (app, es, or gpu)",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1509,24 +1509,24 @@
                         "id": 46,
                         "parent_id": 45,
                         "path_info": {
-                            "path_context": "流程概览//2. 创建环境激活文件",
+                            "path_context": "Process overview//2. Create the environment activation file",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     45,
                                     "Title",
-                                    "2. 创建环境激活文件"
+                                    "2. Create the environment activation file"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```bash\n$ cp env.example .env\n$ nano .env # 参照其中的注释修改，根据当前主机所运行的是哪一组服务 (app、es 或 gpu) 使其指向新环境目录和 docker compose yaml 文件\n```",
+                        "text": "```bash\n$ cp env.example .env\n$ nano .env # follow the comments inside to point it at the new environment directory and the docker compose yaml file, according to which group of services the current host runs (app, es, or gpu)\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1544,24 +1544,24 @@
                         "id": 47,
                         "parent_id": 45,
                         "path_info": {
-                            "path_context": "流程概览//2. 创建环境激活文件",
+                            "path_context": "Process overview//2. Create the environment activation file",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     45,
                                     "Title",
-                                    "2. 创建环境激活文件"
+                                    "2. Create the environment activation file"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "3. 导入 docker image",
+                        "text": "3. Import Docker images",
                         "composing_blocks": [
                             {
                                 "page_number": 5,
@@ -1579,12 +1579,12 @@
                         "id": 48,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
@@ -1609,24 +1609,24 @@
                         "id": 49,
                         "parent_id": 48,
                         "path_info": {
-                            "path_context": "流程概览//3. 导入 docker image",
+                            "path_context": "Process overview//3. Import Docker images",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     48,
                                     "Title",
-                                    "3. 导入 docker image"
+                                    "3. Import Docker images"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\nREGISTRY_BASE=\"101.71.15.246:5006\"\n\n# 导入所有中间件镜像 (MySQL、Redis、MinIO 等)\nenv/tool/pull_middleware.sh\n\n# 导入所有模块镜像\nenv/tool/pull_images.sh\n\n# 查看已导入的镜像，所有镜像名都以 ${REGISTRY_BASE} 为前缀\ndocker images | grep ${REGISTRY_BASE}\n```",
+                        "text": "```\nREGISTRY_BASE=\"101.71.15.246:5006\"\n\n# import all middleware images (MySQL, Redis, MinIO, etc.)\nenv/tool/pull_middleware.sh\n\n# import all module images\nenv/tool/pull_images.sh\n\n# list the imported images; every image name is prefixed with ${REGISTRY_BASE}\ndocker images | grep ${REGISTRY_BASE}\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1644,24 +1644,24 @@
                         "id": 50,
                         "parent_id": 48,
                         "path_info": {
-                            "path_context": "流程概览//3. 导入 docker image",
+                            "path_context": "Process overview//3. Import Docker images",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     48,
                                     "Title",
-                                    "3. 导入 docker image"
+                                    "3. Import Docker images"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "4. 首次启动",
+                        "text": "4. First startup",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1679,19 +1679,19 @@
                         "id": 51,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\ncd /data/xinai-deploy/\nenv/tool/init.sh\nenv/tool/fix_dirPermission.sh\n\n# 重启服务\nenv/down.sh\nenv/up.sh\n```",
+                        "text": "```\ncd /data/xinai-deploy/\nenv/tool/init.sh\nenv/tool/fix_dirPermission.sh\n\n# Restart the services\nenv/down.sh\nenv/up.sh\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1709,24 +1709,24 @@
                         "id": 52,
                         "parent_id": 51,
                         "path_info": {
-                            "path_context": "流程概览//4. 首次启动",
+                            "path_context": "Process overview//4. First startup",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     51,
                                     "Title",
-                                    "4. 首次启动"
+                                    "4. First startup"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "5. 初始化 Company Index",
+                        "text": "5. Initialize the Company Index",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1744,19 +1744,19 @@
                         "id": 53,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "从私有化版验证环境 `40.162.204.252:/home/hxroot/release/` 下载 `company_total_market_withEmbeddings.json.tar.gz` 并解压：",
+                        "text": "Download `company_total_market_withEmbeddings.json.tar.gz` from the private verification environment `40.162.204.252:/home/hxroot/release/` and extract it:",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1774,24 +1774,24 @@
                         "id": 54,
                         "parent_id": 53,
                         "path_info": {
-                            "path_context": "流程概览//5. 初始化 Company Index",
+                            "path_context": "Process overview//5. Initialize the Company Index",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     53,
                                     "Title",
-                                    "5. 初始化 Company Index"
+                                    "5. Initialize the Company Index"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\ncd ~/release # 假设下载到 ~/release 目录\ntar xvfz company_total_market_withEmbeddings.json.tar.gz\n```",
+                        "text": "```\ncd ~/release # assumes the download went to the ~/release directory\ntar xvfz company_total_market_withEmbeddings.json.tar.gz\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1809,24 +1809,24 @@
                         "id": 55,
                         "parent_id": 53,
                         "path_info": {
-                            "path_context": "流程概览//5. 初始化 Company Index",
+                            "path_context": "Process overview//5. Initialize the Company Index",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     53,
                                     "Title",
-                                    "5. 初始化 Company Index"
+                                    "5. Initialize the Company Index"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "执行以下命令初始化 Company Index 索引数据：",
+                        "text": "Run the following command to initialize the Company Index index data:",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1844,17 +1844,17 @@
                         "id": 56,
                         "parent_id": 53,
                         "path_info": {
-                            "path_context": "流程概览//5. 初始化 Company Index",
+                            "path_context": "Process overview//5. Initialize the Company Index",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     53,
                                     "Title",
-                                    "5. 初始化 Company Index"
+                                    "5. Initialize the Company Index"
                                 ]
                             ]
                         }
@@ -1879,24 +1879,24 @@
                         "id": 57,
                         "parent_id": 53,
                         "path_info": {
-                            "path_context": "流程概览//5. 初始化 Company Index",
+                            "path_context": "Process overview//5. Initialize the Company Index",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     53,
                                     "Title",
-                                    "5. 初始化 Company Index"
+                                    "5. Initialize the Company Index"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "6. 打开 Airflow 任务",
+                        "text": "6. Enable Airflow tasks",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1914,19 +1914,19 @@
                         "id": 58,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "用浏览器打开 Airflow 控制台 `http://<服务器IP或域名>:8080/home`，检查 DAGs 页面，打开除 `xinai_batch` 以外的其它所有 DAG。",
+                        "text": "Open the Airflow console at `http://<server IP or domain>:8080/home` in a browser, check the DAGs page, and enable every DAG except `xinai_batch`.",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1944,24 +1944,24 @@
                         "id": 59,
                         "parent_id": 58,
                         "path_info": {
-                            "path_context": "流程概览//6. 打开 Airflow 任务",
+                            "path_context": "Process overview//6. Enable Airflow tasks",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     58,
                                     "Title",
-                                    "6. 打开 Airflow 任务"
+                                    "6. Enable Airflow tasks"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "Airflow 管理员账号：用户名 `airflow`，密码 `REDACTED`",
+                        "text": "Airflow administrator account: username `airflow`, password `REDACTED`",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -1979,24 +1979,24 @@
                         "id": 60,
                         "parent_id": 58,
                         "path_info": {
-                            "path_context": "流程概览//6. 打开 Airflow 任务",
+                            "path_context": "Process overview//6. Enable Airflow tasks",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     58,
                                     "Title",
-                                    "6. 打开 Airflow 任务"
+                                    "6. Enable Airflow tasks"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "7. 管理员验证和设置系统",
+                        "text": "7. Verify as administrator and set up the system",
                         "composing_blocks": [
                             {
                                 "page_number": 6,
@@ -2014,19 +2014,19 @@
                         "id": 61,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "* 用浏览器打开 http://<服务器IP>/admin，登录管理端\n  初始管理员账号：用户名 13988880002，密码 REDACTED\n* 修改用户账号\n* 上传测试文档，审核通过，等待解析成功\n* 用浏览器打开 http://<服务器IP>，登录会话端，进行提问并验证解析结果",
+                        "text": "* Open http://<server IP>/admin in a browser and log in to the admin console\n  Initial administrator account: username 13988880002, password REDACTED\n* Change the user account\n* Upload a test document, approve it, and wait for the parse to succeed\n* Open http://<server IP> in a browser, log in to the chat client, ask questions, and verify the parse results",
                         "composing_blocks": [
                             {
                                 "page_number": 7,
@@ -2044,24 +2044,24 @@
                         "id": 62,
                         "parent_id": 61,
                         "path_info": {
-                            "path_context": "流程概览//7. 管理员验证和设置系统",
+                            "path_context": "Process overview//7. Verify as administrator and set up the system",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     61,
                                     "Title",
-                                    "7. 管理员验证和设置系统"
+                                    "7. Verify as administrator and set up the system"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "日常操作",
+                        "text": "Daily operations",
                         "composing_blocks": [
                             {
                                 "page_number": 7,
@@ -2079,19 +2079,19 @@
                         "id": 63,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "启动服务",
+                        "text": "Start services",
                         "composing_blocks": [
                             {
                                 "page_number": 7,
@@ -2109,12 +2109,12 @@
                         "id": 64,
                         "parent_id": 40,
                         "path_info": {
-                            "path_context": "流程概览",
+                            "path_context": "Process overview",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ]
                             ]
                         }
@@ -2139,24 +2139,24 @@
                         "id": 65,
                         "parent_id": 64,
                         "path_info": {
-                            "path_context": "流程概览//启动服务",
+                            "path_context": "Process overview//Start services",
                             "path": [
                                 [
                                     40,
                                     "Title",
-                                    "流程概览"
+                                    "Process overview"
                                 ],
                                 [
                                     64,
                                     "Title",
-                                    "启动服务"
+                                    "Start services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "停止服务",
+                        "text": "Stop services",
                         "composing_blocks": [
                             {
                                 "page_number": 7,
@@ -2198,19 +2198,19 @@
                         "id": 67,
                         "parent_id": 66,
                         "path_info": {
-                            "path_context": "停止服务",
+                            "path_context": "Stop services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "更新服务",
+                        "text": "Update services",
                         "composing_blocks": [
                             {
                                 "page_number": 7,
@@ -2228,19 +2228,19 @@
                         "id": 68,
                         "parent_id": 66,
                         "path_info": {
-                            "path_context": "停止服务",
+                            "path_context": "Stop services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "cd /data/xinai-deploy\n\n# 1. 记录当前的 git 提交 id\nLAST_GIT_COMMIT=$(git log -n 1 --format=\"%H\")\n\n# 2. 停止服务\nenv/down.sh\n\n# 3. 备份数据（可选）\n# 包括：MySQL、Azure Blob、ElasticSearch 等\n\n# 4. 拉取最新变更（通常是更新 docker 镜像版本号，可通过 git log 查看）\ngit pull\n\n# 5. 执行以下脚本核对环境变量配置是否正确\nenv/tool/env.sh\n\n# 6. 更新 Docker 镜像\nenv/tool/pull_images.sh",
+                        "text": "cd /data/xinai-deploy\n\n# 1. Record the current git commit id\nLAST_GIT_COMMIT=$(git log -n 1 --format=\"%H\")\n\n# 2. Stop services\nenv/down.sh\n\n# 3. Back up the data (optional)\n# including MySQL, Azure Blob, ElasticSearch, etc.\n\n# 4. Pull the latest changes (usually updating the docker image version numbers, which can be checked with git log)\ngit pull\n\n# 5. Run the following script to check whether the environment variable configuration is correct\nenv/tool/env.sh\n\n# 6. Update the Docker images\nenv/tool/pull_images.sh",
                         "composing_blocks": [
                             {
                                 "page_number": 7,
@@ -2258,24 +2258,24 @@
                         "id": 69,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "7. 启动服务（如果本次更新包含数据库迁移，将在启动时自动执行）",
+                        "text": "7. Start the services (if this update includes database migrations, they run automatically at startup)",
                         "composing_blocks": [
                             {
                                 "page_number": 8,
@@ -2293,17 +2293,17 @@
                         "id": 70,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2328,24 +2328,24 @@
                         "id": 71,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "确认所启动的服务使用的镜像版本，譬如：",
+                        "text": "Confirm the image versions used by the started services, for example:",
                         "composing_blocks": [
                             {
                                 "page_number": 8,
@@ -2363,24 +2363,24 @@
                         "id": 72,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "ES/Airflow 节点的 docker containers",
+                        "text": "Docker containers on the ES/Airflow node",
                         "composing_blocks": [
                             {
                                 "page_number": 8,
@@ -2398,17 +2398,17 @@
                         "id": 73,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2433,17 +2433,17 @@
                         "id": 74,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2468,24 +2468,24 @@
                         "id": 75,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "应用节点的 docker containers",
+                        "text": "Docker containers on the application node",
                         "composing_blocks": [
                             {
                                 "page_number": 8,
@@ -2503,17 +2503,17 @@
                         "id": 76,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2538,17 +2538,17 @@
                         "id": 77,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2573,24 +2573,24 @@
                         "id": 78,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "如果更新涉及 Airflow，那么启动后需检查 Airflow 服务状态，以 prod 环境为例",
+                        "text": "If the update involves Airflow, check the Airflow service status after startup, using the prod environment as an example",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2608,24 +2608,24 @@
                         "id": 79,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "Airflow Web UI地址: http://52.130.216.134:8080/home",
+                        "text": "Airflow Web UI address: http://52.130.216.134:8080/home",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2643,24 +2643,24 @@
                         "id": 80,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "点击 DAGs，确保除了 xinai_batch 以外的所有 DAGs 都处于激活状态",
+                        "text": "Click DAGs and make sure every DAG except xinai_batch is in the active state",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2678,24 +2678,24 @@
                         "id": 81,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "点击 Admin -> Variables，确保：",
+                        "text": "Click Admin -> Variables and make sure of the following:",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2713,17 +2713,17 @@
                         "id": 82,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2748,24 +2748,24 @@
                         "id": 83,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "点击 Admin -> Pools，确保以下pool的 slot 值设置正确：",
+                        "text": "Click Admin -> Pools and make sure the slot values of the following pools are set correctly:",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2783,17 +2783,17 @@
                         "id": 84,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2818,24 +2818,24 @@
                         "id": 85,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "如涉及数据库更新 (Flyway)，检查数据库迁移状态",
+                        "text": "If the update involves database changes (Flyway), check the database migration status",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2853,17 +2853,17 @@
                         "id": 86,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2888,24 +2888,24 @@
                         "id": 87,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "预期输出示例：",
+                        "text": "Expected output example:",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2923,17 +2923,17 @@
                         "id": 88,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
@@ -2958,24 +2958,24 @@
                         "id": 89,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "更新失败时的处理",
+                        "text": "Handling update failures",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -2993,24 +2993,24 @@
                         "id": 90,
                         "parent_id": 68,
                         "path_info": {
-                            "path_context": "停止服务//更新服务",
+                            "path_context": "Stop services//Update services",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "若更新后出现问题，可执行以下步骤回滚：",
+                        "text": "If problems appear after the update, roll back with the following steps:",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -3028,29 +3028,29 @@
                         "id": 91,
                         "parent_id": 90,
                         "path_info": {
-                            "path_context": "停止服务//更新服务//更新失败时的处理",
+                            "path_context": "Stop services//Update services//Handling update failures",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ],
                                 [
                                     90,
                                     "Title",
-                                    "更新失败时的处理"
+                                    "Handling update failures"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "```\ncd /data/xinai-deploy\n# 1. 停止服务\n```",
+                        "text": "```\ncd /data/xinai-deploy\n# 1. Stop services\n```",
                         "composing_blocks": [
                             {
                                 "page_number": 9,
@@ -3068,22 +3068,22 @@
                         "id": 92,
                         "parent_id": 90,
                         "path_info": {
-                            "path_context": "停止服务//更新服务//更新失败时的处理",
+                            "path_context": "Stop services//Update services//Handling update failures",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ],
                                 [
                                     90,
                                     "Title",
-                                    "更新失败时的处理"
+                                    "Handling update failures"
                                 ]
                             ]
                         }
@@ -3108,29 +3108,29 @@
                         "id": 93,
                         "parent_id": 90,
                         "path_info": {
-                            "path_context": "停止服务//更新服务//更新失败时的处理",
+                            "path_context": "Stop services//Update services//Handling update failures",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ],
                                 [
                                     90,
                                     "Title",
-                                    "更新失败时的处理"
+                                    "Handling update failures"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "# 2. 回滚到上一个版本 （重置 HEAD 和索引，但保留工作区的修改）\ngit reset --mixed ${LAST_GIT_COMMIT}",
+                        "text": "# 2. roll back to the previous version (reset HEAD and the index, but keep the working-tree changes)\ngit reset --mixed ${LAST_GIT_COMMIT}",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3148,29 +3148,29 @@
                         "id": 94,
                         "parent_id": 90,
                         "path_info": {
-                            "path_context": "停止服务//更新服务//更新失败时的处理",
+                            "path_context": "Stop services//Update services//Handling update failures",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ],
                                 [
                                     90,
                                     "Title",
-                                    "更新失败时的处理"
+                                    "Handling update failures"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "# 3. 如果之前执行了备份，可从备份恢复数据",
+                        "text": "# 3. if a backup was taken earlier, restore the data from it",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3188,29 +3188,29 @@
                         "id": 95,
                         "parent_id": 90,
                         "path_info": {
-                            "path_context": "停止服务//更新服务//更新失败时的处理",
+                            "path_context": "Stop services//Update services//Handling update failures",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ],
                                 [
                                     90,
                                     "Title",
-                                    "更新失败时的处理"
+                                    "Handling update failures"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "# 4. 重新启动服务\nenv/up.sh",
+                        "text": "# 4. Restart the services\nenv/up.sh",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3228,29 +3228,29 @@
                         "id": 96,
                         "parent_id": 90,
                         "path_info": {
-                            "path_context": "停止服务//更新服务//更新失败时的处理",
+                            "path_context": "Stop services//Update services//Handling update failures",
                             "path": [
                                 [
                                     66,
                                     "Title",
-                                    "停止服务"
+                                    "Stop services"
                                 ],
                                 [
                                     68,
                                     "Title",
-                                    "更新服务"
+                                    "Update services"
                                 ],
                                 [
                                     90,
                                     "Title",
-                                    "更新失败时的处理"
+                                    "Handling update failures"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Title",
-                        "text": "查看日志",
+                        "text": "View logs",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3274,7 +3274,7 @@
                     },
                     {
                         "type": "Text",
-                        "text": "日志分为两类：",
+                        "text": "Logs fall into two categories:",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3292,19 +3292,19 @@
                         "id": 98,
                         "parent_id": 97,
                         "path_info": {
-                            "path_context": "查看日志",
+                            "path_context": "View logs",
                             "path": [
                                 [
                                     97,
                                     "Title",
-                                    "查看日志"
+                                    "View logs"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "- Docker 容器启动日志：通过 `docker logs` 命令查看",
+                        "text": "- Docker container startup logs: view them with the `docker logs` command",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3322,19 +3322,19 @@
                         "id": 99,
                         "parent_id": 97,
                         "path_info": {
-                            "path_context": "查看日志",
+                            "path_context": "View logs",
                             "path": [
                                 [
                                     97,
                                     "Title",
-                                    "查看日志"
+                                    "View logs"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "- 模块运行日志：存放在 `/data/xinai-deploy/env/prod/log` 目录下",
+                        "text": "- Module runtime logs: stored under the `/data/xinai-deploy/env/prod/log` directory",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3352,19 +3352,19 @@
                         "id": 100,
                         "parent_id": 97,
                         "path_info": {
-                            "path_context": "查看日志",
+                            "path_context": "View logs",
                             "path": [
                                 [
                                     97,
                                     "Title",
-                                    "查看日志"
+                                    "View logs"
                                 ]
                             ]
                         }
                     },
                     {
                         "type": "Text",
-                        "text": "文档版本：v1.1 最后更新：2025-12-16 维护者：EasyLink AI 技术团队",
+                        "text": "Document version: v1.1; last updated: 2025-12-16; maintained by the EasyLink AI technical team",
                         "composing_blocks": [
                             {
                                 "page_number": 10,
@@ -3382,18 +3382,18 @@
                         "id": 101,
                         "parent_id": 97,
                         "path_info": {
-                            "path_context": "查看日志",
+                            "path_context": "View logs",
                             "path": [
                                 [
                                     97,
                                     "Title",
-                                    "查看日志"
+                                    "View logs"
                                 ]
                             ]
                         }
                     }
                 ],
-                "markdown": "# 环境部署指南\n\n# 部署拓扑\n\n![Image](https://oss.easylink-ai.com/easylink-easydoc-task/public/fcff14a6273390f63b2453539e9454a8.png)\n\n系统采用三节点分布式部署架构，除了 ElasticSearch 是裸机部署，每个节点都使用 docker compose 部署多个服务，具体分组如下：\n\n## 1. 应用节点：服务器1 (app)\n\n服务器：hxzqxai0 (143.64.233.121) 部署方式：Docker Compose 相关容器：\n\n```\nhxroot@hxzqxai0:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES                      STATUS                  IMAGE\nprod.xinai.server           Up 14 hours            xinai-\nserver:RC.2025.06.16.A       # 管理和会话服务, Java Springboot 应用\nprod.xinai.recall           Up 14 hours            xinai-\nrecall:RC.2025.06.12.A       # RAG 检索服务, Python 应用\nprod.xinai redis           Up 14 hours (healthy)   redis:7.4.2-bookworm\n# 应用服务使用的 Redis\nprod.xinai.user-web         Up 14 hours            xinai-user-\nweb:RC.2025.06.13.A         # 问答前端, 静态网页\nprod.xinai.admin-web        Up 14 hours            xinai-admin-\nweb:RC.2025.06.10.A         # 管理后台前端, 静态网页\n``````\nprod.xinai.stock-selector Up 14 hours xinai-stock-\nselector:RC.2025.06.10.A # i选股服务, Python 应用\nprod.xinai.nginx Up 14 hours nginx:1.27.0\n# 网关, https termination和反向代理其它服务\n```\n\n此外，执行启动脚本时会执行 flyway 数据库更新服务，版本发布涉及数据库更新时，该 flyway 服务会自动更新 MySQL 数据库。\n\n## 2. 任务调度和数据检索节点：服务器2 (es)\n\n服务器：xai-es1 核心模块：\n\n* ElasticSearch（全文检索和向量检索中间件）：裸机部署\n* Airflow任务调度系统（容器化部署）：相关解析任务调度代码（Airflow DAG Python）和 Airflow 一起打包构建为单个容器镜像。EasyDoc 解析服务调用 EasyLink的 SaaS 服务。\n\n```\nhxroot@xai-es1:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nprod.xinai.airflow-triggerer Up 3 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow 触发器\nprod.xinai.airflow-worker Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow 任务执行器(worker)\nprod.xinai.airflow-webserver Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow web 服务\nprod.xinai.airflow-scheduler Up 2 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow 调度器\nprod.xinai redis Up 2 weeks (healthy) redis:7.4.2-bookworm\n# Airflow 使用的 Redis\n```\n\n## 3. V100 GPU 节点 (gpu) (已废弃，改用客户自行部署的华为 GPU 服务)\n\n服务器：xai-embedding 相关容器：\n\n```\nhxroot@xai-embedding:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES STATUS IMAGE\nprod.xinai(embedding_1) Up 4 days xinai-embedding:RC.2025.06.12.A # 依赖\nGPU, 检索和解析入库使用，一个 GPU 卡对应一个 embedding 服务容器\nprod.xinai(embedding_2) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_0) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_3) Up 4 days xinai-embedding:RC.2025.06.12.A # 作为\n以上4个 embedding 服务容器的 load balancer，对外提供 embedding 服务\nprod.xinai(embedding) Up 4 days nginx:1.27.0\n```\n\n# 环境准备\n\n部署所需文件已上传在应用服务器 (143.64.233.121) 的 /home/hxroot 目录下。\n\n# 基础环境\n\n```\n$ uname -a\nLinux hxzqxai0 6.8.0-1026-azure #31~22.04.1-Ubuntu SMP Thu Mar 20 04:12:50 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux\n```\n\n## V100 GPU驱动\n\n```\nhxroot@hxzqxai0:~$ nvidia-smi --version\nNVIDIA-SMI version   : 550.144.03\nNVML version        : 550.144\nDRIVER version       : 550.144.03\nCUDA Version        : 12.4\n```\n\n## Docker环境\n\nUbuntu Docker 安装包\n\n```\nhxroot@hxzqxai0:~$ ls /home/hxroot/download/docker\ncontainerd.io_1.7.24-1_amd64.deb\ndocker-buildx-plugin_0.21.1-1~ubuntu.22.04~jammy_amd64.deb\ndocker-ce-cli_26.1.3-1~ubuntu.22.04~jammy_amd64.deb\ndocker-ce-rootless-extras_26.1.3-1~ubuntu.22.04~jammy_amd64.deb\ndocker-ce_26.1.3-1~ubuntu.22.04~jammy_amd64.deb\ndocker-compose-plugin_2.33.1-1~ubuntu.22.04~jammy_amd64.deb\n```\n\n安装后的 docker 版本：\n\n```\nhxroot@hxzqxai0:~$ docker version\nServer: Docker Engine - Community\nEngine:\n  Version:         26.1.3\n  API version:     1.45 (minimum version 1.24)\n  Go version:      go1.21.10\n  Git commit:      8e96db1\n  Built:            Thu May 16 08:33:29 2024\n  OS/Arch:         linux/amd64\n  Experimental:    false\ncontainerd:\n``````\nVersion: 1.7.24\nGitCommit: 88bf19b2105c8b17560993bee28a01ddc2f97182\nrunc:\n  Version: 1.2.2\n  GitCommit: v1.2.2-0-g7cb3632\ndocker-init:\n  Version: 0.19.0\n  GitCommit: de40ad0\n```\n\n安装后的 docker compose 版本：\n\n```\nhxroot@hxzqxai0:~$ docker compose version\nDocker Compose version v2.33.1\n```\n\n运行时配置：\n\n应用节点和任务调度和数据检索节点的 docker 配置：\n\n/etc/docker/daemon.json\n\n```json\n{\n  \"data-root\": \"/data/docker\",\n  \"registry-mirrors\": [\n    \"https://docker.xuanyuan.me\",\n    \"https://docker.mirrors.ustc.edu.cn\",\n    \"https://docker.m.daocloud.io\",\n    \"https://dockerproxy.com\",\n    \"https://docker.ckyl.me\"\n  ],\n  \"insecure-registries\": [\"159.27.49.179:8100\", \"101.71.15.246:5006\"]\n}\n```\n\nV100 GPU 节点的 docker 配置：\n\n```json\n{\n  \"data-root\": \"/mnt/docker\",\n  \"default-runtime\": \"nvidia\",\n  \"runtimes\": {\n    \"nvidia\": {\n      \"path\": \"nvidia-container runtime\",\n      \"runtimeArgs\": []\n    }\n  },\n  \"registry-mirrors\": [\n``````yaml\n  \"https://docker.xuanyuan.me\"\n],\n  \"insecure-registries\": [\"159.27.49.179:8100\", \"101.71.15.246:5006\"]\n}\n```\n\n# 部署流程\n\n## 约定\n\n* 部署目录：/data/xinai-deploy\n\n* 新环境的名字：prod\n\n详细步骤：\n\n# 流程概览\n\n1. 克隆部署仓库 → 2. 创建环境激活文件 → 3. 导入 Docker 镜像 → 4. 首次启动 → 5. 初始化 Company Index → 6. 打开 Airflow 任务 → 7. 管理员验证和设置系统\n\n注意：后续所有操作都在部署目录 /data/xinai-deploy 下以 非root 用户身份进行\n\n## 1. 克隆部署仓库\n\n```bash\ncd /data\nGITLAB_TOKEN_NAME=\"xinai-deploy\"\nGITLAB_TOKEN_SECRET=\"glpat-REDACTED-USE-ENV-VAR\"\n\ngit clone https://${GITLAB_TOKEN_NAME}:${GITLAB_TOKEN_SECRET}@gitlab.easylink-ai.com/clients/xinai-deploy.git\n```\n\n## 2. 创建环境激活文件\n\n设定当前主机所运行的是哪一组服务 (app、es 或 gpu)\n\n```bash\n$ cp env.example .env\n$ nano .env # 参照其中的注释修改，根据当前主机所运行的是哪一组服务 (app、es 或 gpu) 使其指向新环境目录和 docker compose yaml 文件\n```\n\n## 3. 导入 docker image\n\n```bash\ncd /data/xinai-deploy\n```\n\n```\nREGISTRY_BASE=\"101.71.15.246:5006\"\n\n# 导入所有中间件镜像 (MySQL、Redis、MinIO 等)\nenv/tool/pull_middleware.sh\n\n# 导入所有模块镜像\nenv/tool/pull_images.sh\n\n# 查看已导入的镜像，所有镜像名都以 ${REGISTRY_BASE} 为前缀\ndocker images | grep ${REGISTRY_BASE}\n```\n\n## 4. 首次启动\n\n```\ncd /data/xinai-deploy/\nenv/tool/init.sh\nenv/tool/fix_dirPermission.sh\n\n# 重启服务\nenv/down.sh\nenv/up.sh\n```\n\n## 5. 初始化 Company Index\n\n从私有化版验证环境 `40.162.204.252:/home/hxroot/release/` 下载 `company_total_market_withEmbeddings.json.tar.gz` 并解压：\n\n```\ncd ~/release # 假设下载到 ~/release 目录\ntar xvfz company_total_market_withEmbeddings.json.tar.gz\n```\n\n执行以下命令初始化 Company Index 索引数据：\n\n```\ncd /data/xinai-deploy\nenv/tool/init_company_index.sh\n~/release/company_total_market_withEmbeddings.json\n```\n\n## 6. 打开 Airflow 任务\n\n用浏览器打开 Airflow 控制台 `http://<服务器IP或域名>:8080/home`，检查 DAGs 页面，打开除 `xinai_batch` 以外的其它所有 DAG。\n\nAirflow 管理员账号：用户名 `airflow`，密码 `REDACTED`\n\n## 7. 管理员验证和设置系统\n\n* 用浏览器打开 http://<服务器IP>/admin，登录管理端\n  初始管理员账号：用户名 13988880002，密码 REDACTED\n* 修改用户账号\n* 上传测试文档，审核通过，等待解析成功\n* 用浏览器打开 http://<服务器IP>，登录会话端，进行提问并验证解析结果\n\n## 日常操作\n\n## 启动服务\n\ncd /data/xinai-deploy\nenv/up.sh\n\n# 停止服务\n\ncd /data/xinai-deploy\nenv/down.sh\n\n## 更新服务\n\ncd /data/xinai-deploy\n\n# 1. 记录当前的 git 提交 id\nLAST_GIT_COMMIT=$(git log -n 1 --format=\"%H\")\n\n# 2. 停止服务\nenv/down.sh\n\n# 3. 备份数据（可选）\n# 包括：MySQL、Azure Blob、ElasticSearch 等\n\n# 4. 拉取最新变更（通常是更新 docker 镜像版本号，可通过 git log 查看）\ngit pull\n\n# 5. 执行以下脚本核对环境变量配置是否正确\nenv/tool/env.sh\n\n# 6. 更新 Docker 镜像\nenv/tool/pull_images.sh\n\n7. 启动服务（如果本次更新包含数据库迁移，将在启动时自动执行）\n\nenv/up.sh\n\n确认所启动的服务使用的镜像版本，譬如：\n\nES/Airflow 节点的 docker containers\n\n```bash\n$ docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Image}}\"\n```\n\n<table><thead><tr><td>NAMES</td><td>STATUS</td><td>IMAGE</td></tr></thead><tbody><tr><td>prod.xinai.airflow-webserver</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.airflow-worker</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.airflow-scheduler</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.airflow-triggerer</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai redis</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/cicd/docker/redis:7.4.2-bookworm</td></tr></tbody></table>\n\n应用节点的 docker containers\n\n<table><thead><tr><td>NAMES</td><td>STATUS</td><td>IMAGE</td></tr></thead><tbody><tr><td>prod.xinai.company_report</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/company_report:395.2025-11-20.4968c175</td></tr><tr><td>prod.xinai.style_rewrite</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/style_rewrite:395.2025-11-20.4968c175</td></tr><tr><td>prod.xinai.rag-recall</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/recall:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai redis</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/cicd/docker/redis:7.4.2-bookworm</td></tr><tr><td>prod.xinai.user-web</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/user-web.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.admin-web</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/admin-web.prod:435.2025-11-27.63d6261d</td></tr><tr><td>prod.xinai.nginx</td><td>Up 16 hours</td><td>101.71.15.246:5006/cicd/docker/nginx:1.27.0</td></tr><tr><td>prod.xinai.stock-selector</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/stock-selector:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.server</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/server:468.2025-12-10.bb805a93</td></tr><tr><td>prod.xinai dozzle</td><td>Up 17 hours</td><td>101.71.15.246:5006/cicd/docker/amir20/dozzle:v8.13.14</td></tr><tr><td>hxzq-chatdata</td><td>Up 3 weeks</td><td>159.27.49.179:8100/xini_docker_repository-chatdata:7d37d50a22714ab9c9d66e9b77cafc2c170f64db</td></tr></tbody></table>\n\n```\nprod.hxzq.company_report    Up 3 weeks (healthy)\n159.27.49.179:8100/xini_docker_repository/xini-company_report:9f4d7c6c3912edd465348be3deeacd1eee8d77c1\n```\n\n如果更新涉及 Airflow，那么启动后需检查 Airflow 服务状态，以 prod 环境为例\n\nAirflow Web UI地址: http://52.130.216.134:8080/home\n\n点击 DAGs，确保除了 xinai_batch 以外的所有 DAGs 都处于激活状态\n\n点击 Admin -> Variables，确保：\n\n```\nlast_parse_time=2025-01-01 00:00:00\nparse_id=1\n```\n\n点击 Admin -> Pools，确保以下pool的 slot 值设置正确：\n\n```\ncreate_parse_task=1\ncreate_toes_task=1\ndefault_pool=128\nembedding=8\nexecute_single_file=8\ntmp=100\n```\n\n如涉及数据库更新 (Flyway)，检查数据库迁移状态\n\n```\ndocker logs -f prod.xinai.flyway\n```\n\n预期输出示例：\n\n```\nSee release notes here: https://rd.gt/416ObMi\nDatabase:jdbc:mysql://mysql:3306/xinai-deploy (MySQL 8.0)\nSuccessfully validated 72 migrations (execution time 00:00.138s)\nCurrent version of schema `xinai-deploy`: 1064\nSchema `xinai-deploy` is up to date. No migration necessary.\n```\n\n### 更新失败时的处理\n\n若更新后出现问题，可执行以下步骤回滚：\n\n```\ncd /data/xinai-deploy\n# 1. 停止服务\n```\n\nenv/down.sh\n\n# 2. 回滚到上一个版本 （重置 HEAD 和索引，但保留工作区的修改）\ngit reset --mixed ${LAST_GIT_COMMIT}\n\n# 3. 如果之前执行了备份，可从备份恢复数据\n\n# 4. 重新启动服务\nenv/up.sh\n\n# 查看日志\n\n日志分为两类：\n\n- Docker 容器启动日志：通过 `docker logs` 命令查看\n\n- 模块运行日志：存放在 `/data/xinai-deploy/env/prod/log` 目录下\n\n文档版本：v1.1 最后更新：2025-12-16 维护者：EasyLink AI 技术团队"
+                "markdown": "# Environment Deployment Guide\n\n# Deployment topology\n\n![Image](https://oss.easylink-ai.com/easylink-easydoc-task/public/fcff14a6273390f63b2453539e9454a8.png)\n\nThe system uses a three-node distributed deployment architecture: except for ElasticSearch, which is deployed on bare metal, every node runs multiple services with docker compose, grouped as follows:\n\n## 1. Application node: server1 (app)\n\nServer: hxzqxai0 (143.64.233.121); deployment method: Docker Compose; related containers:\n\n```\nhxroot@hxzqxai0:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES                      STATUS                  IMAGE\nprod.xinai.server           Up 14 hours            xinai-\nserver:RC.2025.06.16.A       # management and session service, Java Springboot application\nprod.xinai.recall           Up 14 hours            xinai-\nrecall:RC.2025.06.12.A       # RAG retrieval service, Python application\nprod.xinai redis           Up 14 hours (healthy)   redis:7.4.2-bookworm\n# Redis used by the application services\nprod.xinai.user-web         Up 14 hours            xinai-user-\nweb:RC.2025.06.13.A         # Q&A frontend, static web page\nprod.xinai.admin-web        Up 14 hours            xinai-admin-\nweb:RC.2025.06.10.A         # admin backend frontend, static web page\n``````\nprod.xinai.stock-selector Up 14 hours xinai-stock-\nselector:RC.2025.06.10.A # stock selection service, Python application\nprod.xinai.nginx Up 14 hours nginx:1.27.0\n# gateway, https termination and reverse proxy for the other services\n```\n\nIn addition, the startup scripts run the flyway database update service; when a release involves database changes, that flyway service updates the MySQL database automatically.\n\n## 2. Task scheduling and data retrieval node: server2 (es)\n\nServer: xai-es1; core modules:\n\n* ElasticSearch (full-text and vector search middleware): bare-metal deployment\n* Airflow task scheduling system (containerized deployment): the parse scheduling code (Airflow DAG Python) is packaged and built into a single container image together with Airflow. The EasyDoc parse service calls the EasyLink SaaS service.\n\n```\nhxroot@xai-es1:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nprod.xinai.airflow-triggerer Up 3 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow triggerer\nprod.xinai.airflow-worker Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow task executor (worker)\nprod.xinai.airflow-webserver Up 2 weeks (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow web service\nprod.xinai.airflow-scheduler Up 2 days (healthy) xinai-\nairflow:RC.2025.05.21.A # Airflow scheduler\nprod.xinai redis Up 2 weeks (healthy) redis:7.4.2-bookworm\n# Redis used by Airflow\n```\n\n## 3. V100 GPU node (gpu) (deprecated; replaced by the customer-deployed Huawei GPU service)\n\nServer: xai-embedding; related containers:\n\n```\nhxroot@xai-embedding:~$ docker ps --format \"table\n{{.Names}}\\t{{.Status}}\\t{{.Image}}\"\nNAMES STATUS IMAGE\nprod.xinai(embedding_1) Up 4 days xinai-embedding:RC.2025.06.12.A # depends on the GPU; used for retrieval and parse ingestion, with one GPU card corresponding to one embedding service container\nprod.xinai(embedding_2) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_0) Up 4 days xinai-embedding:RC.2025.06.12.A\nprod.xinai(embedding_3) Up 4 days xinai-embedding:RC.2025.06.12.A # acts as the load balancer for the 4 embedding service containers above, providing the embedding service externally\nprod.xinai(embedding) Up 4 days nginx:1.27.0\n```\n\n# Environment preparation\n\nThe required deployment files have been uploaded to the /home/hxroot directory on the application server (143.64.233.121).\n\n# Base environment\n\n```\n$ uname -a\nLinux hxzqxai0 6.8.0-1026-azure #31~22.04.1-Ubuntu SMP Thu Mar 20 04:12:50 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux\n```\n\n## V100 GPU drivers\n\n```\nhxroot@hxzqxai0:~$ nvidia-smi --version\nNVIDIA-SMI version   : 550.144.03\nNVML version        : 550.144\nDRIVER version       : 550.144.03\nCUDA Version        : 12.4\n```\n\n## Docker environment\n\nUbuntu Docker installation packages\n\n```\nhxroot@hxzqxai0:~$ ls /home/hxroot/download/docker\ncontainerd.io_1.7.24-1_amd64.deb\ndocker-buildx-plugin_0.21.1-1~ubuntu.22.04~jammy_amd64.deb\ndocker-ce-cli_26.1.3-1~ubuntu.22.04~jammy_amd64.deb\ndocker-ce-rootless-extras_26.1.3-1~ubuntu.22.04~jammy_amd64.deb\ndocker-ce_26.1.3-1~ubuntu.22.04~jammy_amd64.deb\ndocker-compose-plugin_2.33.1-1~ubuntu.22.04~jammy_amd64.deb\n```\n\nDocker version after installation:\n\n```\nhxroot@hxzqxai0:~$ docker version\nServer: Docker Engine - Community\nEngine:\n  Version:         26.1.3\n  API version:     1.45 (minimum version 1.24)\n  Go version:      go1.21.10\n  Git commit:      8e96db1\n  Built:            Thu May 16 08:33:29 2024\n  OS/Arch:         linux/amd64\n  Experimental:    false\ncontainerd:\n``````\nVersion: 1.7.24\nGitCommit: 88bf19b2105c8b17560993bee28a01ddc2f97182\nrunc:\n  Version: 1.2.2\n  GitCommit: v1.2.2-0-g7cb3632\ndocker-init:\n  Version: 0.19.0\n  GitCommit: de40ad0\n```\n\nDocker Compose version after installation:\n\n```\nhxroot@hxzqxai0:~$ docker compose version\nDocker Compose version v2.33.1\n```\n\nRuntime configuration:\n\nDocker configuration for the application node and the task scheduling and data retrieval node:\n\n/etc/docker/daemon.json\n\n```json\n{\n  \"data-root\": \"/data/docker\",\n  \"registry-mirrors\": [\n    \"https://docker.xuanyuan.me\",\n    \"https://docker.mirrors.ustc.edu.cn\",\n    \"https://docker.m.daocloud.io\",\n    \"https://dockerproxy.com\",\n    \"https://docker.ckyl.me\"\n  ],\n  \"insecure-registries\": [\"159.27.49.179:8100\", \"101.71.15.246:5006\"]\n}\n```\n\nDocker configuration for the V100 GPU node:\n\n```json\n{\n  \"data-root\": \"/mnt/docker\",\n  \"default-runtime\": \"nvidia\",\n  \"runtimes\": {\n    \"nvidia\": {\n      \"path\": \"nvidia-container runtime\",\n      \"runtimeArgs\": []\n    }\n  },\n  \"registry-mirrors\": [\n``````yaml\n  \"https://docker.xuanyuan.me\"\n],\n  \"insecure-registries\": [\"159.27.49.179:8100\", \"101.71.15.246:5006\"]\n}\n```\n\n# Deployment process\n\n## Conventions\n\n* Deployment directory: /data/xinai-deploy\n\n* Name of the new environment: prod\n\nDetailed steps:\n\n# Process overview\n\n1. Clone the deployment repository → 2. Create the environment activation file → 3. Import Docker images → 4. First startup → 5. Initialize the Company Index → 6. Enable Airflow tasks → 7. Verify as administrator and set up the system\n\nNote: perform all subsequent operations in the deployment directory /data/xinai-deploy as a non-root user\n\n## 1. Clone the deployment repository\n\n```bash\ncd /data\nGITLAB_TOKEN_NAME=\"xinai-deploy\"\nGITLAB_TOKEN_SECRET=\"glpat-REDACTED-USE-ENV-VAR\"\n\ngit clone https://${GITLAB_TOKEN_NAME}:${GITLAB_TOKEN_SECRET}@gitlab.easylink-ai.com/clients/xinai-deploy.git\n```\n\n## 2. Create the environment activation file\n\nSet which group of services the current host runs (app, es, or gpu)\n\n```bash\n$ cp env.example .env\n$ nano .env # follow the comments inside to point it at the new environment directory and the docker compose yaml file, according to which group of services the current host runs (app, es, or gpu)\n```\n\n## 3. Import Docker images\n\n```bash\ncd /data/xinai-deploy\n```\n\n```\nREGISTRY_BASE=\"101.71.15.246:5006\"\n\n# import all middleware images (MySQL, Redis, MinIO, etc.)\nenv/tool/pull_middleware.sh\n\n# import all module images\nenv/tool/pull_images.sh\n\n# list the imported images; every image name is prefixed with ${REGISTRY_BASE}\ndocker images | grep ${REGISTRY_BASE}\n```\n\n## 4. First startup\n\n```\ncd /data/xinai-deploy/\nenv/tool/init.sh\nenv/tool/fix_dirPermission.sh\n\n# Restart the services\nenv/down.sh\nenv/up.sh\n```\n\n## 5. Initialize the Company Index\n\nDownload `company_total_market_withEmbeddings.json.tar.gz` from the private verification environment `40.162.204.252:/home/hxroot/release/` and extract it:\n\n```\ncd ~/release # assumes the download went to the ~/release directory\ntar xvfz company_total_market_withEmbeddings.json.tar.gz\n```\n\nRun the following command to initialize the Company Index index data:\n\n```\ncd /data/xinai-deploy\nenv/tool/init_company_index.sh\n~/release/company_total_market_withEmbeddings.json\n```\n\n## 6. Enable Airflow tasks\n\nOpen the Airflow console at `http://<server IP or domain>:8080/home` in a browser, check the DAGs page, and enable every DAG except `xinai_batch`.\n\nAirflow administrator account: username `airflow`, password `REDACTED`\n\n## 7. Verify as administrator and set up the system\n\n* Open http://<server IP>/admin in a browser and log in to the admin console\n  Initial administrator account: username 13988880002, password REDACTED\n* Change the user account\n* Upload a test document, approve it, and wait for the parse to succeed\n* Open http://<server IP> in a browser, log in to the chat client, ask questions, and verify the parse results\n\n## Daily operations\n\n## Start services\n\ncd /data/xinai-deploy\nenv/up.sh\n\n# Stop services\n\ncd /data/xinai-deploy\nenv/down.sh\n\n## Update services\n\ncd /data/xinai-deploy\n\n# 1. Record the current git commit id\nLAST_GIT_COMMIT=$(git log -n 1 --format=\"%H\")\n\n# 2. Stop services\nenv/down.sh\n\n# 3. Back up the data (optional)\n# including MySQL, Azure Blob, ElasticSearch, etc.\n\n# 4. Pull the latest changes (usually updating the docker image version numbers, which can be checked with git log)\ngit pull\n\n# 5. Run the following script to check whether the environment variable configuration is correct\nenv/tool/env.sh\n\n# 6. Update the Docker images\nenv/tool/pull_images.sh\n\n7. Start the services (if this update includes database migrations, they run automatically at startup)\n\nenv/up.sh\n\nConfirm the image versions used by the started services, for example:\n\nDocker containers on the ES/Airflow node\n\n```bash\n$ docker ps --format \"table {{.Names}}\\t{{.Status}}\\t{{.Image}}\"\n```\n\n<table><thead><tr><td>NAMES</td><td>STATUS</td><td>IMAGE</td></tr></thead><tbody><tr><td>prod.xinai.airflow-webserver</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.airflow-worker</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.airflow-scheduler</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.airflow-triggerer</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/clients/xinai/airflow.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai redis</td><td>Up 7 days (healthy)</td><td>101.71.15.246:5006/cicd/docker/redis:7.4.2-bookworm</td></tr></tbody></table>\n\nDocker containers on the application node\n\n<table><thead><tr><td>NAMES</td><td>STATUS</td><td>IMAGE</td></tr></thead><tbody><tr><td>prod.xinai.company_report</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/company_report:395.2025-11-20.4968c175</td></tr><tr><td>prod.xinai.style_rewrite</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/style_rewrite:395.2025-11-20.4968c175</td></tr><tr><td>prod.xinai.rag-recall</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/recall:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai redis</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/cicd/docker/redis:7.4.2-bookworm</td></tr><tr><td>prod.xinai.user-web</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/user-web.prod:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.admin-web</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/admin-web.prod:435.2025-11-27.63d6261d</td></tr><tr><td>prod.xinai.nginx</td><td>Up 16 hours</td><td>101.71.15.246:5006/cicd/docker/nginx:1.27.0</td></tr><tr><td>prod.xinai.stock-selector</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/stock-selector:467.2025-12-08.a18d9224</td></tr><tr><td>prod.xinai.server</td><td>Up 16 hours (healthy)</td><td>101.71.15.246:5006/clients/xinai/server:468.2025-12-10.bb805a93</td></tr><tr><td>prod.xinai dozzle</td><td>Up 17 hours</td><td>101.71.15.246:5006/cicd/docker/amir20/dozzle:v8.13.14</td></tr><tr><td>hxzq-chatdata</td><td>Up 3 weeks</td><td>159.27.49.179:8100/xini_docker_repository-chatdata:7d37d50a22714ab9c9d66e9b77cafc2c170f64db</td></tr></tbody></table>\n\n```\nprod.hxzq.company_report    Up 3 weeks (healthy)\n159.27.49.179:8100/xini_docker_repository/xini-company_report:9f4d7c6c3912edd465348be3deeacd1eee8d77c1\n```\n\nIf the update involves Airflow, check the Airflow service status after startup, using the prod environment as an example\n\nAirflow Web UI address: http://52.130.216.134:8080/home\n\nClick DAGs and make sure every DAG except xinai_batch is in the active state\n\nClick Admin -> Variables and make sure of the following:\n\n```\nlast_parse_time=2025-01-01 00:00:00\nparse_id=1\n```\n\nClick Admin -> Pools and make sure the slot values of the following pools are set correctly:\n\n```\ncreate_parse_task=1\ncreate_toes_task=1\ndefault_pool=128\nembedding=8\nexecute_single_file=8\ntmp=100\n```\n\nIf the update involves database changes (Flyway), check the database migration status\n\n```\ndocker logs -f prod.xinai.flyway\n```\n\nExpected output example:\n\n```\nSee release notes here: https://rd.gt/416ObMi\nDatabase:jdbc:mysql://mysql:3306/xinai-deploy (MySQL 8.0)\nSuccessfully validated 72 migrations (execution time 00:00.138s)\nCurrent version of schema `xinai-deploy`: 1064\nSchema `xinai-deploy` is up to date. No migration necessary.\n```\n\n### Handling update failures\n\nIf problems appear after the update, roll back with the following steps:\n\n```\ncd /data/xinai-deploy\n# 1. Stop services\n```\n\nenv/down.sh\n\n# 2. roll back to the previous version (reset HEAD and the index, but keep the working-tree changes)\ngit reset --mixed ${LAST_GIT_COMMIT}\n\n# 3. if a backup was taken earlier, restore the data from it\n\n# 4. Restart the services\nenv/up.sh\n\n# View logs\n\nLogs fall into two categories:\n\n- Docker container startup logs: view them with the `docker logs` command\n\n- Module runtime logs: stored under the `/data/xinai-deploy/env/prod/log` directory\n\nDocument version: v1.1; last updated: 2025-12-16; maintained by the EasyLink AI technical team"
             }
         ]
     }

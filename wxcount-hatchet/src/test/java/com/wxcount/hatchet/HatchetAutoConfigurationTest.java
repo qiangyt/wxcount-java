@@ -167,7 +167,8 @@ class HatchetAutoConfigurationTest {
               assertThat(ctx).hasBean("hatchetTenantWorkerManager");
               Object bean = ctx.getBean("hatchetTenantWorkerManager");
               assertThat(bean.getClass().getSimpleName())
-                  .as("managementClient 缺失时 manager bean 方法返回 null（Spring 注册 NullBean 占位）")
+                  .as(
+                      "manager bean method returns null when managementClient is absent (Spring registers a NullBean placeholder)")
                   .isEqualTo("NullBean");
             });
   }

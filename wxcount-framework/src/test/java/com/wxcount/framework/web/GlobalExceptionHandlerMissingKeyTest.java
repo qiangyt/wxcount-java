@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("GlobalExceptionHandler - i18n 漏 key 兜底 + ConstraintViolation")
+@DisplayName("GlobalExceptionHandler - i18n missing-key fallback + ConstraintViolation")
 class GlobalExceptionHandlerMissingKeyTest {
 
   private HttpServletRequest request;
@@ -33,7 +33,7 @@ class GlobalExceptionHandlerMissingKeyTest {
   private static ResourceBundleMessageSource emptyMessageSource() {
     ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
     ms.setBasenames("i18n/non-existent-bundle");
-    ms.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+    ms.setDefaultLocale(Locale.ENGLISH);
     ms.setFallbackToSystemLocale(false);
     ms.setDefaultEncoding("UTF-8");
     return ms;
@@ -58,7 +58,7 @@ class GlobalExceptionHandlerMissingKeyTest {
 
   @Test
   @DisplayName(
-      "handleNoResourceFound 漏 key → 404 + 英文 fallback \"Resource not found\"（不逃逸 NoSuchMessageException）")
+      "handleNoResourceFound missing key -> 404 + English fallback \"Resource not found\" (does not escape NoSuchMessageException)")
   void noResourceFound_missingKey_englishFallback() {
     GlobalExceptionHandler handler = handlerWith(prodProps());
     NoResourceFoundException ex = new NoResourceFoundException(HttpMethod.GET, "/x", "/x");
@@ -72,7 +72,8 @@ class GlobalExceptionHandlerMissingKeyTest {
   }
 
   @Test
-  @DisplayName("handleMethodNotSupported 漏 key → 405 + 英文 fallback \"Method not allowed\"")
+  @DisplayName(
+      "handleMethodNotSupported missing key -> 405 + English fallback \"Method not allowed\"")
   void methodNotSupported_missingKey_englishFallback() {
     GlobalExceptionHandler handler = handlerWith(prodProps());
     HttpRequestMethodNotSupportedException ex =
@@ -87,7 +88,8 @@ class GlobalExceptionHandlerMissingKeyTest {
   }
 
   @Test
-  @DisplayName("handleThrowable（PRODUCTION）漏 sys.internal_error → 500 + message 降级为 key 字符串")
+  @DisplayName(
+      "handleThrowable (PRODUCTION) missing sys.internal_error -> 500 + message degrades to key string")
   void throwable_missingKey_fallsBackToKeyString() {
     GlobalExceptionHandler handler = handlerWith(prodProps());
 
@@ -103,7 +105,7 @@ class GlobalExceptionHandlerMissingKeyTest {
 
   @Test
   @DisplayName(
-      "handleValidation 的 ConstraintViolationException 分支 → 400 + code=WXCOUNT-4000 + 字段错误进 args[0]")
+      "handleValidation ConstraintViolationException branch -> 400 + code=WXCOUNT-4000 + field errors in args[0]")
   void validation_constraintViolation_branch() {
     GlobalExceptionHandler handler = handlerWith(prodProps());
 

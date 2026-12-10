@@ -18,7 +18,7 @@
     <name>wxcount-parent</name>
     <description>WxCount shared Java libraries - Parent POM</description>
 
-    <url>https://github.com/wxcount/wxcount-java</url>
+    <url>https://github.com/qiangyt/wxcount-java</url>
 
     <licenses>
         <license>
@@ -36,13 +36,13 @@
     </developers>
 
     <scm>
-        <url>https://github.com/wxcount/wxcount-java</url>
-        <connection>scm:git:https://github.com/wxcount/wxcount-java.git</connection>
-        <developerConnection>scm:git:https://github.com/wxcount/wxcount-java.git</developerConnection>
+        <url>https://github.com/qiangyt/wxcount-java</url>
+        <connection>scm:git:https://github.com/qiangyt/wxcount-java.git</connection>
+        <developerConnection>scm:git:https://github.com/qiangyt/wxcount-java.git</developerConnection>
     </scm>
     <issueManagement>
         <system>GitHub Issues</system>
-        <url>https://github.com/wxcount/wxcount-java/issues</url>
+        <url>https://github.com/qiangyt/wxcount-java/issues</url>
     </issueManagement>
 
     <properties>
@@ -69,7 +69,7 @@
         <pdfbox.version>3.0.5</pdfbox.version>
         <jsoup.version>1.23.1</jsoup.version>
 
-        <kailash.version>0.5.7</kailash.version>
+        <kailash.version>0.5.9</kailash.version>
 
         <spring-ai.version>2.0.0</spring-ai.version>
 

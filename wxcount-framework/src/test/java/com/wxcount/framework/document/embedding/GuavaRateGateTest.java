@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 class GuavaRateGateTest {
 
   @Test
-  @DisplayName("acquire：正常 token 数（高速率桶不阻塞）正常返回")
+  @DisplayName("acquire: normal token count (high-rate bucket does not block) returns normally")
   void acquire_normalTokens_completes() {
 
     RateGate.GuavaRateGate gate = new RateGate.GuavaRateGate(1_000_000, 1_000_000);
@@ -22,7 +22,7 @@ class GuavaRateGateTest {
   }
 
   @Test
-  @DisplayName("acquire：estimatedTokens=0 按 1 计（Math.max(token,1)），正常返回")
+  @DisplayName("acquire: estimatedTokens=0 counts as 1 (Math.max(token,1)), returns normally")
   void acquire_zeroTokens_treatedAsOne() {
     RateGate.GuavaRateGate gate = new RateGate.GuavaRateGate(1_000_000, 1_000_000);
 
@@ -30,7 +30,7 @@ class GuavaRateGateTest {
   }
 
   @Test
-  @DisplayName("acquire：estimatedTokens 为负 按 1 计，正常返回")
+  @DisplayName("acquire: negative estimatedTokens counts as 1, returns normally")
   void acquire_negativeTokens_treatedAsOne() {
     RateGate.GuavaRateGate gate = new RateGate.GuavaRateGate(1_000_000, 1_000_000);
 
@@ -38,7 +38,8 @@ class GuavaRateGateTest {
   }
 
   @Test
-  @DisplayName("连续多次 acquire（RPM 桶每批 1 permit）在高速率下均正常返回")
+  @DisplayName(
+      "multiple acquire calls in a row (RPM bucket grants 1 permit per batch) all return at high rate")
   void acquire_multipleBatches_complete() {
     RateGate.GuavaRateGate gate = new RateGate.GuavaRateGate(1_000_000, 1_000_000);
 

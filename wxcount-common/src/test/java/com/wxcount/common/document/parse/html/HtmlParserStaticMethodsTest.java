@@ -90,7 +90,7 @@ class HtmlParserStaticMethodsTest {
     @DisplayName(
         "multiple p boundaries split into multiple segments: each p one TEXT, parentId=-1, pathInfo empty, id auto-increment unique")
     void parseFlat_multipleParagraphs() {
-      Element body = Jsoup.parse("<body><p>一</p><p>二</p><p>三</p></body>").body();
+      Element body = Jsoup.parse("<body><p>one</p><p>two</p><p>three</p></body>").body();
       ParseIR ir = HtmlParser.parseFlat(body);
 
       assertEquals(3, ir.nodes().size());
@@ -102,40 +102,40 @@ class HtmlParserStaticMethodsTest {
       assertEquals(1, ir.nodes().get(0).id());
       assertEquals(2, ir.nodes().get(1).id());
       assertEquals(3, ir.nodes().get(2).id());
-      assertEquals("一\n\n二\n\n三", ir.markdown(), "markdown segments separated by \\n\\n");
+      assertEquals("one\n\ntwo\n\nthree", ir.markdown(), "markdown segments separated by \\n\\n");
     }
 
     @Test
     @DisplayName(
         "nested block-level not double-counted: inner div text swallowed once by outer as a whole (no further descent)")
     void parseFlat_nestedBlock_notDuplicated() {
-      Element body = Jsoup.parse("<body><div>外<p>内</p>外末</div></body>").body();
+      Element body = Jsoup.parse("<body><div>outer<p>inner</p>outer-end</div></body>").body();
       ParseIR ir = HtmlParser.parseFlat(body);
 
       assertEquals(1, ir.nodes().size(), "only the outer div is one segment");
       String text = ir.nodes().get(0).text();
-      assertTrue(text.contains("外") && text.contains("内"));
+      assertTrue(text.contains("outer") && text.contains("inner"));
     }
 
     @Test
     @DisplayName("blank block-level skipped (text.isEmpty -> continue)")
     void parseFlat_skipsEmpty() {
-      Element body = Jsoup.parse("<body><p></p><p>有内容</p><p>  </p></body>").body();
+      Element body = Jsoup.parse("<body><p></p><p>has content</p><p>  </p></body>").body();
       ParseIR ir = HtmlParser.parseFlat(body);
 
       assertEquals(1, ir.nodes().size());
-      assertEquals("有内容", ir.nodes().get(0).text());
+      assertEquals("has content", ir.nodes().get(0).text());
     }
 
     @Test
     @DisplayName(
         "p wrapped by non-block container span still collected (recursive descent to block-level boundary)")
     void parseFlat_unwrapsNonBlockContainers() {
-      Element body = Jsoup.parse("<body><span><p>段落</p></span></body>").body();
+      Element body = Jsoup.parse("<body><span><p>paragraph</p></span></body>").body();
       ParseIR ir = HtmlParser.parseFlat(body);
 
       assertEquals(1, ir.nodes().size(), "span is not block-level, should descend to p");
-      assertEquals("段落", ir.nodes().get(0).text());
+      assertEquals("paragraph", ir.nodes().get(0).text());
     }
   }
 
@@ -231,7 +231,8 @@ class HtmlParserStaticMethodsTest {
         "ul/ol/li -> LIST_ITEM, parent = current title; other tags inside nested li do not affect")
     void parseHierarchical_listItems() {
       Element body =
-          Jsoup.parse("<body><h1>H</h1><ul><li>一</li><li>二</li></ul><ol><li>三</li></ol></body>")
+          Jsoup.parse(
+                  "<body><h1>H</h1><ul><li>one</li><li>two</li></ul><ol><li>three</li></ol></body>")
               .body();
       ParseIR ir = HtmlParser.parseHierarchical(body);
 
@@ -247,7 +248,7 @@ class HtmlParserStaticMethodsTest {
     @Test
     @DisplayName("unrecognized container (span) descends to structural elements (title/p)")
     void parseHierarchical_descendsIntoSpan() {
-      Element body = Jsoup.parse("<body><span><h1>深</h1><p>段落</p></span></body>").body();
+      Element body = Jsoup.parse("<body><span><h1>deep</h1><p>paragraph</p></span></body>").body();
       ParseIR ir = HtmlParser.parseHierarchical(body);
 
       assertEquals(2, ir.nodes().size(), "span is not a structural element, descends to h1 + p");
@@ -260,7 +261,7 @@ class HtmlParserStaticMethodsTest {
         "unrecognized custom tag (custom) takes default branch descending to child structural elements")
     void parseHierarchical_unknownTagFallsThroughToDescend() {
 
-      Element body = Jsoup.parse("<body><custom><h1>深</h1></custom></body>").body();
+      Element body = Jsoup.parse("<body><custom><h1>deep</h1></custom></body>").body();
       ParseIR ir = HtmlParser.parseHierarchical(body);
 
       assertEquals(1, ir.nodes().size());

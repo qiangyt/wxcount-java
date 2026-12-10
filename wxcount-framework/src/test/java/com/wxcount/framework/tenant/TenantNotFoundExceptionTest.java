@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-@DisplayName("TenantNotFoundException 构造器全分支")
+@DisplayName("TenantNotFoundException all constructor branches")
 class TenantNotFoundExceptionTest {
 
   private static ErrorCode code() {
@@ -22,14 +22,14 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("instanceof BusinessException（业务级 4xx 语义）")
+  @DisplayName("instanceof BusinessException (business-level 4xx semantics)")
   void instanceof_parent() {
     TenantNotFoundException ex = new TenantNotFoundException(TenantErrorCode.TENANT_NOT_FOUND);
     assertInstanceOf(BusinessException.class, ex);
   }
 
   @Test
-  @DisplayName("(String)：message 透传，errorCode 固定 TENANT_NOT_FOUND")
+  @DisplayName("(String): message passed through, errorCode fixed to TENANT_NOT_FOUND")
   void stringConstructor() {
     var ex = new TenantNotFoundException("tenant t1 not found");
 
@@ -39,7 +39,7 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("(String, Throwable)：message + cause 透传")
+  @DisplayName("(String, Throwable): message + cause passed through")
   void stringWithCauseConstructor() {
     var cause = new RuntimeException("lookup failed");
     var ex = new TenantNotFoundException("tenant t1 not found", cause);
@@ -50,7 +50,8 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("(ErrorCode)：message 回落 messageKey（i18n 由 MessageSource 翻译）")
+  @DisplayName(
+      "(ErrorCode): message falls back to messageKey (i18n translation done by MessageSource)")
   void errorCodeConstructor() {
     var ex = new TenantNotFoundException(code());
 
@@ -59,7 +60,7 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("(ErrorCode, Object[])：MessageFormat 参数存储")
+  @DisplayName("(ErrorCode, Object[]): MessageFormat args stored")
   void errorCodeWithArgsConstructor() {
     Object[] args = new Object[] {"t1"};
     var ex = new TenantNotFoundException(code(), args);
@@ -69,7 +70,7 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("(ErrorCode, Object[], Throwable)：参数 + cause 全存储")
+  @DisplayName("(ErrorCode, Object[], Throwable): args + cause both stored")
   void errorCodeArgsCauseConstructor() {
     Object[] args = new Object[] {"t1"};
     var cause = new IllegalStateException("routing table empty");
@@ -80,7 +81,7 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("(ErrorCode, String, Throwable)：overrideMessage + cause 全存储")
+  @DisplayName("(ErrorCode, String, Throwable): overrideMessage + cause both stored")
   void errorCodeMessageCauseConstructor() {
     var cause = new IllegalStateException("routing table empty");
     var ex = new TenantNotFoundException(code(), "tenant t1 missing", cause);
@@ -91,7 +92,7 @@ class TenantNotFoundExceptionTest {
   }
 
   @Test
-  @DisplayName("message 构造器：错误码 / code / httpStatus 细节钉")
+  @DisplayName("message constructor: error code / code / httpStatus details pinned")
   void messageConstructor_details() {
     TenantNotFoundException ex = new TenantNotFoundException("tenant wx_tenant missing");
     assertEquals(TenantErrorCode.TENANT_NOT_FOUND, ex.getErrorCode());

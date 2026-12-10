@@ -15,12 +15,12 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
-@DisplayName("TenantAutoConfiguration - tenantResolverFilter bean 方法")
+@DisplayName("TenantAutoConfiguration - tenantResolverFilter bean method")
 class TenantAutoConfigurationFilterBeanTest {
 
   @Test
   @DisplayName(
-      "tenantResolverFilter：order=-99 + urlPatterns=/* + dispatcherTypes 仅 REQUEST + filter 类型正确")
+      "tenantResolverFilter: order=-99 + urlPatterns=/* + dispatcherTypes REQUEST only + filter type correct")
   void tenantResolverFilter_contract() {
     TenantAutoConfiguration config = new TenantAutoConfiguration();
     TenantResolverChain chain = mock(TenantResolverChain.class);

@@ -16,22 +16,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ParsedChunkTest {
 
   @Test
-  @DisplayName("accessor 透传全部分量（含 layoutBlocks 列表）")
+  @DisplayName("accessors pass through all components (including the layoutBlocks list)")
   void accessors_passThrough() {
     LayoutBlock block = new LayoutBlock(1, new double[] {0.1, 0.2, 0.3, 0.4}, "xy", 100, 200);
-    ParsedChunk chunk = new ParsedChunk(0, "正文内容", 42, 1, "章/节", BlockType.TITLE, List.of(block));
+    ParsedChunk chunk =
+        new ParsedChunk(0, "body text", 42, 1, "chapter/section", BlockType.TITLE, List.of(block));
 
     assertThat(chunk.chunkIndex()).isEqualTo(0);
-    assertThat(chunk.content()).isEqualTo("正文内容");
+    assertThat(chunk.content()).isEqualTo("body text");
     assertThat(chunk.tokenCount()).isEqualTo(42);
     assertThat(chunk.pageNo()).isEqualTo(1);
-    assertThat(chunk.pathContext()).isEqualTo("章/节");
+    assertThat(chunk.pathContext()).isEqualTo("chapter/section");
     assertThat(chunk.blockType()).isEqualTo(BlockType.TITLE);
     assertThat(chunk.layoutBlocks()).containsExactly(block);
   }
 
   @Test
-  @DisplayName("FLAT 模式：pathContext 与 layoutBlocks 为 null（无层级上下文 / 无版面信息）")
+  @DisplayName(
+      "FLAT mode: pathContext and layoutBlocks are null (no hierarchy context / no layout info)")
   void flatMode_nullablesAreNull() {
     ParsedChunk chunk = new ParsedChunk(2, "flat", 10, 1, null, BlockType.TEXT, null);
 
@@ -41,7 +43,7 @@ class ParsedChunkTest {
   }
 
   @Test
-  @DisplayName("equals/hashCode：同分量相等，异分量不等")
+  @DisplayName("equals/hashCode: equal components match, differing components do not")
   void equalsAndHashCode() {
     LayoutBlock block = new LayoutBlock(1, new double[] {0.1}, "xy", 100, 200);
     ParsedChunk a = new ParsedChunk(0, "c", 1, 1, "p", BlockType.TEXT, List.of(block));

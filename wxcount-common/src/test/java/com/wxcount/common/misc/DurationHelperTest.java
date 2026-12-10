@@ -99,7 +99,8 @@ class DurationHelperTest {
   }
 
   @Test
-  @DisplayName("parse 组合单位（1h30m10s）：while 循环多次迭代逐段累加（大小写不敏感）")
+  @DisplayName(
+      "parse combined units (1h30m10s): while loop accumulates segment by segment over multiple iterations (case-insensitive)")
   void testParseCombinedUnits_accumulatesAndCaseInsensitive() {
 
     assertEquals(5410, DurationHelper.parse("1h30m10s").getSeconds());

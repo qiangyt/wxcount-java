@@ -30,7 +30,7 @@ class GlobalExceptionHandlerNoResourceFoundTest {
   private static ResourceBundleMessageSource i18nMessageSource() {
     ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
     ms.setBasenames("i18n/messages", "i18n/wxcount-messages");
-    ms.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+    ms.setDefaultLocale(Locale.ENGLISH);
     ms.setFallbackToSystemLocale(false);
 
     ms.setDefaultEncoding("UTF-8");
@@ -53,12 +53,12 @@ class GlobalExceptionHandlerNoResourceFoundTest {
     when(request.getMethod()).thenReturn("GET");
     when(request.getRequestURI()).thenReturn("/no-such-path");
 
-    when(request.getLocale()).thenReturn(Locale.SIMPLIFIED_CHINESE);
+    when(request.getLocale()).thenReturn(Locale.ENGLISH);
   }
 
   @Test
   @DisplayName(
-      "PRODUCTION: NoResourceFoundException → 404 + code=SYS-3001 + messageKey=sys.internal_error + i18n not_found 文案")
+      "PRODUCTION: NoResourceFoundException -> 404 + code=SYS-3001 + messageKey=sys.internal_error + i18n not_found message")
   void production_notFound() {
     NoResourceFoundException ex =
         new NoResourceFoundException(HttpMethod.GET, "/no-such-path", "/no-such-path");
@@ -69,12 +69,12 @@ class GlobalExceptionHandlerNoResourceFoundTest {
     assertThat(resp.getBody()).isNotNull();
     assertThat(resp.getBody().code()).isEqualTo("SYS-3001");
     assertThat(resp.getBody().messageKey()).isEqualTo("sys.internal_error");
-    assertThat(resp.getBody().message()).isEqualTo("请求的资源未找到");
+    assertThat(resp.getBody().message()).isEqualTo("Resource not found");
   }
 
   @Test
   @DisplayName(
-      "DEVELOPMENT: NoResourceFoundException → 404 + 同一 i18n 文案（404 不透出 ex.getMessage()，双级别行为一致）")
+      "DEVELOPMENT: NoResourceFoundException -> 404 + same i18n message (404 does not expose ex.getMessage(), consistent across levels)")
   void development_notFound() {
     NoResourceFoundException ex =
         new NoResourceFoundException(HttpMethod.GET, "/no-such-path", "/no-such-path");
@@ -85,11 +85,12 @@ class GlobalExceptionHandlerNoResourceFoundTest {
     assertThat(resp.getBody()).isNotNull();
     assertThat(resp.getBody().code()).isEqualTo("SYS-3001");
     assertThat(resp.getBody().messageKey()).isEqualTo("sys.internal_error");
-    assertThat(resp.getBody().message()).isEqualTo("请求的资源未找到");
+    assertThat(resp.getBody().message()).isEqualTo("Resource not found");
   }
 
   @Test
-  @DisplayName("message 不含内部路径细节（404 语义纯资源未找到，无堆栈/异常类名泄漏）")
+  @DisplayName(
+      "message contains no internal path details (404 means resource not found only, no stack/exception class leak)")
   void notFound_messageIsSanitized() {
     NoResourceFoundException ex =
         new NoResourceFoundException(HttpMethod.GET, "/no-such-path", "/no-such-path");

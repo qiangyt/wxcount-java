@@ -31,21 +31,21 @@ class TxtParserTest {
   @DisplayName(
       "blank line separation: two paragraphs -> two flat TEXT nodes (parentId=-1, pathInfo/layoutBlocks empty)")
   void shouldSplitByBlankLine() throws Exception {
-    ParseIR ir = parse("第一段文字。\n\n第二段文字。\n");
+    ParseIR ir = parse("First paragraph of text.\n\nSecond paragraph of text.\n");
 
     assertEquals(2, ir.nodes().size(), "blank line separates into 2 paragraphs");
     Node first = ir.nodes().get(0);
     Node second = ir.nodes().get(1);
 
     assertEquals(BlockType.TEXT, first.blockType());
-    assertEquals("第一段文字。", first.text());
+    assertEquals("First paragraph of text.", first.text());
     assertEquals(-1, first.parentId(), "flat layout parentId=-1");
     assertEquals("", first.pathInfo().pathContext(), "txt has no hierarchy, pathContext empty");
     assertTrue(first.pathInfo().path().isEmpty(), "txt has no hierarchy, path empty");
     assertTrue(first.layoutBlocks().isEmpty(), "txt has no page concept, layoutBlocks empty");
 
     assertEquals(BlockType.TEXT, second.blockType());
-    assertEquals("第二段文字。", second.text());
+    assertEquals("Second paragraph of text.", second.text());
     assertEquals(-1, second.parentId());
     assertTrue(second.layoutBlocks().isEmpty());
 
@@ -56,17 +56,18 @@ class TxtParserTest {
   @DisplayName(
       "single newline does not split: consecutive single newlines aggregate into one paragraph, only blank lines split")
   void shouldNotSplitOnSingleNewline() throws Exception {
-    ParseIR ir = parse("行一\n行二\n\n行三\n");
+    ParseIR ir = parse("Line one\nLine two\n\nLine three\n");
 
     assertEquals(2, ir.nodes().size(), "single newline does not split, only blank line splits");
-    assertEquals("行一\n行二", ir.nodes().get(0).text(), "in-paragraph single newline preserved");
-    assertEquals("行三", ir.nodes().get(1).text());
+    assertEquals(
+        "Line one\nLine two", ir.nodes().get(0).text(), "in-paragraph single newline preserved");
+    assertEquals("Line three", ir.nodes().get(1).text());
   }
 
   @Test
   @DisplayName("fileName=null, markdown=full text")
   void shouldSetFileNameNullAndMarkdownFullText() throws Exception {
-    String txt = "第一段。\n\n第二段。\n";
+    String txt = "First paragraph.\n\nSecond paragraph.\n";
     ParseIR ir = parse(txt);
 
     assertNull(ir.fileName(), "txt stream has no file name");

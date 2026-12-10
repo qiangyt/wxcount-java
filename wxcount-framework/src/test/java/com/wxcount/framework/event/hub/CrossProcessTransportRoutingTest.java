@@ -160,7 +160,8 @@ class CrossProcessTransportRoutingTest {
   }
 
   @Test
-  @DisplayName("CROSS_PROCESS 路由在 DEBUG 级别记录路由决策（type/tenant/eventId 可观测性契约）")
+  @DisplayName(
+      "CROSS_PROCESS routing logs route decision at DEBUG level (type/tenant/eventId observability contract)")
   void crossProcessWithTransport_logsRouteDecisionAtDebug() {
 
     Logger logger = (Logger) LoggerFactory.getLogger(DefaultDispatchEngine.class);

@@ -39,13 +39,15 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("有 ERROR_EXCEPTION（非 ServletException）→ 原样委托 resolveException")
+  @DisplayName(
+      "ERROR_EXCEPTION present (not a ServletException) -> delegated as-is to resolveException")
   void withException_delegatesToResolveException() {
     InternalErrorException ex = new InternalErrorException(SystemErrorCode.INTERNAL_ERROR);
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(ex);
     ResponseEntity<ErrorResponse> expected =
         ResponseEntity.status(500)
-            .body(new ErrorResponse("SYS-3001", "内部错误", "sys.internal_error", null));
+            .body(
+                new ErrorResponse("SYS-3001", "Internal server error", "sys.internal_error", null));
     when(exceptionHandler.resolveException(any(), eq(request))).thenReturn(expected);
 
     ResponseEntity<ErrorResponse> resp = controller.handleError(request);
@@ -58,14 +60,15 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("ERROR_EXCEPTION 是 ServletException → 解包取 root cause 再委托")
+  @DisplayName("ERROR_EXCEPTION is a ServletException -> unwrap root cause, then delegate")
   void withServletException_unwrapsCause() {
     InternalErrorException cause = new InternalErrorException(SystemErrorCode.INTERNAL_ERROR);
     ServletException servletException = new ServletException("wrapper", cause);
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(servletException);
     ResponseEntity<ErrorResponse> expected =
         ResponseEntity.status(500)
-            .body(new ErrorResponse("SYS-3001", "内部错误", "sys.internal_error", null));
+            .body(
+                new ErrorResponse("SYS-3001", "Internal server error", "sys.internal_error", null));
     when(exceptionHandler.resolveException(any(), eq(request))).thenReturn(expected);
 
     ResponseEntity<ErrorResponse> resp = controller.handleError(request);
@@ -76,13 +79,14 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("ERROR_EXCEPTION 是无 cause 的 ServletException → 不解包，原样委托")
+  @DisplayName("ERROR_EXCEPTION is a ServletException without cause -> no unwrap, delegate as-is")
   void withServletExceptionNoCause_keepsOriginal() {
     ServletException servletException = new ServletException("no cause");
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(servletException);
     ResponseEntity<ErrorResponse> expected =
         ResponseEntity.status(500)
-            .body(new ErrorResponse("SYS-3001", "内部错误", "sys.internal_error", null));
+            .body(
+                new ErrorResponse("SYS-3001", "Internal server error", "sys.internal_error", null));
     when(exceptionHandler.resolveException(any(), eq(request))).thenReturn(expected);
 
     controller.handleError(request);
@@ -92,7 +96,7 @@ class GlobalErrorControllerTest {
 
   @Test
   @DisplayName(
-      "无异常 + status=404 → 404 + code=SYS-3001 + message/messageKey=wxcount.error.not_found")
+      "no exception + status=404 -> 404 + code=SYS-3001 + message/messageKey=wxcount.error.not_found")
   void noException_status404() {
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(null);
     when(request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE)).thenReturn(404);
@@ -107,7 +111,8 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("无异常 + status=405 → 405 + message/messageKey=wxcount.error.method_not_allowed")
+  @DisplayName(
+      "no exception + status=405 -> 405 + message/messageKey=wxcount.error.method_not_allowed")
   void noException_status405() {
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(null);
     when(request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE)).thenReturn(405);
@@ -121,7 +126,8 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("无异常 + status=415 → 415 + message/messageKey=wxcount.error.unsupported_media_type")
+  @DisplayName(
+      "no exception + status=415 -> 415 + message/messageKey=wxcount.error.unsupported_media_type")
   void noException_status415() {
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(null);
     when(request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE)).thenReturn(415);
@@ -135,7 +141,8 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("无异常 + 未知 status（如 503）→ 该状态码 + message/messageKey=sys.internal_error")
+  @DisplayName(
+      "no exception + unknown status (e.g. 503) -> that status + message/messageKey=sys.internal_error")
   void noException_unknownStatus() {
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(null);
     when(request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE)).thenReturn(503);
@@ -149,7 +156,7 @@ class GlobalErrorControllerTest {
   }
 
   @Test
-  @DisplayName("无异常 + status attribute 缺失 → 默认 500 + sys.internal_error")
+  @DisplayName("no exception + status attribute missing -> defaults to 500 + sys.internal_error")
   void noException_missingStatus_defaults500() {
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(null);
     when(request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE)).thenReturn(null);
@@ -163,7 +170,7 @@ class GlobalErrorControllerTest {
 
   @Test
   @DisplayName(
-      "resolveException 抛异常 → 递归保护兜底 500 + code=SYS-3001 + message/messageKey=sys.internal_error")
+      "resolveException throws -> recursion guard falls back to 500 + code=SYS-3001 + message/messageKey=sys.internal_error")
   void resolveExceptionThrows_recursionGuard() {
     InternalErrorException ex = new InternalErrorException(SystemErrorCode.INTERNAL_ERROR);
     when(request.getAttribute(RequestDispatcher.ERROR_EXCEPTION)).thenReturn(ex);

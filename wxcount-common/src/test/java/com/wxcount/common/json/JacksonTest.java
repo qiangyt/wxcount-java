@@ -66,7 +66,7 @@ class JacksonTest {
   void testPrettyContainsNewline() {
     String pretty = jackson.pretty(Map.of("a", 1));
     assertNotNull(pretty);
-    assertTrue(pretty.contains("\n"), "pretty 输出应含换行符: " + pretty);
+    assertTrue(pretty.contains("\n"), "pretty output should contain a newline: " + pretty);
   }
 
   @Test
@@ -95,7 +95,8 @@ class JacksonTest {
     String json = jackson.str(payload);
     assertTrue(
         json.getBytes(StandardCharsets.UTF_8).length > 500,
-        "fixture 应超过单段 500B，实际 " + json.getBytes(StandardCharsets.UTF_8).length);
+        "fixture should exceed a single 500B segment, actual "
+            + json.getBytes(StandardCharsets.UTF_8).length);
 
     byte[] bytes = jackson.bytes(payload, false);
     assertNotNull(bytes);

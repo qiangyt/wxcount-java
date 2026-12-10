@@ -51,7 +51,7 @@ class GotenbergHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("Gotenberg 返回 200 → UP + details 含 baseUrl")
+  @DisplayName("Gotenberg returns 200 -> UP + details contain baseUrl")
   void up_whenGotenbergReturns200() throws IOException {
     String baseUrl = startServerReturning(200);
 
@@ -62,7 +62,7 @@ class GotenbergHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("Gotenberg 返回 503 → DOWN + details 用 error key（探活名值改写）")
+  @DisplayName("Gotenberg returns 503 -> DOWN + details use error key (probe name/value rewritten)")
   void down_whenGotenbergReturns503() throws IOException {
     String baseUrl = startServerReturning(503);
 
@@ -74,7 +74,7 @@ class GotenbergHealthIndicatorTest {
   }
 
   @Test
-  @DisplayName("Gotenberg 不可达（连接拒绝）→ DOWN + error key")
+  @DisplayName("Gotenberg unreachable (connection refused) -> DOWN + error key")
   void down_whenConnectionRefused() {
 
     Health health = indicatorFor("http://127.0.0.1:1").health();

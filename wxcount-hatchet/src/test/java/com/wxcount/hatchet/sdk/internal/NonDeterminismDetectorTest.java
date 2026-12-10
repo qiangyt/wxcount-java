@@ -26,7 +26,7 @@ class NonDeterminismDetectorTest {
   }
 
   @Nested
-  @DisplayName("startRecording + record: 记录阶段")
+  @DisplayName("startRecording + record: the recording phase")
   class RecordingPhaseTest {
 
     @Test
@@ -73,7 +73,7 @@ class NonDeterminismDetectorTest {
   }
 
   @Nested
-  @DisplayName("verify: 验证阶段")
+  @DisplayName("verify: the verification phase")
   class VerificationPhaseTest {
 
     @Test
@@ -159,7 +159,7 @@ class NonDeterminismDetectorTest {
   }
 
   @Nested
-  @DisplayName("NonDeterminismException: 异常信息")
+  @DisplayName("NonDeterminismException: the exception message")
   class ExceptionInfoTest {
 
     @Test
@@ -191,7 +191,7 @@ class NonDeterminismDetectorTest {
   }
 
   @Nested
-  @DisplayName("DurableCallRecord: record 类")
+  @DisplayName("DurableCallRecord: the record class")
   class DurableCallRecordTest {
 
     @Test

@@ -86,13 +86,13 @@ class ParseSubRecordsTest {
     JsonNode pi = nodeById(3).path("path_info");
     PathInfo pathInfo = JacksonHelper.DEFAULT.mapper.treeToValue(pi, PathInfo.class);
 
-    assertEquals("部署拓扑", pathInfo.pathContext());
+    assertEquals("Deployment topology", pathInfo.pathContext());
     assertEquals(1, pathInfo.path().size());
 
     PathEntry entry = pathInfo.path().get(0);
     assertEquals(2, entry.nodeId());
     assertEquals("Title", entry.blockType());
-    assertEquals("部署拓扑", entry.title());
+    assertEquals("Deployment topology", entry.title());
   }
 
   @Test
@@ -103,12 +103,13 @@ class ParseSubRecordsTest {
     JsonNode pi = nodeById(91).path("path_info");
     PathInfo pathInfo = JacksonHelper.DEFAULT.mapper.treeToValue(pi, PathInfo.class);
 
-    assertEquals("停止服务//更新服务//更新失败时的处理", pathInfo.pathContext());
+    assertEquals(
+        "Stop services//Update services//Handling update failures", pathInfo.pathContext());
     List<PathEntry> path = pathInfo.path();
     assertEquals(3, path.size());
-    assertEquals(new PathEntry(66, "Title", "停止服务"), path.get(0));
-    assertEquals(new PathEntry(68, "Title", "更新服务"), path.get(1));
-    assertEquals(new PathEntry(90, "Title", "更新失败时的处理"), path.get(2));
+    assertEquals(new PathEntry(66, "Title", "Stop services"), path.get(0));
+    assertEquals(new PathEntry(68, "Title", "Update services"), path.get(1));
+    assertEquals(new PathEntry(90, "Title", "Handling update failures"), path.get(2));
   }
 
   @Test
@@ -127,13 +128,13 @@ class ParseSubRecordsTest {
   @Test
   @DisplayName("PathEntry serializes back to 3-element array (lossless round-trip)")
   void pathEntry_serializeBackToArray() {
-    PathEntry entry = new PathEntry(2, "Title", "部署拓扑");
+    PathEntry entry = new PathEntry(2, "Title", "Deployment topology");
     JsonNode node = JacksonHelper.DEFAULT.mapper.valueToTree(entry);
     assertTrue(node.isArray(), "PathEntry should serialize as an array, not an object");
     assertEquals(3, node.size());
     assertEquals(2, node.path(0).asInt());
     assertEquals("Title", node.path(1).asText());
-    assertEquals("部署拓扑", node.path(2).asText());
+    assertEquals("Deployment topology", node.path(2).asText());
   }
 
   @Test

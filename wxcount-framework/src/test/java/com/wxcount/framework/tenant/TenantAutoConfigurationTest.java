@@ -11,11 +11,11 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("TenantAutoConfiguration - 条件装配")
+@DisplayName("TenantAutoConfiguration - conditional assembly")
 class TenantAutoConfigurationTest {
 
   @Test
-  @DisplayName("wxcount.tenant.routing.enabled=false → 不装配 tenantResolverFilter")
+  @DisplayName("wxcount.tenant.routing.enabled=false -> tenantResolverFilter not assembled")
   void disabled_noFilterBean() {
     new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(TenantAutoConfiguration.class))

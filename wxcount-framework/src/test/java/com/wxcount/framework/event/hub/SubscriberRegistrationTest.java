@@ -56,7 +56,7 @@ class SubscriberRegistrationTest {
   }
 
   @Test
-  @DisplayName("1 参数 handler → method.invoke(bean, evt)，事件对象透传")
+  @DisplayName("1-param handler -> method.invoke(bean, evt), event object passed through")
   void invoke_oneParam() throws Exception {
     OneParamHandler bean = new OneParamHandler();
     Method m = OneParamHandler.class.getMethod("onEvent", Object.class);
@@ -69,7 +69,8 @@ class SubscriberRegistrationTest {
   }
 
   @Test
-  @DisplayName("2 参数 handler → 注入完整 EventMeta（key 来自 def，chainDepth 透传）")
+  @DisplayName(
+      "2-param handler -> full EventMeta injected (key from def, chainDepth passed through)")
   void invoke_twoParam_injectsEventMeta() throws Exception {
     TwoParamHandler bean = new TwoParamHandler();
     Method m = TwoParamHandler.class.getMethod("onEvent", Object.class, EventMeta.class);
@@ -85,7 +86,7 @@ class SubscriberRegistrationTest {
   }
 
   @Test
-  @DisplayName("handler 抛 RuntimeException → 原样透传（不包装）")
+  @DisplayName("handler throws RuntimeException -> propagated as-is (not wrapped)")
   void invoke_runtimeException_propagates() throws Exception {
     ThrowingHandler bean = new ThrowingHandler();
     Method m = ThrowingHandler.class.getMethod("onEvent", Object.class);
@@ -98,7 +99,7 @@ class SubscriberRegistrationTest {
   }
 
   @Test
-  @DisplayName("参数数非 1/2（3 参数）→ SystemException（ILLEGAL_STATE）")
+  @DisplayName("param count not 1/2 (3 params) -> SystemException (ILLEGAL_STATE)")
   void invoke_illegalParamCount_throws() throws Exception {
     ThreeParamHandler bean = new ThreeParamHandler();
     Method m =

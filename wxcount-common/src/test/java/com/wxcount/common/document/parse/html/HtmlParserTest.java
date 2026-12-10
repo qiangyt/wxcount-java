@@ -46,7 +46,8 @@ class HtmlParserTest {
   @DisplayName(
       "FLAT: strip tags, p/div boundaries split into flat TEXT (parentId=-1), pathInfo empty")
   void flatShouldStripTagsToFlatText() throws Exception {
-    String html = "<html><body><p>第一段</p><div>第二段</div><p>第三段</p></body></html>";
+    String html =
+        "<html><body><p>First paragraph</p><div>Second paragraph</div><p>Third paragraph</p></body></html>";
     ParseIR ir = parse(html, ParseMode.FLAT);
 
     assertEquals(3, ir.nodes().size(), "3 block-level elements -> 3 flat TEXT");
@@ -56,15 +57,15 @@ class HtmlParserTest {
       assertEquals("", n.pathInfo().pathContext(), "FLAT pathInfo empty");
       assertTrue(n.pathInfo().path().isEmpty(), "FLAT path empty");
     }
-    assertEquals("第一段", ir.nodes().get(0).text());
-    assertEquals("第二段", ir.nodes().get(1).text());
-    assertEquals("第三段", ir.nodes().get(2).text());
+    assertEquals("First paragraph", ir.nodes().get(0).text());
+    assertEquals("Second paragraph", ir.nodes().get(1).text());
+    assertEquals("Third paragraph", ir.nodes().get(2).text());
   }
 
   @Test
   @DisplayName("FLAT: h1/table/li do not extract structure, uniformly stripped to flat TEXT")
   void flatShouldNotExtractStructure() throws Exception {
-    String html = "<html><body><h1>标题</h1><p>正文</p></body></html>";
+    String html = "<html><body><h1>Heading</h1><p>Body text</p></body></html>";
     ParseIR ir = parse(html, ParseMode.FLAT);
 
     for (Node n : ir.nodes()) {
@@ -103,7 +104,8 @@ class HtmlParserTest {
   @DisplayName(
       "HIERARCHICAL: p -> TEXT attached under current title, pathInfo contains title stack")
   void hierarchicalShouldAttachParagraph() throws Exception {
-    String html = "<html><body><h1>指南</h1><h2>部署</h2><p>部署段落。</p></body></html>";
+    String html =
+        "<html><body><h1>Guide</h1><h2>Deployment</h2><p>Deployment paragraph.</p></body></html>";
     ParseIR ir = parse(html, ParseMode.HIERARCHICAL);
 
     Node guide = ir.nodes().get(0);
@@ -111,9 +113,9 @@ class HtmlParserTest {
     Node para = ir.nodes().get(2);
 
     assertEquals(BlockType.TEXT, para.blockType());
-    assertEquals("部署段落。", para.text());
+    assertEquals("Deployment paragraph.", para.text());
     assertEquals(deploy.id(), para.parentId(), "paragraph attached under h2 deploy");
-    assertEquals("指南//部署", para.pathInfo().pathContext());
+    assertEquals("Guide//Deployment", para.pathInfo().pathContext());
     assertEquals(2, para.pathInfo().path().size());
     assertEquals(guide.id(), para.pathInfo().path().get(0).nodeId());
     assertEquals(deploy.id(), para.pathInfo().path().get(1).nodeId());
@@ -123,7 +125,7 @@ class HtmlParserTest {
   @DisplayName("HIERARCHICAL: table -> TABLE, text preserves HTML")
   void hierarchicalShouldParseTable() throws Exception {
     String html =
-        "<html><body><h1>配置</h1><table><tr><th>名</th></tr><tr><td>a</td></tr></table></body></html>";
+        "<html><body><h1>Configuration</h1><table><tr><th>name</th></tr><tr><td>a</td></tr></table></body></html>";
     ParseIR ir = parse(html, ParseMode.HIERARCHICAL);
 
     Node title = ir.nodes().get(0);
@@ -137,7 +139,8 @@ class HtmlParserTest {
   @Test
   @DisplayName("HIERARCHICAL: ul/li -> LIST_ITEM, attached under current title")
   void hierarchicalShouldParseListItems() throws Exception {
-    String html = "<html><body><h1>步骤</h1><ul><li>第一项</li><li>第二项</li></ul></body></html>";
+    String html =
+        "<html><body><h1>Steps</h1><ul><li>First item</li><li>Second item</li></ul></body></html>";
     ParseIR ir = parse(html, ParseMode.HIERARCHICAL);
 
     Node title = ir.nodes().get(0);
@@ -147,14 +150,14 @@ class HtmlParserTest {
       assertEquals(BlockType.LIST_ITEM, item.blockType());
       assertEquals(title.id(), item.parentId(), "list item attached under title");
     }
-    assertEquals("第一项", ir.nodes().get(1).text());
-    assertEquals("第二项", ir.nodes().get(2).text());
+    assertEquals("First item", ir.nodes().get(1).text());
+    assertEquals("Second item", ir.nodes().get(2).text());
   }
 
   @Test
   @DisplayName("node id globally unique")
   void shouldAssignUniqueIds() throws Exception {
-    String html = "<html><body><h1>A</h1><p>段落</p><ul><li>项</li></ul></body></html>";
+    String html = "<html><body><h1>A</h1><p>paragraph</p><ul><li>item</li></ul></body></html>";
     ParseIR ir = parse(html, ParseMode.HIERARCHICAL);
     long distinct = ir.nodes().stream().map(Node::id).distinct().count();
     assertEquals(ir.nodes().size(), distinct, "node id globally unique");

@@ -52,7 +52,8 @@ class GotenbergFormatConverterTest {
   @DisplayName("200 → returns PDF bytes")
   void convertSuccess() throws Exception {
     startStub(200, "%PDF-1.7 fake".getBytes(StandardCharsets.UTF_8));
-    byte[] pdf = converter.convertToPdf("word bytes".getBytes(StandardCharsets.UTF_8), "合同.docx");
+    byte[] pdf =
+        converter.convertToPdf("word bytes".getBytes(StandardCharsets.UTF_8), "contract.docx");
     assertArrayEquals("%PDF-1.7 fake".getBytes(StandardCharsets.UTF_8), pdf);
   }
 

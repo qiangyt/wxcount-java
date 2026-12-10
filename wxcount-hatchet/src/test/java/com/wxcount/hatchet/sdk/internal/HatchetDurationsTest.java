@@ -16,11 +16,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HatchetDurationsTest {
 
   @Nested
-  @DisplayName("word form - engine admin upsert / DB default 写入形态")
+  @DisplayName("word form - the shape written by engine admin upsert / the DB default")
   class WordFormTest {
 
     @Test
-    @DisplayName("engine admin upsert 形态（N UNIT，大写枚举词）")
+    @DisplayName("engine admin upsert shape (N UNIT, uppercase enum word)")
     void shouldParseEngineWordForm() {
       assertThat(HatchetDurations.parseSeconds("1 SECOND")).isEqualTo(1L);
       assertThat(HatchetDurations.parseSeconds("1 MINUTE")).isEqualTo(60L);
@@ -32,7 +32,7 @@ class HatchetDurationsTest {
     }
 
     @Test
-    @DisplayName("DB default 形态（小写带空格）与复数形态")
+    @DisplayName("DB default shape (lowercase with a space) and the plural shape")
     void shouldParseDbDefaultAndPluralForms() {
       assertThat(HatchetDurations.parseSeconds("1 minute")).isEqualTo(60L);
       assertThat(HatchetDurations.parseSeconds("5 minutes")).isEqualTo(300L);
@@ -40,7 +40,7 @@ class HatchetDurationsTest {
     }
 
     @Test
-    @DisplayName("带倍数的词形态按倍数换算")
+    @DisplayName("word form with a multiplier is scaled by that multiplier")
     void shouldScaleWordForm() {
       assertThat(HatchetDurations.parseSeconds("30 seconds")).isEqualTo(30L);
       assertThat(HatchetDurations.parseSeconds("7 days")).isEqualTo(604800L);
@@ -48,11 +48,11 @@ class HatchetDurationsTest {
   }
 
   @Nested
-  @DisplayName("go duration form - workflow 注册路径写入形态")
+  @DisplayName("go duration form - the shape written on the workflow registration path")
   class GoDurationFormTest {
 
     @Test
-    @DisplayName("单/多单位组合")
+    @DisplayName("single-unit and multi-unit combinations")
     void shouldParseGoDurationStrings() {
       assertThat(HatchetDurations.parseSeconds("42s")).isEqualTo(42L);
       assertThat(HatchetDurations.parseSeconds("11m")).isEqualTo(660L);
@@ -64,7 +64,8 @@ class HatchetDurationsTest {
     }
 
     @Test
-    @DisplayName("小数与毫秒按秒四舍五入（对齐 PG ::bigint 语义）")
+    @DisplayName(
+        "decimals and milliseconds round to whole seconds (matches the PG ::bigint semantics)")
     void shouldRoundDecimalsAndMillis() {
       assertThat(HatchetDurations.parseSeconds("1.5h")).isEqualTo(5400L);
       assertThat(HatchetDurations.parseSeconds("1500ms")).isEqualTo(2L);
@@ -73,11 +74,11 @@ class HatchetDurationsTest {
   }
 
   @Nested
-  @DisplayName("legacy form - 存量行的日/周/年后缀")
+  @DisplayName("legacy form - day/week/year suffixes on pre-existing rows")
   class LegacyFormTest {
 
     @Test
-    @DisplayName("legacy 单后缀按 PG 语义换算")
+    @DisplayName("a legacy single suffix converts using the PG semantics")
     void shouldParseLegacySuffixes() {
       assertThat(HatchetDurations.parseSeconds("1d")).isEqualTo(86400L);
       assertThat(HatchetDurations.parseSeconds("10d")).isEqualTo(864000L);
@@ -87,11 +88,11 @@ class HatchetDurationsTest {
   }
 
   @Nested
-  @DisplayName("fail-fast - 非法窗口字符串")
+  @DisplayName("fail-fast - invalid window string")
   class FailFastTest {
 
     @Test
-    @DisplayName("非法输入应抛 HatchetArgumentException（不静默回退默认值）")
+    @DisplayName("invalid input throws HatchetArgumentException (no silent fallback to a default)")
     void shouldThrowOnInvalidInput() {
 
       assertThatThrownBy(() -> HatchetDurations.parseSeconds("bad"))

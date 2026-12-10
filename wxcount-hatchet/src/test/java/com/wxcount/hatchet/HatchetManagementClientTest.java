@@ -129,7 +129,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void 首次调用前自动login_后续请求带cookie() throws Exception {
+  void autoLoginBeforeFirstCall_subsequentRequestsCarryCookie() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub(
@@ -154,7 +154,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void 业务调用401_重login一次_重试成功() throws Exception {
+  void businessCall401_reloginOnce_retrySucceeds() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub("/api/v1/tenants", response(401, "{\"errors\":[\"unauthorized\"]}")),
@@ -173,7 +173,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void 重login后仍401_抛HatchetManagementException() throws Exception {
+  void still401AfterRelogin_throwsHatchetManagementException() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub("/api/v1/tenants", response(401, "{}")),
@@ -190,7 +190,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void login失败403_failfast不兜底() throws Exception {
+  void loginFailure403_failFastNoFallback() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", response(403, "{\"errors\":[\"forbidden\"]}")));
 
@@ -202,7 +202,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void createTenant_请求体含slugAndEngineVersionV1_解析UUID() throws Exception {
+  void createTenant_requestBodyContainsSlugAndEngineVersionV1_parsesUuid() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub(
@@ -226,7 +226,8 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void findTenantIdBySlug_响应超64KB不截断_目标行在边界之后仍能命中() throws Exception {
+  void findTenantIdBySlug_responseOver64KBNotTruncated_targetRowAfterBoundaryStillMatches()
+      throws Exception {
 
     StringBuilder rows = new StringBuilder();
     String filler = "f".repeat(600);
@@ -255,7 +256,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void mintToken_返回JWT() throws Exception {
+  void mintToken_returnsJwt() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub(
@@ -268,7 +269,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void deleteTenant_DELETE请求无body_带cookie() throws Exception {
+  void deleteTenant_deleteRequestHasNoBody_carriesCookie() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub("/api/v1/tenants/uuid-1", response(200, "{}")));
@@ -293,7 +294,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void deleteTenant_404_抛HatchetManagementException带status() throws Exception {
+  void deleteTenant_404_throwsHatchetManagementExceptionWithStatus() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub("/api/v1/tenants/uuid-gone", response(404, "{\"code\":\"not_found\"}")));
@@ -304,7 +305,7 @@ class HatchetManagementClientTest {
   }
 
   @Test
-  void password_token_不入日志() throws Exception {
+  void password_token_notInLogs() throws Exception {
     stubSequence(
         new ResponseStub("/api/v1/users/login", loginOkResponse()),
         new ResponseStub(

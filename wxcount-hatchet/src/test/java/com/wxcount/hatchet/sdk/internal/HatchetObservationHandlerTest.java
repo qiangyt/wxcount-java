@@ -327,11 +327,12 @@ class HatchetObservationHandlerTest {
   }
 
   @Nested
-  @DisplayName("onStart -- span 命名与 debug 日志")
+  @DisplayName("onStart -- span naming and debug logging")
   class OnStartNaming {
 
     @Test
-    @DisplayName("contextualName 非空 → builder.name(contextualName)（span 按名定位）")
+    @DisplayName(
+        "contextualName non-empty → builder.name(contextualName) (the span is located by name)")
     void onStart_withContextualName_namesSpanWithContextualName() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -350,7 +351,8 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("debug 开启时：构造 no-op handler 与 onStart（parent + 属性）的 debug 块全部执行，行为不变")
+    @DisplayName(
+        "debug enabled: the debug blocks for constructing the no-op handler and for onStart (parent + attributes) all run, behavior unchanged")
     void onStart_debugEnabled_logsAndBehavesNormally() {
       ch.qos.logback.classic.Logger logger =
           (ch.qos.logback.classic.Logger)
@@ -388,7 +390,8 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("单个 tag() 抛 RuntimeException → warn 留痕不阻断，后续属性继续装载")
+    @DisplayName(
+        "a single tag() throws RuntimeException → warn logged without aborting, the remaining attributes are still attached")
     void onStart_tagFails_continuesWithRemainingAttributes() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -415,11 +418,12 @@ class HatchetObservationHandlerTest {
   }
 
   @Nested
-  @DisplayName("onError / onStop -- 异常边界与缺省分支")
+  @DisplayName("onError / onStop -- exception boundaries and default branches")
   class OnErrorAndStopEdgeCases {
 
     @Test
-    @DisplayName("onError 时 context 未 setError → 不调 span.error，不抛错")
+    @DisplayName(
+        "onError when the context has no error set → span.error not called, no error thrown")
     void onError_withoutErrorSet_skipsSpanError() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -436,7 +440,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("span.error 抛 RuntimeException → catch warn 不向上抛")
+    @DisplayName("span.error throws RuntimeException → caught and warned, not rethrown")
     void onError_spanErrorThrows_swallowsAndLogs() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -456,7 +460,8 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("scope.close 抛 RuntimeException → catch warn 不阻断，span.end 仍执行")
+    @DisplayName(
+        "scope.close throws RuntimeException → caught and warned without aborting, span.end still runs")
     void onStop_scopeCloseFails_spanStillEnds() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);
@@ -477,7 +482,7 @@ class HatchetObservationHandlerTest {
     }
 
     @Test
-    @DisplayName("span.end 抛 RuntimeException → catch warn 不向上抛")
+    @DisplayName("span.end throws RuntimeException → caught and warned, not rethrown")
     void onStop_spanEndThrows_swallowsAndLogs() {
       Tracer tracer = Mockito.mock(Tracer.class);
       Span span = Mockito.mock(Span.class);

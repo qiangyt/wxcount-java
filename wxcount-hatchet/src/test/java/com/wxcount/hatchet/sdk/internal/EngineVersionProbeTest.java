@@ -69,7 +69,8 @@ class EngineVersionProbeTest {
   }
 
   @Test
-  @org.junit.jupiter.api.DisplayName("debug 开启：构造期 debug 日志块执行且行为不变（行级覆盖钉死——否则覆盖率随 JVM 日志默认级别漂移）")
+  @org.junit.jupiter.api.DisplayName(
+      "debug enabled: the constructor-time debug log block runs and behavior is unchanged (line coverage pinned -- otherwise coverage drifts with the JVM log level)")
   void constructor_debugEnabled_logsAndParsesNormally() {
     ch.qos.logback.classic.Logger logger =
         (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(EngineVersionProbe.class);

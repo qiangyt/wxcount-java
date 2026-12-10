@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("GlobalExceptionHandler - resolveMessage 分支")
+@DisplayName("GlobalExceptionHandler - resolveMessage branches")
 class GlobalExceptionHandlerResolveMessageTest {
 
   private HttpServletRequest request;
@@ -31,7 +31,7 @@ class GlobalExceptionHandlerResolveMessageTest {
   private static ResourceBundleMessageSource fullBundle() {
     ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
     ms.setBasenames("i18n/messages", "i18n/wxcount-messages");
-    ms.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+    ms.setDefaultLocale(Locale.ENGLISH);
     ms.setFallbackToSystemLocale(false);
     ms.setDefaultEncoding("UTF-8");
     return ms;
@@ -40,7 +40,7 @@ class GlobalExceptionHandlerResolveMessageTest {
   private static ResourceBundleMessageSource emptyBundle() {
     ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
     ms.setBasenames("i18n/non-existent-bundle");
-    ms.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+    ms.setDefaultLocale(Locale.ENGLISH);
     ms.setFallbackToSystemLocale(false);
     ms.setDefaultEncoding("UTF-8");
     return ms;
@@ -58,7 +58,7 @@ class GlobalExceptionHandlerResolveMessageTest {
     when(request.getMethod()).thenReturn("GET");
     when(request.getRequestURI()).thenReturn("/x");
 
-    when(request.getLocale()).thenReturn(Locale.SIMPLIFIED_CHINESE);
+    when(request.getLocale()).thenReturn(Locale.ENGLISH);
   }
 
   private static ErrorCode codeOf(String code, String messageKey, boolean preserveRawMessage) {
@@ -96,7 +96,8 @@ class GlobalExceptionHandlerResolveMessageTest {
   }
 
   @Test
-  @DisplayName("preserveRawMessage 错误码 → message=ex.getMessage()（不经 i18n 覆盖，保留原始错误）")
+  @DisplayName(
+      "preserveRawMessage error code -> message=ex.getMessage() (no i18n override, raw error kept)")
   void preserveRawMessageCode_passesThroughOriginalMessage() {
     GlobalExceptionHandler handler =
         new GlobalExceptionHandler(JacksonHelper.DEFAULT, prodProps(), null, fullBundle());
@@ -113,7 +114,8 @@ class GlobalExceptionHandlerResolveMessageTest {
   }
 
   @Test
-  @DisplayName("未声明 preserveRawMessage 的错误码 → 正常走 i18n 翻译（messageKey 命中 bundle）")
+  @DisplayName(
+      "error code without preserveRawMessage -> normal i18n translation (messageKey hits bundle)")
   void nonPreserveRawMessageCode_translates() {
     GlobalExceptionHandler handler =
         new GlobalExceptionHandler(JacksonHelper.DEFAULT, prodProps(), null, fullBundle());
@@ -126,11 +128,12 @@ class GlobalExceptionHandlerResolveMessageTest {
 
     assertThat(resp.getBody()).isNotNull();
 
-    assertThat(resp.getBody().message()).isEqualTo("内部错误");
+    assertThat(resp.getBody().message()).isEqualTo("Internal server error");
   }
 
   @Test
-  @DisplayName("i18n 翻译成功：BaseException 带 sys.internal_error + 完整 bundle → message=中文翻译")
+  @DisplayName(
+      "i18n translation success: BaseException with sys.internal_error + full bundle -> message=English translation")
   void i18nSuccess_translates() {
     GlobalExceptionHandler handler =
         new GlobalExceptionHandler(JacksonHelper.DEFAULT, prodProps(), null, fullBundle());
@@ -139,12 +142,12 @@ class GlobalExceptionHandlerResolveMessageTest {
     ResponseEntity<ErrorResponse> resp = handler.handleBaseException(ex, request);
 
     assertThat(resp.getBody()).isNotNull();
-    assertThat(resp.getBody().message()).isEqualTo("内部错误");
+    assertThat(resp.getBody().message()).isEqualTo("Internal server error");
   }
 
   @Test
   @DisplayName(
-      "i18n 漏 key：空 bundle → 捕获 NoSuchMessageException，fallback 到 ex.getMessage()（key 字符串）")
+      "i18n missing key: empty bundle -> catches NoSuchMessageException, falls back to ex.getMessage() (key string)")
   void i18nMissingKey_fallsBackToExMessage() {
     GlobalExceptionHandler handler =
         new GlobalExceptionHandler(JacksonHelper.DEFAULT, prodProps(), null, emptyBundle());
@@ -160,7 +163,7 @@ class GlobalExceptionHandlerResolveMessageTest {
 
   @Test
   @DisplayName(
-      "safeGetCurrentTenantCode：tenantContext 抛 TenantContextNotSetException → 记 null，handler 正常返回")
+      "safeGetCurrentTenantCode: tenantContext throws TenantContextNotSetException -> logged as null, handler returns normally")
   void tenantContextNotSet_loggedAsNull() {
     TenantContext tenantContext = mock(TenantContext.class);
     when(tenantContext.getCurrentTenantCode())

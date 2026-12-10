@@ -127,7 +127,8 @@ class TenantSchemaMigratorTest {
   }
 
   @Test
-  @DisplayName("loadActiveTenantSchemas: port 供给可路由租户 -> 取 db_schema 列，NULL 元素被跳过并 warn 留痕")
+  @DisplayName(
+      "loadActiveTenantSchemas: port supplies routable tenants -> takes db_schema column, NULL elements skipped and warn logged")
   void loadActiveTenantSchemas_portSuppliesTenants_mapsDbSchemaFiltersNull() {
     Logger logger = (Logger) LoggerFactory.getLogger(TenantSchemaMigrator.class);
     ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -151,7 +152,7 @@ class TenantSchemaMigratorTest {
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)
               .anyMatch(m -> m.contains("null db_schema") && m.contains("nulled")),
-          "NULL db_schema 行应 warn 留痕并带 tenant code，不静默: "
+          "rows with NULL db_schema should warn-log with tenant code, not silently: "
               + appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
     } finally {
       logger.detachAppender(appender);
@@ -159,7 +160,8 @@ class TenantSchemaMigratorTest {
   }
 
   @Test
-  @DisplayName("loadActiveTenantSchemas: port 缺席 -> 空清单 + warn 留痕（不 fail-fast，启动不阻断）")
+  @DisplayName(
+      "loadActiveTenantSchemas: port absent -> empty list + warn logged (no fail-fast, startup not blocked)")
   void loadActiveTenantSchemas_portAbsent_returnsEmptyAndWarns() {
     Logger logger = (Logger) LoggerFactory.getLogger(TenantSchemaMigrator.class);
     ListAppender<ILoggingEvent> appender = new ListAppender<>();
@@ -171,14 +173,14 @@ class TenantSchemaMigratorTest {
 
       List<String> schemas = migrator.loadActiveTenantSchemas();
 
-      assertTrue(schemas.isEmpty(), "port 缺席应按空清单处理");
+      assertTrue(schemas.isEmpty(), "absent port should be treated as an empty list");
       verify(tenantFlywayMigrator, never())
           .migrate(ArgumentMatchers.anyString(), ArgumentMatchers.anyString());
       assertTrue(
           appender.list.stream()
               .map(ILoggingEvent::getFormattedMessage)
               .anyMatch(m -> m.contains("TenantDirectoryPort") && m.contains("absent")),
-          "port 缺席应 warn 留痕，不静默: "
+          "absent port should warn-log, not silently: "
               + appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
     } finally {
       logger.detachAppender(appender);

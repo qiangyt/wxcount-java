@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 class RedisLettuceAutoConfigurationTest {
 
   @Test
-  @DisplayName("无 LettuceConnectionFactory → 不创建 BaseRedisAsyncCommands Bean")
+  @DisplayName("no LettuceConnectionFactory -> BaseRedisAsyncCommands Bean not created")
   void noBean_whenNoConnectionFactory() {
     new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(RedisLettuceAutoConfiguration.class))
@@ -33,7 +33,7 @@ class RedisLettuceAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("有 LettuceConnectionFactory（单机 RedisClient）→ 装配全部 4 个 bean")
+  @DisplayName("LettuceConnectionFactory present (standalone RedisClient) -> all 4 beans assembled")
   void assemblesAllBeans_whenStandaloneClient() {
     LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
     RedisClient redisClient = mock(RedisClient.class);
@@ -69,7 +69,7 @@ class RedisLettuceAutoConfigurationTest {
 
   @Test
   @DisplayName(
-      "native client 是集群 RedisClusterClient → wxRedisStringConnection 抛 SystemException（类型不匹配）")
+      "native client is a clustered RedisClusterClient -> wxRedisStringConnection throws SystemException (type mismatch)")
   void clusterClient_throwsTypeMismatch() {
     LettuceConnectionFactory factory = mock(LettuceConnectionFactory.class);
     RedisClusterClient clusterClient = mock(RedisClusterClient.class);

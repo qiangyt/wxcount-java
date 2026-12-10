@@ -21,13 +21,13 @@ class TraceParentAutoConfigurationTest {
           .withConfiguration(AutoConfigurations.of(TraceParentAutoConfiguration.class));
 
   @Test
-  @DisplayName("无条件装配 traceParentResponseFilter bean")
+  @DisplayName("traceParentResponseFilter bean assembled unconditionally")
   void assemblesFilterBean() {
     runner.run(ctx -> assertThat(ctx).hasBean("traceParentResponseFilter"));
   }
 
   @Test
-  @DisplayName("filter registration：order=-98 + urlPatterns=/* + dispatcherTypes 仅 REQUEST")
+  @DisplayName("filter registration: order=-98 + urlPatterns=/* + dispatcherTypes REQUEST only")
   @SuppressWarnings("unchecked")
   void filterRegistration_contract() {
     runner.run(

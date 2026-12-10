@@ -11,12 +11,12 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("SharedDataSourceConfig - 条件装配")
+@DisplayName("SharedDataSourceConfig - conditional assembly")
 class SharedDataSourceConfigTest {
 
   @Test
   @DisplayName(
-      "wxcount.tenant.routing.enabled=false → 不装配 sharedDataSource / tenantRoutingDataSource")
+      "wxcount.tenant.routing.enabled=false -> sharedDataSource / tenantRoutingDataSource not assembled")
   void disabled_noDataSourceBeans() {
     new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(SharedDataSourceConfig.class))
@@ -29,7 +29,8 @@ class SharedDataSourceConfigTest {
   }
 
   @Test
-  @DisplayName("enabled=false 时即便提供了 datasource 属性也不装配（条件优先于属性）")
+  @DisplayName(
+      "enabled=false does not assemble even when datasource properties are provided (condition takes priority over properties)")
   void disabled_evenWithDatasourceProps() {
     new ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(SharedDataSourceConfig.class))

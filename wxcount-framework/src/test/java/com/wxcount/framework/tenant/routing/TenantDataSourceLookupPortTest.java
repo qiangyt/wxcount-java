@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("TenantDataSourceLookup - TenantDirectoryPort 供给（提案 2 黑盒化）")
+@DisplayName("TenantDataSourceLookup - TenantDirectoryPort supply (proposal 2 black-boxing)")
 class TenantDataSourceLookupPortTest {
 
   private HikariDataSource sharedDataSource;
@@ -51,7 +51,7 @@ class TenantDataSourceLookupPortTest {
   }
 
   @Test
-  @DisplayName("port 供给两个租户 → loadAll 后 getDataSource/getDbSchema 可路由")
+  @DisplayName("port supplies two tenants -> getDataSource/getDbSchema routable after loadAll")
   void portSuppliesTenants_routable() {
     TenantDirectoryPort port =
         () ->
@@ -75,7 +75,8 @@ class TenantDataSourceLookupPortTest {
   }
 
   @Test
-  @DisplayName("port 缺席 → 构造期 fail-fast（routing enabled requires TenantDirectoryPort bean）")
+  @DisplayName(
+      "port absent -> fail-fast at construction (routing enabled requires TenantDirectoryPort bean)")
   void portAbsent_failFastAtConstruction() {
 
     @SuppressWarnings("unchecked")
@@ -90,7 +91,8 @@ class TenantDataSourceLookupPortTest {
   }
 
   @Test
-  @DisplayName("增量：port 第二次少返回一个租户 → 未变租户池不重建、减少的租户 unregister")
+  @DisplayName(
+      "incremental: port's second call returns one fewer tenant -> unchanged tenant pool not rebuilt, removed tenant unregistered")
   void portSecondCallFewerTenants_unregisterTakesEffect() {
     StubPort port =
         new StubPort(
@@ -116,7 +118,8 @@ class TenantDataSourceLookupPortTest {
   }
 
   @Test
-  @DisplayName("port 返回 blank dbSchema 的条目 → 跳过（warn），合法租户不受影响")
+  @DisplayName(
+      "port returns an entry with blank dbSchema -> skipped (warn), valid tenants unaffected")
   void blankDbSchemaEntry_skipped() {
     TenantDirectoryPort port =
         () ->

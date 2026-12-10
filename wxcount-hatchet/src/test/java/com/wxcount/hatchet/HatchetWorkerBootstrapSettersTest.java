@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("HatchetWorkerBootstrap setter 校验与 observation 装配")
+@DisplayName("HatchetWorkerBootstrap setter validation and observation wiring")
 class HatchetWorkerBootstrapSettersTest {
 
   private ManagedChannel channel;
@@ -46,7 +46,7 @@ class HatchetWorkerBootstrapSettersTest {
   }
 
   @Nested
-  @DisplayName("参数校验 fail-fast")
+  @DisplayName("parameter validation fail-fast")
   class SetterValidation {
 
     @Test
@@ -58,7 +58,7 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("bindMetrics(非 null) → 正常绑定不抛错")
+    @DisplayName("bindMetrics(non-null) → binds normally without throwing")
     void bindMetrics_nonNull_accepts() {
       HatchetWorkerBootstrap bootstrap = newBootstrap();
       assertThatCode(() -> bootstrap.bindMetrics(new HatchetMetrics(new SimpleMeterRegistry())))
@@ -66,7 +66,8 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("setDurableSlots(0) / (-1) → HatchetArgumentException（engine 不调度到 0 容量 worker）")
+    @DisplayName(
+        "setDurableSlots(0) / (-1) → HatchetArgumentException (engine never schedules onto a 0-capacity worker)")
     void setDurableSlots_nonPositive_throws() {
       HatchetWorkerBootstrap bootstrap = newBootstrap();
       assertThatThrownBy(() -> bootstrap.setDurableSlots(0))
@@ -78,13 +79,14 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("setDurableSlots(正数) → 正常接受")
+    @DisplayName("setDurableSlots(positive) → accepted normally")
     void setDurableSlots_positive_accepts() {
       assertThatCode(() -> newBootstrap().setDurableSlots(10)).doesNotThrowAnyException();
     }
 
     @Test
-    @DisplayName("setEngineVersionProbe(null) → HatchetArgumentException（null=歧义注入，应不调 setter）")
+    @DisplayName(
+        "setEngineVersionProbe(null) → HatchetArgumentException (null is an ambiguous injection; the setter should not be called)")
     void setEngineVersionProbe_null_throws() {
       assertThatThrownBy(() -> newBootstrap().setEngineVersionProbe(null))
           .isInstanceOf(HatchetArgumentException.class)
@@ -93,11 +95,12 @@ class HatchetWorkerBootstrapSettersTest {
   }
 
   @Nested
-  @DisplayName("getTraceContextPropagator 兜底")
+  @DisplayName("getTraceContextPropagator fallback")
   class TraceContextPropagatorFallback {
 
     @Test
-    @DisplayName("setter 未注入 → 返 noOp（不抛错，向后兼容无 OTel 场景）")
+    @DisplayName(
+        "setter not injected → returns noOp (no error thrown; backward compatible with no OTel)")
     void notInjected_returnsNoOp() {
       HatchetWorkerBootstrap bootstrap = newBootstrap();
 
@@ -105,7 +108,7 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("注入后 → 返回注入实例（非 noOp）")
+    @DisplayName("injected → returns the injected instance (not noOp)")
     void injected_returnsSameInstance() {
       HatchetWorkerBootstrap bootstrap = newBootstrap();
       com.wxcount.hatchet.sdk.TraceContextPropagator propagator =
@@ -118,7 +121,7 @@ class HatchetWorkerBootstrapSettersTest {
   }
 
   @Nested
-  @DisplayName("observation handler 装配")
+  @DisplayName("observation handler wiring")
   class ObservationWiring {
 
     private com.wxcount.hatchet.sdk.internal.HatchetObservationHandler nonNoOpHandler(
@@ -130,7 +133,8 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("handler 先注入、registry 后注入 → handler 注册成功，observation 启动即开 span")
+    @DisplayName(
+        "handler injected first, registry later → handler registers successfully and the observation opens a span on start")
     void registryAfterHandler_registersHandler() {
       Tracer tracer = Mockito.mock(Tracer.class);
       TraceContext parent = Mockito.mock(TraceContext.class);
@@ -153,7 +157,8 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("registry 先注入、handler 后注入 → handler 注册成功，observation 启动即开 span")
+    @DisplayName(
+        "registry injected first, handler later → handler registers successfully and the observation opens a span on start")
     void handlerAfterRegistry_registersHandler() {
       Tracer tracer = Mockito.mock(Tracer.class);
       com.wxcount.hatchet.sdk.internal.HatchetObservationHandler handler = nonNoOpHandler(tracer);
@@ -174,7 +179,8 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("no-op handler → 不注册（observation 启动不开 span，tracer 不被调）")
+    @DisplayName(
+        "no-op handler → not registered (observation start opens no span, tracer never invoked)")
     void noOpHandler_notRegistered() {
       Tracer tracer = Mockito.mock(Tracer.class);
       HatchetWorkerBootstrap bootstrap = newBootstrap();
@@ -195,7 +201,7 @@ class HatchetWorkerBootstrapSettersTest {
     }
 
     @Test
-    @DisplayName("registry 为 null → 不注册不抛错（OTel optional fail-open）")
+    @DisplayName("registry is null → no registration and no error thrown (OTel optional fail-open)")
     void nullRegistry_skipsRegistration() {
       assertThatCode(
               () -> {

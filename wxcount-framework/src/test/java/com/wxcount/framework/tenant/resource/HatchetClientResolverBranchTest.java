@@ -34,7 +34,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("HatchetClientResolver - 未覆盖分支")
+@DisplayName("HatchetClientResolver - uncovered branches")
 class HatchetClientResolverBranchTest {
 
   private static final String TENANT_A = "tenant-a";
@@ -105,7 +105,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("loadTenantKeyFromDb：active 门 miss（port 清单不含 code）→ TenantNotFoundException，不碰 DB")
+  @DisplayName(
+      "loadTenantKeyFromDb: active gate miss (code not in port list) -> TenantNotFoundException, DB untouched")
   void loadTenantKeyFromDb_portGateMiss_throwsTenantNotFound() throws Exception {
 
     HatchetClientResolver resolver =
@@ -118,7 +119,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("loadTenantKeyFromDb：port 缺席 → InternalErrorException（no fallback，不跳过 active 门）")
+  @DisplayName(
+      "loadTenantKeyFromDb: port absent -> InternalErrorException (no fallback, active gate not skipped)")
   void loadTenantKeyFromDb_portAbsent_throwsInternalError() throws Exception {
     HatchetClientResolver resolver = newResolver(providerOf(tenantAccessor), portProviderOf(null));
     when(tenantContext.getCurrentTenantCode()).thenReturn(TENANT_A);
@@ -130,7 +132,7 @@ class HatchetClientResolverBranchTest {
 
   @Test
   @DisplayName(
-      "loadTenantKeyFromDb：active 门过 + tangka_infra_location 无行（EmptyResultDataAccessException）→ TenantNotFoundException")
+      "loadTenantKeyFromDb: active gate passed + no tangka_infra_location row (EmptyResultDataAccessException) -> TenantNotFoundException")
   void loadTenantKeyFromDb_emptyResult_throwsTenantNotFound() throws Exception {
 
     java.sql.Connection conn = mock(java.sql.Connection.class);
@@ -149,7 +151,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("loadTenantKeyFromDb：active 门过 + tangka_infra_location 有行 → 返回 hatchet_tenant_key")
+  @DisplayName(
+      "loadTenantKeyFromDb: active gate passed + tangka_infra_location has a row -> returns hatchet_tenant_key")
   void loadTenantKeyFromDb_hit_returnsKey() throws Exception {
     java.sql.Connection conn = mock(java.sql.Connection.class);
     java.sql.PreparedStatement ps = mock(java.sql.PreparedStatement.class);
@@ -193,7 +196,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("resolveClientForCode：default tenant → 直注 default client（不经 channelFactory）")
+  @DisplayName(
+      "resolveClientForCode: default tenant -> injects default client directly (not via channelFactory)")
   void resolveClientForCode_default_returnsDefaultClient() {
     HatchetClientResolver resolver =
         newResolver(providerOf(tenantAccessor), portProviderOf(routablePort(TENANT_A)));
@@ -205,7 +209,7 @@ class HatchetClientResolverBranchTest {
 
   @Test
   @DisplayName(
-      "buildPerTenantClient：无 TenantAccessor → InternalErrorException（no fallback，不回退 default client）")
+      "buildPerTenantClient: no TenantAccessor -> InternalErrorException (no fallback, does not fall back to default client)")
   void buildPerTenantClient_noAccessor_throwsInternalError() {
 
     HatchetClientResolver resolver =
@@ -216,7 +220,7 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("buildPerTenantClient：accessor 查无 tenant → TenantNotFoundException")
+  @DisplayName("buildPerTenantClient: accessor finds no tenant -> TenantNotFoundException")
   void buildPerTenantClient_tenantNotFound_throws() {
     when(tenantAccessor.findByCode(TENANT_A)).thenReturn(Optional.empty());
     HatchetClientResolver resolver =
@@ -227,7 +231,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("buildPerTenantClient：tenant 无 hatchet_token（blank）→ TenantNotFoundException")
+  @DisplayName(
+      "buildPerTenantClient: tenant has no hatchet_token (blank) -> TenantNotFoundException")
   void buildPerTenantClient_blankToken_throws() {
     TenantAccessor.TenantInfo info =
         new TenantAccessor.TenantInfo(TENANT_A, TENANT_A, "active", "uuid-a", "  ");
@@ -240,7 +245,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("createPerTenantClient：restApiUrl blank → gRPC-only（restTransport=null，不构造 REST）")
+  @DisplayName(
+      "createPerTenantClient: restApiUrl blank -> gRPC-only (restTransport=null, no REST built)")
   void createPerTenantClient_blankRestUrl_grpcOnly() {
     TenantAccessor.TenantInfo info =
         new TenantAccessor.TenantInfo(TENANT_A, TENANT_A, "active", "uuid-a", "token-a");
@@ -257,7 +263,8 @@ class HatchetClientResolverBranchTest {
   }
 
   @Test
-  @DisplayName("createPerTenantClient：restApiUrl + token 均有值 → 构造含 REST transport 的 client")
+  @DisplayName(
+      "createPerTenantClient: restApiUrl + token both present -> builds client with REST transport")
   void createPerTenantClient_withRestUrl_buildsRestTransport() {
     TenantAccessor.TenantInfo info =
         new TenantAccessor.TenantInfo(TENANT_A, TENANT_A, "active", "uuid-a", "token-a");

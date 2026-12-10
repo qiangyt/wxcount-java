@@ -66,7 +66,7 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("tenant claim 为空白字符串 → empty（按缺失处理）")
+  @DisplayName("tenant claim is a blank string -> empty (treated as missing)")
   void blankTenantClaimReturnsEmpty() {
     SecurityContextHolder.getContext()
         .setAuthentication(
@@ -76,7 +76,7 @@ class JwtClaimTenantResolverTest {
   }
 
   @Test
-  @DisplayName("tenant claim 格式非法 → 抛 BadRequestException（INVALID_CODE_FORMAT）")
+  @DisplayName("tenant claim format invalid -> throws BadRequestException (INVALID_CODE_FORMAT)")
   void invalidTenantCodeFormatThrows() {
     SecurityContextHolder.getContext()
         .setAuthentication(

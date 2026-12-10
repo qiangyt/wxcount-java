@@ -1,44 +1,44 @@
-# Hatchet proto（vendored）
+# Hatchet proto (vendored)
 
-本目录下的 `api-contracts/` 子目录是 **Hatchet engine v0.105.16** 的 proto 定义副本。
+The `api-contracts/` subdirectory in this directory is a copy of the proto definitions for **Hatchet engine v0.105.16**.
 
-## 来源
+## Source
 
-| 字段 | 值 |
+| Field | Value |
 |---|---|
-| 上游仓库 | `hatchet-dev/hatchet` |
+| Upstream repository | `hatchet-dev/hatchet` |
 | Tag | `v0.105.16` |
-| 来源 URL（tree） | https://github.com/hatchet-dev/hatchet/tree/v0.105.16/api-contracts |
-| 拉取日期 | 2026-09-07 |
-| 对齐 engine image | `hatchet-lite:v0.105.16@sha256:e450739e...`（镜像 tag 由仓库根 `.env` 的 `HATCHET_IMAGE` 自持，kailash hatchet 插件 IT 设施 `SharedHatchetContainer`（kailash-plugin-hatchet-driver src/it）消费；proto 版本与 engine tag 需人工保持一致） |
+| Source URL (tree) | https://github.com/hatchet-dev/hatchet/tree/v0.105.16/api-contracts |
+| Pull date | 2026-09-07 |
+| Aligned engine image | `hatchet-lite:v0.105.16@sha256:e450739e...` (the image tag is held by the `HATCHET_IMAGE` key in the repository root `.env` and consumed by the kailash hatchet plugin IT fixture `SharedHatchetContainer` in kailash-plugin-hatchet-driver src/it; the proto version and the engine tag must be kept in sync manually) |
 
-## 为什么 vendored
+## Why vendored
 
-Hatchet **无官方 Java SDK**（仅 Python/TypeScript/Go），Java 集成 = `protoc` 生成 stubs + 手动 worker 协议。
-proto 是稳定契约，固定版本防漂移；vendored 后构建不依赖外部仓库运行时拉取。
+Hatchet has **no official Java SDK** (Python/TypeScript/Go only), so Java integration means `protoc`-generated stubs plus a hand-written worker protocol.
+The proto files are a stable contract, and pinning the version prevents drift; once vendored, the build no longer pulls from the upstream repository at runtime.
 
-## 物理目录结构
+## Physical directory layout
 
 ```
 api-contracts/
-├── dispatcher/dispatcher.proto     # service Dispatcher（worker 注册 / 流式任务 / 心跳）
-├── events/events.proto             # service EventsService（event pub/sub）
+├── dispatcher/dispatcher.proto     # service Dispatcher (worker registration / streaming tasks / heartbeat)
+├── events/events.proto             # service EventsService (event pub/sub)
 ├── v1/
-│   ├── dispatcher.proto            # service V1Dispatcher（v1 协议）
-│   ├── workflows.proto             # service AdminService（admin API）
+│   ├── dispatcher.proto            # service V1Dispatcher (v1 protocol)
+│   ├── workflows.proto             # service AdminService (admin API)
 │   └── shared/
-│       ├── condition.proto         # 触发条件消息（cron / event / webhook）
-│       └── trigger.proto           # trigger 消息
-└── workflows/workflows.proto       # service WorkflowService（workflow CRUD）
+│       ├── condition.proto         # trigger condition message (cron / event / webhook)
+│       └── trigger.proto           # trigger message
+└── workflows/workflows.proto       # service WorkflowService (workflow CRUD)
 ```
 
-共 7 个 `.proto` 文件。proto 文件之间用相对路径互引（如 `import "v1/shared/condition.proto";`），
-因此 `protobuf-maven-plugin` 的 `<sourceDirectories>` 必须指向 `api-contracts/`，让 protoc 根
-能解析相对 import。
+There are 7 `.proto` files in total. The proto files reference each other through relative paths (for example `import "v1/shared/condition.proto";`),
+so the `<sourceDirectories>` of `protobuf-maven-plugin` must point at `api-contracts/` to let the protoc root
+resolve relative imports.
 
-## Java 包映射
+## Java package mapping
 
-vendored proto 显式声明 `option java_package` / `option java_outer_classname` / `option java_multiple_files=false`（**本仓库对上游 proto 的唯一允许偏移**，原因见下文「上游偏移说明」）。生成的 Java stub 全部位于 `com.hatchet.*` 包下，业务代码可直接 `import`：
+The vendored proto files explicitly declare `option java_package` / `option java_outer_classname` / `option java_multiple_files=false` (**the only deviation from the upstream proto allowed in this repository**; see "Upstream deviation" below for the reason). All generated Java stubs live under the `com.hatchet.*` packages, so business code can `import` them directly:
 
 | proto | `java_package` | outer class |
 |---|---|---|
@@ -50,35 +50,35 @@ vendored proto 显式声明 `option java_package` / `option java_outer_classname
 | `v1/shared/condition.proto` | `com.hatchet.v1.shared.condition` | `ConditionProto` |
 | `v1/shared/trigger.proto` | `com.hatchet.v1.shared.trigger` | `TriggerProto` |
 
-`service Foo` 生成 `FooGrpc`（同包），message 在 outer class 内（如 `DispatcherProto.WorkerRegisterRequest`）。
+`service Foo` generates `FooGrpc` (same package), and messages live inside the outer class (for example `DispatcherProto.WorkerRegisterRequest`).
 
-## 上游偏移说明
+## Upstream deviation
 
-上游 proto 未声明 `java_package`，导致 Java 默认包（`<unnamed>`）的类无法 `import`，业务代码只能反射访问。
-本仓库选择为每个 proto 添加 3 行 `option java_*`：
+The upstream proto files do not declare `java_package`, which puts the generated classes into the Java default package (`<unnamed>`) where they cannot be `import`ed, leaving business code with reflection as the only way to reach them.
+This repository instead adds 3 lines of `option java_*` to every proto file:
 
-- **不改变 wire 协议**（option 只影响 Java 代码生成，序列化字节与上游完全一致）
-- **不影响其他语言 SDK**（Go `go_package` / Python `python_package` 不变）
-- **强类型 stubs**（业务代码直接 import，无反射运行时开销）
+- **Does not change the wire protocol** (the option only affects Java code generation; the serialized bytes are identical to upstream)
+- **Does not affect the other language SDKs** (the Go `go_package` / Python `python_package` options stay unchanged)
+- **Strongly typed stubs** (business code imports them directly, with no reflection runtime cost)
 
-升级时需在新版 proto 上手动重加这 3 行 option（升级步骤 §4）。
+These 3 option lines have to be re-added by hand to the new proto files when upgrading (upgrade steps §4).
 
-## 升级步骤
+## Upgrade steps
 
-升级到新 Hatchet 版本（如 v0.90.x）时按以下顺序操作：
+To upgrade to a new Hatchet version (for example v0.90.x), work through the following order:
 
-1. **先升 engine image**：改仓库根 `.env` 的 `HATCHET_IMAGE` 到新 tag（kailash hatchet 插件 IT 设施 `SharedHatchetContainer` 消费），跑 kailash IT 验证 engine 正常
-2. **再升 proto tag**：
-   - 改本模块 `pom.xml` 的 `<hatchet.proto.version>` property
-   - 替换 `api-contracts/` 目录全部内容（从 https://github.com/hatchet-dev/hatchet/tree/<new-tag>/api-contracts 下载）
-   - **对每个 proto 重加 `option java_package` / `java_outer_classname` / `java_multiple_files=false`**（参见「Java 包映射」表）
-   - 更新本 README 的 Tag / 来源 URL / 拉取日期 / 对齐 engine image 行
-3. **重生成 stubs**：`./build.py -pl wxcount-hatchet clean install`（本仓根执行）
-4. **跑全量回归**：`./build.py clean install`（全仓全量）
-5. **检查 SDK 层兼容性**：若新 proto 增删字段，需同步 `HatchetClient` / `WorkflowBuilder` / Policy 翻译层
+1. **Raise the engine image first**: change `HATCHET_IMAGE` in the repository root `.env` to the new tag (consumed by the kailash hatchet plugin IT fixture `SharedHatchetContainer`), then run the kailash IT suite to verify the engine is healthy
+2. **Then raise the proto tag**:
+   - change the `<hatchet.proto.version>` property in this module's `pom.xml`
+   - replace the entire contents of the `api-contracts/` directory (download from https://github.com/hatchet-dev/hatchet/tree/<new-tag>/api-contracts)
+   - **re-add `option java_package` / `java_outer_classname` / `java_multiple_files=false` to every proto file** (see the "Java package mapping" table)
+   - update the Tag / Source URL / pull date / aligned engine image rows in this README
+3. **Regenerate the stubs**: `./build.py -pl wxcount-hatchet clean install` (run from this repository's root)
+4. **Run the full regression**: `./build.py clean install` (whole repository, full suite)
+5. **Check SDK layer compatibility**: if the new proto adds or removes fields, `HatchetClient` / `WorkflowBuilder` / the Policy translation layer must be updated in step
 
-## 对 .proto 文件的允许修改
+## Allowed changes to the .proto files
 
-**仅允许**：添加/更新 `option java_package` / `option java_outer_classname` / `option java_multiple_files=false` 三行（不改变 wire 兼容性）。
+**Allowed only**: adding/updating the three `option java_package` / `option java_outer_classname` / `option java_multiple_files=false` lines (does not break wire compatibility).
 
-**禁止**：修改 message / enum / service / field 编号 / 字段类型（破坏 wire 协议）。
+**Forbidden**: modifying message / enum / service / field numbers / field types (breaks the wire protocol).

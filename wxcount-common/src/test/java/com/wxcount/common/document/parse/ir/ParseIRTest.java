@@ -45,7 +45,7 @@ class ParseIRTest {
     assertNotNull(ir.nodes());
     assertEquals(101, ir.nodes().size());
     assertNotNull(ir.markdown());
-    assertEquals(10798, ir.markdown().length(), "full markdown should be 10798 characters");
+    assertEquals(14087, ir.markdown().length(), "full markdown should be 14087 characters");
   }
 
   @Test
@@ -101,7 +101,7 @@ class ParseIRTest {
     TreeNode node90 = findById(node68.children(), 90);
     TreeNode node91 = findById(node90.children(), 91);
 
-    assertEquals("更新失败时的处理", node90.node().text());
+    assertEquals("Handling update failures", node90.node().text());
     assertEquals(3, node91.node().pathInfo().path().size(), "id=91 should have 3-level path");
   }
 

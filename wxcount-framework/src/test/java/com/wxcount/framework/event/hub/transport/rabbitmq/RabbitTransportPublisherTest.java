@@ -30,7 +30,8 @@ class RabbitTransportPublisherTest {
   private final RabbitTemplate rabbitTemplate = Mockito.mock(RabbitTemplate.class);
 
   @Test
-  @DisplayName("发布：exchange 取配置、routing key = evt.<type>.<tenant>、消息体为信封 JSON")
+  @DisplayName(
+      "publish: exchange from config, routing key = evt.<type>.<tenant>, body is envelope JSON")
   void publish_sendsEnvelopeJsonWithContractRoutingKey() {
     RabbitTransportProperties properties = new RabbitTransportProperties();
     RabbitTransportPublisher publisher = new RabbitTransportPublisher(rabbitTemplate, properties);
@@ -59,7 +60,8 @@ class RabbitTransportPublisherTest {
   }
 
   @Test
-  @DisplayName("exchange 名可经配置覆盖（非 wxcount-iam 消费方自定名）")
+  @DisplayName(
+      "exchange name overridable via config (non-wxcount-iam consumers pick their own name)")
   void publish_usesConfiguredExchange() {
     RabbitTransportProperties properties = new RabbitTransportProperties();
     properties.setExchange("other.events");
@@ -71,14 +73,15 @@ class RabbitTransportPublisherTest {
   }
 
   @Test
-  @DisplayName("routing key 规范：evt.<type>.<tenant>")
+  @DisplayName("routing key convention: evt.<type>.<tenant>")
   void routingKey_followsContract() {
     assertThat(RabbitTransportPublisher.routingKey(envelopeWithPayload()))
         .isEqualTo("evt.acl.changed.tenant_b");
   }
 
   @Test
-  @DisplayName("发布失败同步抛（异常契约：MQ 不可达经 AmqpException 原样传播，不吞不重试）")
+  @DisplayName(
+      "publish failure throws synchronously (exception contract: unreachable MQ propagates as-is via AmqpException, no swallow, no retry)")
   void publish_propagatesFailureSynchronously() {
     RabbitTransportPublisher publisher =
         new RabbitTransportPublisher(rabbitTemplate, new RabbitTransportProperties());

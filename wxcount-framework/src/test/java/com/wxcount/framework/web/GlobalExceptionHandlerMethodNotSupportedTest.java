@@ -30,7 +30,7 @@ class GlobalExceptionHandlerMethodNotSupportedTest {
   private static ResourceBundleMessageSource i18nMessageSource() {
     ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
     ms.setBasenames("i18n/messages", "i18n/wxcount-messages");
-    ms.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+    ms.setDefaultLocale(Locale.ENGLISH);
     ms.setFallbackToSystemLocale(false);
 
     ms.setDefaultEncoding("UTF-8");
@@ -60,25 +60,26 @@ class GlobalExceptionHandlerMethodNotSupportedTest {
 
   @Test
   @DisplayName(
-      "PRODUCTION: POST 打 GET-only 路径 → 405 + code=SYS-3001 + messageKey=sys.internal_error + i18n method_not_allowed 文案")
+      "PRODUCTION: POST to GET-only path -> 405 + code=SYS-3001 + messageKey=sys.internal_error + i18n method_not_allowed message")
   void production_methodNotSupported() throws Exception {
     prodMockMvc
-        .perform(post("/stub/only-get").locale(Locale.SIMPLIFIED_CHINESE))
+        .perform(post("/stub/only-get").locale(Locale.ENGLISH))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("SYS-3001"))
         .andExpect(jsonPath("$.messageKey").value("sys.internal_error"))
-        .andExpect(jsonPath("$.message").value("HTTP 方法不被支持"));
+        .andExpect(jsonPath("$.message").value("HTTP method not allowed"));
   }
 
   @Test
-  @DisplayName("DEVELOPMENT: POST 打 GET-only 路径 → 405 + 同一 i18n 文案（双级别行为一致）")
+  @DisplayName(
+      "DEVELOPMENT: POST to GET-only path -> 405 + same i18n message (consistent across levels)")
   void development_methodNotSupported() throws Exception {
     devMockMvc
-        .perform(post("/stub/only-get").locale(Locale.SIMPLIFIED_CHINESE))
+        .perform(post("/stub/only-get").locale(Locale.ENGLISH))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("SYS-3001"))
         .andExpect(jsonPath("$.messageKey").value("sys.internal_error"))
-        .andExpect(jsonPath("$.message").value("HTTP 方法不被支持"));
+        .andExpect(jsonPath("$.message").value("HTTP method not allowed"));
   }
 
   @RestController

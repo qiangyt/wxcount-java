@@ -60,7 +60,9 @@ class EasyDocParserTest {
     assertEquals("env_cookbook.pdf", ir.fileName());
     assertEquals(101, ir.nodes().size(), "should have 101 nodes");
     assertNotNull(ir.markdown());
-    assertTrue(ir.markdown().startsWith("# 环境部署指南"), "markdown should be the full text");
+    assertTrue(
+        ir.markdown().startsWith("# Environment Deployment Guide"),
+        "markdown should be the full text");
 
     Node figure = nodeById(ir, 3);
     assertEquals(BlockType.FIGURE, figure.blockType());
@@ -68,7 +70,7 @@ class EasyDocParserTest {
     assertEquals("png", figure.image().get(0).format());
     assertTrue(figure.image().get(0).url().startsWith("https://"));
     assertNotNull(figure.vlmUnderstanding(), "Figure should have vlmUnderstanding");
-    assertTrue(figure.vlmUnderstanding().contains("整图解读"));
+    assertTrue(figure.vlmUnderstanding().contains("Whole-image interpretation"));
 
     Node table = nodeById(ir, 75);
     assertEquals(BlockType.TABLE, table.blockType());
@@ -78,7 +80,7 @@ class EasyDocParserTest {
 
     Node root = nodeById(ir, 1);
     assertEquals(BlockType.TITLE, root.blockType());
-    assertEquals("环境部署指南", root.text());
+    assertEquals("Environment Deployment Guide", root.text());
     assertEquals(-1, root.parentId());
   }
 

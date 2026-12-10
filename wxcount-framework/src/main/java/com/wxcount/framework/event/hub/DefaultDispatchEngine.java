@@ -279,6 +279,8 @@ public class DefaultDispatchEngine implements DispatchEngine {
           }
 
           @Override
+          @SuppressWarnings(
+              "PMD.UncommentedEmptyMethodBody")
           public void afterCompletion(int status) {
 
           }

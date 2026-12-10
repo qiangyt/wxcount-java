@@ -47,7 +47,7 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("handler 正常返回 → basicAck")
+  @DisplayName("handler returns normally -> basicAck")
   void consume_handlerSucceeds_acks() throws IOException {
     AtomicReference<EventEnvelope> received = new AtomicReference<>();
     Message message = envelopeMessage("evt-ok-1", false, 7L);
@@ -64,7 +64,7 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("首投失败（未重投）→ basicNack requeue=true")
+  @DisplayName("first delivery fails (not redelivered) -> basicNack requeue=true")
   void consume_firstFailure_requeues() throws IOException {
     Message message = envelopeMessage("evt-1", false, 3L);
 
@@ -84,7 +84,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("重投仍失败（已重投）→ basicNack requeue=false → 死信")
+  @DisplayName(
+      "redelivery still fails (already redelivered) -> basicNack requeue=false -> dead-letter")
   void consume_failureAfterRedelivery_deadLetters() throws IOException {
     Message message = envelopeMessage("evt-1", true, 4L);
 
@@ -101,7 +102,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("信封反序列化失败（坏消息）→ 与 handler 异常同路径：首投 requeue")
+  @DisplayName(
+      "envelope deserialization fails (bad message) -> same path as handler failure: first delivery requeue")
   void consume_malformedEnvelope_requeuesLikeHandlerFailure() throws IOException {
     Message message = new Message("not-json".getBytes(), props(false, 5L));
 
@@ -111,7 +113,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("恢复路径：首投失败 requeue、重投成功 ACK → handler 收到信封（两次投递）")
+  @DisplayName(
+      "recovery path: first delivery fails and requeues, redelivery succeeds and ACKs -> handler receives envelope (two deliveries)")
   void consume_recoveredOnRedelivery_acks() throws IOException {
     AtomicInteger attempts = new AtomicInteger();
     AtomicReference<EventEnvelope> received = new AtomicReference<>();
@@ -121,7 +124,7 @@ class RabbitTransportSubscriberTest {
         "q",
         env -> {
           if (attempts.incrementAndGet() == 1) {
-            throw new IllegalStateException("首投失败");
+            throw new IllegalStateException("first delivery failed");
           }
           received.set(env);
         },
@@ -132,7 +135,7 @@ class RabbitTransportSubscriberTest {
         "q",
         env -> {
           if (attempts.incrementAndGet() == 1) {
-            throw new IllegalStateException("首投失败");
+            throw new IllegalStateException("first delivery failed");
           }
           received.set(env);
         },
@@ -146,7 +149,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("拓扑命名单一推导源：死信 exchange = <exchange>.dlx，死信队列 = <queue>.dlq")
+  @DisplayName(
+      "topology naming single derivation source: dead-letter exchange = <exchange>.dlx, dead-letter queue = <queue>.dlq")
   void topologyNaming_derivedConsistently() {
     assertThat(RabbitTransportSubscriber.deadLetterExchangeName("wxcount-iam.events"))
         .isEqualTo("wxcount-iam.events.dlx");
@@ -155,7 +159,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("主队列死信参数指向 DLX + 本队列专属死信 routing key")
+  @DisplayName(
+      "main queue dead-letter args point to DLX + this queue's dedicated dead-letter routing key")
   void mainQueue_carriesDeadLetterArguments() {
     var queue = RabbitTransportSubscriber.newMainQueue("dispatch.s1", "wxcount-iam.events.dlx");
 
@@ -166,7 +171,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("subscribe：容器串行配置（手动 ACK/prefetch 1/单消费者）+ 启动")
+  @DisplayName(
+      "subscribe: container serial config (manual ACK / prefetch 1 / single consumer) + start")
   void subscribe_configuresSerialManualAckContainerAndStartsIt() throws Exception {
     RabbitAdmin admin = mock(RabbitAdmin.class);
     try (MockedConstruction<SimpleMessageListenerContainer> constructed =
@@ -194,7 +200,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("subscribe：拓扑声明——DLX/死信队列先行，主队列死信参数 + evt.# 绑定收尾")
+  @DisplayName(
+      "subscribe: topology declaration - DLX/dead-letter queue first, main queue dead-letter args + evt.# binding last")
   void subscribe_declaresDeadLetterTopologyBeforeMainQueue() {
     RabbitAdmin admin = mock(RabbitAdmin.class);
     try (MockedConstruction<SimpleMessageListenerContainer> constructed =
@@ -233,7 +240,7 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("destroy：逐容器停止全部登记的容器")
+  @DisplayName("destroy: stops every registered container in turn")
   void destroy_stopsAllRegisteredContainers() {
     RabbitAdmin admin = mock(RabbitAdmin.class);
     try (MockedConstruction<SimpleMessageListenerContainer> constructed =
@@ -253,7 +260,8 @@ class RabbitTransportSubscriberTest {
   }
 
   @Test
-  @DisplayName("destroy：单个容器停止失败不中断其余清理（warn 留痕）")
+  @DisplayName(
+      "destroy: one container failing to stop does not interrupt the rest of the cleanup (warn logged)")
   void destroy_containerStopFails_continuesRemainingContainers() {
     RabbitAdmin admin = mock(RabbitAdmin.class);
     try (MockedConstruction<SimpleMessageListenerContainer> constructed =

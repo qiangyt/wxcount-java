@@ -52,7 +52,7 @@ class NodeTest {
     Node node = nodeById(1);
 
     assertEquals(BlockType.TITLE, node.blockType());
-    assertEquals("环境部署指南", node.text());
+    assertEquals("Environment Deployment Guide", node.text());
     assertEquals(1, node.id());
     assertEquals(-1, node.parentId(), "parent_id=-1 means root");
 
@@ -76,14 +76,16 @@ class NodeTest {
     Node node = nodeById(4);
 
     assertEquals(BlockType.TEXT, node.blockType());
-    assertTrue(node.text().startsWith("系统采用三节点分布式部署架构"), "text should be a body paragraph");
+    assertTrue(
+        node.text().startsWith("The system uses a three-node distributed deployment architecture"),
+        "text should be a body paragraph");
     assertEquals(4, node.id());
     assertEquals(2, node.parentId());
 
     assertNotNull(node.pathInfo());
-    assertEquals("部署拓扑", node.pathInfo().pathContext());
+    assertEquals("Deployment topology", node.pathInfo().pathContext());
     assertEquals(1, node.pathInfo().path().size());
-    assertEquals(new PathEntry(2, "Title", "部署拓扑"), node.pathInfo().path().get(0));
+    assertEquals(new PathEntry(2, "Title", "Deployment topology"), node.pathInfo().path().get(0));
 
     assertNull(node.image());
     assertNull(node.vlmUnderstanding());
@@ -125,7 +127,8 @@ class NodeTest {
 
     assertNotNull(node.vlmUnderstanding(), "Figure node should have vlm_understanding");
     assertTrue(
-        node.vlmUnderstanding().contains("整图解读"), "vlm_understanding should be VLM semantic text");
+        node.vlmUnderstanding().contains("Whole-image interpretation"),
+        "vlm_understanding should be VLM semantic text");
   }
 
   @Test

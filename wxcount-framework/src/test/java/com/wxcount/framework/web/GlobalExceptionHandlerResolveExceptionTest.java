@@ -31,7 +31,7 @@ class GlobalExceptionHandlerResolveExceptionTest {
   private static ResourceBundleMessageSource i18nMessageSource() {
     ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
     ms.setBasenames("i18n/messages", "i18n/wxcount-messages");
-    ms.setDefaultLocale(Locale.SIMPLIFIED_CHINESE);
+    ms.setDefaultLocale(Locale.ENGLISH);
     ms.setFallbackToSystemLocale(false);
 
     ms.setDefaultEncoding("UTF-8");
@@ -48,11 +48,12 @@ class GlobalExceptionHandlerResolveExceptionTest {
     when(request.getMethod()).thenReturn("GET");
     when(request.getRequestURI()).thenReturn("/error");
 
-    when(request.getLocale()).thenReturn(Locale.SIMPLIFIED_CHINESE);
+    when(request.getLocale()).thenReturn(Locale.ENGLISH);
   }
 
   @Test
-  @DisplayName("BaseException → handleBaseException（按异常自带 500 + code=SYS-3001 + i18n 渲染 message）")
+  @DisplayName(
+      "BaseException -> handleBaseException (exception carries 500 + code=SYS-3001 + i18n rendered message)")
   void dispatch_baseException() {
     InternalErrorException ex = new InternalErrorException(SystemErrorCode.INTERNAL_ERROR);
 
@@ -63,7 +64,7 @@ class GlobalExceptionHandlerResolveExceptionTest {
     assertThat(resp.getBody().code()).isEqualTo("SYS-3001");
     assertThat(resp.getBody().messageKey()).isEqualTo("sys.internal_error");
 
-    assertThat(resp.getBody().message()).isEqualTo("内部错误");
+    assertThat(resp.getBody().message()).isEqualTo("Internal server error");
   }
 
   @Test
@@ -80,7 +81,7 @@ class GlobalExceptionHandlerResolveExceptionTest {
   }
 
   @Test
-  @DisplayName("NoResourceFoundException → handleNoResourceFound（404 + i18n not_found 文案）")
+  @DisplayName("NoResourceFoundException -> handleNoResourceFound (404 + i18n not_found message)")
   void dispatch_noResourceFound() {
     NoResourceFoundException ex = mock(NoResourceFoundException.class);
 
@@ -89,11 +90,12 @@ class GlobalExceptionHandlerResolveExceptionTest {
     assertThat(resp.getStatusCode().value()).isEqualTo(404);
     assertThat(resp.getBody()).isNotNull();
     assertThat(resp.getBody().code()).isEqualTo("SYS-3001");
-    assertThat(resp.getBody().message()).isEqualTo("请求的资源未找到");
+    assertThat(resp.getBody().message()).isEqualTo("Resource not found");
   }
 
   @Test
-  @DisplayName("未知 Throwable → handleThrowable 兜底（500 + PRODUCTION 脱敏文案，不透出 ex.getMessage()）")
+  @DisplayName(
+      "unknown Throwable -> handleThrowable fallback (500 + PRODUCTION sanitized message, ex.getMessage() not exposed)")
   void dispatch_fallbackThrowable() {
     RuntimeException ex = new RuntimeException("boom at /internal/secret");
 
@@ -103,7 +105,7 @@ class GlobalExceptionHandlerResolveExceptionTest {
     assertThat(resp.getBody()).isNotNull();
     assertThat(resp.getBody().code()).isEqualTo("SYS-3001");
 
-    assertThat(resp.getBody().message()).isEqualTo("内部错误");
+    assertThat(resp.getBody().message()).isEqualTo("Internal server error");
     assertThat(resp.getBody().message()).doesNotContain("boom");
   }
 }

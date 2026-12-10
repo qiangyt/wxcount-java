@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-@DisplayName("TenantDataSourceLookup - 纯逻辑分支")
+@DisplayName("TenantDataSourceLookup - pure logic branches")
 class TenantDataSourceLookupTest {
 
   private DataSource sharedDataSource;
@@ -43,21 +43,22 @@ class TenantDataSourceLookupTest {
   }
 
   @Test
-  @DisplayName("registerTenant：code 非法（大写开头）→ BadRequestException")
+  @DisplayName("registerTenant: invalid code (uppercase start) -> BadRequestException")
   void registerTenant_invalidCode_throws() {
     assertThatThrownBy(() -> lookup.registerTenant("Guolian", "tenant_guolian"))
         .isInstanceOf(BadRequestException.class);
   }
 
   @Test
-  @DisplayName("registerTenant：code 为 null → BadRequestException")
+  @DisplayName("registerTenant: code is null -> BadRequestException")
   void registerTenant_nullCode_throws() {
     assertThatThrownBy(() -> lookup.registerTenant(null, "tenant_guolian"))
         .isInstanceOf(BadRequestException.class);
   }
 
   @Test
-  @DisplayName("registerTenant：schema 非法（含连字符，SCHEMA_IDENTIFIER 不允许）→ BadRequestException")
+  @DisplayName(
+      "registerTenant: invalid schema (contains hyphen, SCHEMA_IDENTIFIER disallows it) -> BadRequestException")
   void registerTenant_invalidSchema_throws() {
 
     assertThatThrownBy(() -> lookup.registerTenant("guolian", "tenant-guolian"))
@@ -65,28 +66,30 @@ class TenantDataSourceLookupTest {
   }
 
   @Test
-  @DisplayName("getDataSource：tenant 未注册 → InternalErrorException（DATASOURCE_NOT_READY）")
+  @DisplayName(
+      "getDataSource: tenant not registered -> InternalErrorException (DATASOURCE_NOT_READY)")
   void getDataSource_notRegistered_throws() {
     assertThatThrownBy(() -> lookup.getDataSource("ghost"))
         .isInstanceOf(InternalErrorException.class);
   }
 
   @Test
-  @DisplayName("getDbSchema：tenant 未注册 → InternalErrorException（DATASOURCE_NOT_READY）")
+  @DisplayName(
+      "getDbSchema: tenant not registered -> InternalErrorException (DATASOURCE_NOT_READY)")
   void getDbSchema_notRegistered_throws() {
     assertThatThrownBy(() -> lookup.getDbSchema("ghost"))
         .isInstanceOf(InternalErrorException.class);
   }
 
   @Test
-  @DisplayName("isRegistered：null → false；未注册 → false")
+  @DisplayName("isRegistered: null -> false; not registered -> false")
   void isRegistered_nullOrUnknown_false() {
     assertThat(lookup.isRegistered(null)).isFalse();
     assertThat(lookup.isRegistered("ghost")).isFalse();
   }
 
   @Test
-  @DisplayName("getAllTargetDataSources / getCodeToSchemaView：初始为空且不可变")
+  @DisplayName("getAllTargetDataSources / getCodeToSchemaView: initially empty and immutable")
   void snapshotViews_emptyAndUnmodifiable() {
     Map<String, DataSource> dsView = lookup.getAllTargetDataSources();
     Map<String, String> schemaView = lookup.getCodeToSchemaView();
@@ -100,7 +103,7 @@ class TenantDataSourceLookupTest {
   }
 
   @Test
-  @DisplayName("closeAll：空 map 关闭正常返回（executor 关停）")
+  @DisplayName("closeAll: closing an empty map returns normally (executor shut down)")
   void closeAll_emptyMap_completes() {
     lookup.closeAll();
 
@@ -108,7 +111,7 @@ class TenantDataSourceLookupTest {
   }
 
   @Test
-  @DisplayName("destroy 委托 closeAll（DisposableBean 清理）")
+  @DisplayName("destroy delegates to closeAll (DisposableBean cleanup)")
   void destroy_delegatesToCloseAll() {
     lookup.destroy();
     assertThat(lookup.getAllTargetDataSources()).isEmpty();
@@ -116,7 +119,7 @@ class TenantDataSourceLookupTest {
 
   @Test
   @DisplayName(
-      "registerTenant 成功路径：sharedDataSource 非 Hikari 且不可 unwrap → InternalErrorException（建池前抛出，不连 DB）")
+      "registerTenant success path: sharedDataSource is not Hikari and cannot be unwrapped -> InternalErrorException (thrown before pool creation, no DB connection)")
   void registerTenant_nonHikariSharedDs_throwsUnwrapFailed() throws Exception {
 
     org.mockito.Mockito.when(

@@ -26,11 +26,12 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("SharedDataSourceConfig - bean 方法行为")
+@DisplayName("SharedDataSourceConfig - bean method behavior")
 class SharedDataSourceConfigBeanTest {
 
   @Test
-  @DisplayName("tenantRoutingDataSource：先 loadAll 再装配，getConnection 按 TenantContext 路由到租户 pool")
+  @DisplayName(
+      "tenantRoutingDataSource: loadAll first, then assemble; getConnection routes to tenant pool by TenantContext")
   void tenantRoutingDataSource_loadsThenRoutes() throws Exception {
     TenantDataSourceLookup lookup = mock(TenantDataSourceLookup.class);
     TenantContext tenantContext = mock(TenantContext.class);
@@ -51,7 +52,7 @@ class SharedDataSourceConfigBeanTest {
 
   @Test
   @DisplayName(
-      "sharedDataSource(skipMigration=true)：Hikari 池装配成功，连接初始化执行 SET search_path，跳过 Flyway")
+      "sharedDataSource(skipMigration=true): Hikari pool assembled, connection init runs SET search_path, Flyway skipped")
   void sharedDataSource_skipMigration_buildsPoolWithSearchPath() throws Exception {
     SharedDataSourceProperties props = new SharedDataSourceProperties();
     props.setUrl("jdbc:fake:shared");

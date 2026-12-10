@@ -61,7 +61,7 @@ class MarkdownParserTest {
   @Test
   @DisplayName("paragraph: TEXT attached under current title, pathInfo contains title stack")
   void shouldAttachParagraphToCurrentHeading() throws Exception {
-    String md = "# 指南\n\n## 部署\n\n这是部署段落。\n";
+    String md = "# Guide\n\n## Deployment\n\nThis is the deployment paragraph.\n";
     ParseIR ir = parse(md);
 
     assertEquals(3, ir.nodes().size());
@@ -70,12 +70,15 @@ class MarkdownParserTest {
     Node para = ir.nodes().get(2);
 
     assertEquals(BlockType.TEXT, para.blockType());
-    assertEquals("这是部署段落。", para.text());
+    assertEquals("This is the deployment paragraph.", para.text());
     assertEquals(deploy.id(), para.parentId(), "paragraph attached under ## deploy");
-    assertEquals("指南//部署", para.pathInfo().pathContext(), "paragraph pathContext=guide//deploy");
+    assertEquals(
+        "Guide//Deployment",
+        para.pathInfo().pathContext(),
+        "paragraph pathContext=guide//deployment");
     assertEquals(2, para.pathInfo().path().size(), "paragraph path contains 2 ancestors");
-    assertEquals("指南", para.pathInfo().path().get(0).title());
-    assertEquals("部署", para.pathInfo().path().get(1).title());
+    assertEquals("Guide", para.pathInfo().path().get(0).title());
+    assertEquals("Deployment", para.pathInfo().path().get(1).title());
     assertEquals(guide.id(), para.pathInfo().path().get(0).nodeId());
     assertEquals(deploy.id(), para.pathInfo().path().get(1).nodeId());
   }
@@ -83,13 +86,13 @@ class MarkdownParserTest {
   @Test
   @DisplayName("GFM table: TABLE, text preserves original md table text")
   void shouldParseTable() throws Exception {
-    String md = "# 配置\n\n| 名 | 值 |\n| --- | --- |\n| a | 1 |\n";
+    String md = "# Configuration\n\n| name | value |\n| --- | --- |\n| a | 1 |\n";
     ParseIR ir = parse(md);
 
     Node title = ir.nodes().get(0);
     Node table = ir.nodes().get(1);
     assertEquals(BlockType.TABLE, table.blockType());
-    assertTrue(table.text().contains("| 名 | 值 |"), "TABLE text preserves original md table");
+    assertTrue(table.text().contains("| name | value |"), "TABLE text preserves original md table");
     assertTrue(table.text().contains("| a | 1 |"), "TABLE text contains data row");
     assertEquals(title.id(), table.parentId(), "table attached under title");
   }
@@ -97,7 +100,7 @@ class MarkdownParserTest {
   @Test
   @DisplayName("list items: - / * / 1. -> LIST_ITEM, attached under current title")
   void shouldParseListItems() throws Exception {
-    String md = "# 步骤\n\n- 第一项\n* 第二项\n1. 第三项\n";
+    String md = "# Steps\n\n- First item\n* Second item\n1. Third item\n";
     ParseIR ir = parse(md);
 
     Node title = ir.nodes().get(0);
@@ -107,20 +110,20 @@ class MarkdownParserTest {
       assertEquals(BlockType.LIST_ITEM, item.blockType(), "list item blockType=LIST_ITEM");
       assertEquals(title.id(), item.parentId(), "list item attached under title");
     }
-    assertEquals("第一项", ir.nodes().get(1).text());
-    assertEquals("第二项", ir.nodes().get(2).text());
-    assertEquals("第三项", ir.nodes().get(3).text());
+    assertEquals("First item", ir.nodes().get(1).text());
+    assertEquals("Second item", ir.nodes().get(2).text());
+    assertEquals("Third item", ir.nodes().get(3).text());
   }
 
   @Test
   @DisplayName("content before heading: parentId=-1 (attached to root), pathInfo empty")
   void shouldAttachPreambleToRoot() throws Exception {
-    String md = "前言段落。\n\n# 标题\n";
+    String md = "Preamble paragraph.\n\n# Heading\n";
     ParseIR ir = parse(md);
 
     Node preamble = ir.nodes().get(0);
     assertEquals(BlockType.TEXT, preamble.blockType());
-    assertEquals("前言段落。", preamble.text());
+    assertEquals("Preamble paragraph.", preamble.text());
     assertEquals(-1, preamble.parentId(), "content before heading attached to root");
     assertEquals("", preamble.pathInfo().pathContext(), "preamble pathInfo empty");
   }
@@ -129,7 +132,7 @@ class MarkdownParserTest {
   @DisplayName(
       "code block: # inside fenced block not misjudged as heading, treated as text as a whole")
   void shouldNotTreatCodeFenceContentAsHeading() throws Exception {
-    String md = "# 标题\n\n```\n# 不是标题\n- 不是列表\n```\n";
+    String md = "# Heading\n\n```\n# Not a heading\n- Not a list\n```\n";
     ParseIR ir = parse(md);
 
     long titleCount = ir.nodes().stream().filter(n -> n.blockType() == BlockType.TITLE).count();
@@ -139,7 +142,7 @@ class MarkdownParserTest {
   @Test
   @DisplayName("markdown field = original text")
   void shouldKeepMarkdownAsSource() throws Exception {
-    String md = "# A\n\n段落。\n";
+    String md = "# A\n\nParagraph.\n";
     ParseIR ir = parse(md);
     assertEquals(md, ir.markdown(), "markdown field preserves original text");
   }
@@ -147,7 +150,7 @@ class MarkdownParserTest {
   @Test
   @DisplayName("node id globally unique")
   void shouldAssignUniqueIds() throws Exception {
-    String md = "# A\n\n## B\n\n段落。\n\n- 项\n";
+    String md = "# A\n\n## B\n\nParagraph.\n\n- Item\n";
     ParseIR ir = parse(md);
     long distinct = ir.nodes().stream().map(Node::id).distinct().count();
     assertEquals(ir.nodes().size(), distinct, "node id globally unique");

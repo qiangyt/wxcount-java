@@ -192,9 +192,9 @@ class HatchetRestTransportTest {
   }
 
   @Test
-  @DisplayName("encodeQueryParam - Chinese should be encoded to %XX form")
-  void encodeQueryParam_chinese_shouldEncodeToPercent() {
-    assertThat(HatchetRestTransport.encodeQueryParam("你好")).isEqualTo("%E4%BD%A0%E5%A5%BD");
+  @DisplayName("encodeQueryParam - accented characters should be encoded to %XX form")
+  void encodeQueryParam_accentedChars_shouldEncodeToPercent() {
+    assertThat(HatchetRestTransport.encodeQueryParam("héllo")).isEqualTo("h%C3%A9llo");
   }
 
   @Test

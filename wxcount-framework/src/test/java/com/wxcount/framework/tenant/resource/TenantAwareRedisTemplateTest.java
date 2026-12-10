@@ -22,7 +22,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("TenantAwareRedisTemplate - 未覆盖 ops 方法")
+@DisplayName("TenantAwareRedisTemplate - uncovered ops methods")
 class TenantAwareRedisTemplateTest {
 
   private TenantContext tenantContext;
@@ -50,13 +50,13 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("unwrap 暴露底层 StringRedisTemplate")
+  @DisplayName("unwrap exposes the underlying StringRedisTemplate")
   void unwrap_returnsDelegate() {
     assertThat(tpl.unwrap()).isSameAs(delegate);
   }
 
   @Test
-  @DisplayName("get 用前缀 key 查询并透传返回值")
+  @DisplayName("get queries with prefixed key and passes the return value through")
   void get_prefixedKey() {
     when(valueOps.get("t:guolian:user:42")).thenReturn("alice");
 
@@ -67,7 +67,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("delete(单 key) 用前缀 key 删除并透传结果")
+  @DisplayName("delete (single key) deletes with prefixed key and passes the result through")
   void delete_singleKey() {
     when(delegate.delete("t:guolian:k1")).thenReturn(true);
 
@@ -78,7 +78,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("expire 用前缀 key 设置 TTL 并透传结果")
+  @DisplayName("expire sets TTL with prefixed key and passes the result through")
   void expire_prefixedKey() {
     Duration ttl = Duration.ofSeconds(30);
     when(delegate.expire("t:guolian:k1", ttl)).thenReturn(true);
@@ -90,7 +90,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("hasKey 用前缀 key 判存在并透传结果")
+  @DisplayName("hasKey checks existence with prefixed key and passes the result through")
   void hasKey_prefixedKey() {
     when(delegate.hasKey("t:guolian:k1")).thenReturn(true);
 
@@ -101,7 +101,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("getExpire 用前缀 key 查 TTL（秒）并透传结果")
+  @DisplayName("getExpire reads TTL (seconds) with prefixed key and passes the result through")
   void getExpire_prefixedKey() {
     when(delegate.getExpire("t:guolian:k1", TimeUnit.SECONDS)).thenReturn(30L);
 
@@ -112,7 +112,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("hSet 用前缀 key 写 hash 字段")
+  @DisplayName("hSet writes hash fields with prefixed key")
   void hSet_prefixedKey() {
     tpl.hSet("hash1", "field1", "v1");
 
@@ -120,7 +120,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("hGet 用前缀 key 读 hash 字段并透传返回值")
+  @DisplayName("hGet reads hash fields with prefixed key and passes the return value through")
   void hGet_prefixedKey() {
     when(hashOps.get("t:guolian:hash1", "field1")).thenReturn("v1");
 
@@ -131,7 +131,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("hGetAll 用前缀 key 读整个 hash 并透传返回值")
+  @DisplayName("hGetAll reads the whole hash with prefixed key and passes the return value through")
   void hGetAll_prefixedKey() {
     Map<Object, Object> entries = Map.of("f1", "v1", "f2", "v2");
     when(hashOps.entries("t:guolian:hash1")).thenReturn(entries);
@@ -143,7 +143,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("hDelete 用前缀 key 删 hash 字段并透传删除数")
+  @DisplayName("hDelete deletes hash fields with prefixed key and passes the delete count through")
   void hDelete_prefixedKey() {
     when(hashOps.delete("t:guolian:hash1", "f1", "f2")).thenReturn(2L);
 
@@ -154,7 +154,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("lPush 用前缀 key 右推 list 并透传长度")
+  @DisplayName("lPush right-pushes the list with prefixed key and passes the length through")
   void lPush_prefixedKey() {
     when(listOps.rightPush("t:guolian:list1", "item")).thenReturn(1L);
 
@@ -165,7 +165,7 @@ class TenantAwareRedisTemplateTest {
   }
 
   @Test
-  @DisplayName("lRange 用前缀 key 读 list 区间并透传返回值")
+  @DisplayName("lRange reads the list range with prefixed key and passes the return value through")
   void lRange_prefixedKey() {
     when(listOps.range("t:guolian:list1", 0, -1)).thenReturn(List.of("a", "b"));
 

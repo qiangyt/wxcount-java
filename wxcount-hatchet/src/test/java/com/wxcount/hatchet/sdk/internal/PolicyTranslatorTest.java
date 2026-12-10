@@ -25,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PolicyTranslatorTest {
 
   @Nested
-  @DisplayName("translateKey: SpEL→CEL key 翻译")
+  @DisplayName("translateKey: SpEL→CEL key translation")
   class TranslateKeyTest {
 
     @Test
@@ -76,7 +76,7 @@ class PolicyTranslatorTest {
   }
 
   @Nested
-  @DisplayName("parseDurationSeconds: Go duration string 解析")
+  @DisplayName("parseDurationSeconds: Go duration string parsing")
   class ParseDurationSecondsTest {
 
     @Test
@@ -168,7 +168,7 @@ class PolicyTranslatorTest {
   }
 
   @Nested
-  @DisplayName("translateWorkflow: workflow 级策略翻译")
+  @DisplayName("translateWorkflow: workflow-level policy translation")
   class TranslateWorkflowTest {
 
     @Test
@@ -375,7 +375,7 @@ class PolicyTranslatorTest {
   }
 
   @Nested
-  @DisplayName("translateStep: step 级策略翻译（叠加规则）")
+  @DisplayName("translateStep: step-level policy translation (the overlay rules)")
   class TranslateStepTest {
 
     @Test
@@ -603,7 +603,7 @@ class PolicyTranslatorTest {
   }
 
   @Nested
-  @DisplayName("translateTask: v1 CreateTaskOpts 策略翻译（DAG Task 11 registrar）")
+  @DisplayName("translateTask: v1 CreateTaskOpts policy translation (DAG Task 11 registrar)")
   class TranslateTaskTest {
 
     @Test
@@ -652,7 +652,7 @@ class PolicyTranslatorTest {
   }
 
   @Nested
-  @DisplayName("Rate-limit window→bucket 映射")
+  @DisplayName("Rate-limit window→bucket mapping")
   class RateLimitBucketTest {
 
     @Test

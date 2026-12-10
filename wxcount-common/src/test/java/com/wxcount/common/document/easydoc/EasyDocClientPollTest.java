@@ -84,7 +84,7 @@ class EasyDocClientPollTest {
 
   @Test
   @DisplayName(
-      "poll SUCCESS with real 165KiB sample: results fully parsed (101 nodes, markdown 10798 chars), not truncated at 8KiB")
+      "poll SUCCESS with real 165KiB sample: results fully parsed (101 nodes, markdown 14087 chars), not truncated at 8KiB")
   void poll_success_realSample_fullResults() throws IOException {
     String body = readResource("/parse/easydoc-sample-output.json");
     assertTrue(
@@ -105,9 +105,9 @@ class EasyDocClientPollTest {
         result.results().get(0).path("nodes").size(),
         "results[0].nodes should fully parse 101 entries");
     assertEquals(
-        10798,
+        14087,
         result.results().get(0).path("markdown").asString().length(),
-        "results[0].markdown should fully parse 10798 chars");
+        "results[0].markdown should fully parse 14087 chars");
   }
 
   private static String readResource(String path) throws IOException {

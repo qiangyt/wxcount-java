@@ -83,11 +83,11 @@ class EasyDocParserD9Test {
         path.get(0),
         "path[0] should be the document root");
     assertEquals(
-        new PathEntry(2, "Title", "部署拓扑"),
+        new PathEntry(2, "Title", "Deployment topology"),
         path.get(1),
         "path[1] should be the original parent Title");
 
-    assertEquals("env_cookbook//部署拓扑", nested.pathInfo().pathContext());
+    assertEquals("env_cookbook//Deployment topology", nested.pathInfo().pathContext());
   }
 
   @Test
@@ -114,11 +114,11 @@ class EasyDocParserD9Test {
   void constructed_headerFooterFiltered() throws Exception {
     String json =
         "{\"file_name\":\"doc.pdf\",\"markdown\":\"# d\",\"nodes\":["
-            + "{\"type\":\"Header\",\"text\":\"页眉\",\"composing_blocks\":[],\"id\":1,\"parent_id\":-1,"
+            + "{\"type\":\"Header\",\"text\":\"Page header\",\"composing_blocks\":[],\"id\":1,\"parent_id\":-1,"
             + "\"path_info\":{\"path_context\":\"\",\"path\":[]}},"
-            + "{\"type\":\"Title\",\"text\":\"正文标题\",\"composing_blocks\":[],\"id\":2,\"parent_id\":-1,"
+            + "{\"type\":\"Title\",\"text\":\"Body title\",\"composing_blocks\":[],\"id\":2,\"parent_id\":-1,"
             + "\"path_info\":{\"path_context\":\"\",\"path\":[]}},"
-            + "{\"type\":\"Footer\",\"text\":\"页脚\",\"composing_blocks\":[],\"id\":3,\"parent_id\":-1,"
+            + "{\"type\":\"Footer\",\"text\":\"Page footer\",\"composing_blocks\":[],\"id\":3,\"parent_id\":-1,"
             + "\"path_info\":{\"path_context\":\"\",\"path\":[]}}"
             + "]}";
     JsonNode results = JacksonHelper.readTree("[" + json + "]");

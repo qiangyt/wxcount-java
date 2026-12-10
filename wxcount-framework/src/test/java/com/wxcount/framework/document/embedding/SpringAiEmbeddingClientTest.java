@@ -162,13 +162,13 @@ class SpringAiEmbeddingClientTest {
   void embedSingle() {
     EmbeddingModel model = mock(EmbeddingModel.class);
     float[] expected = new float[] {0.1f, 0.2f, 0.3f};
-    when(model.embed("你好")).thenReturn(expected);
+    when(model.embed("Hello")).thenReturn(expected);
     SpringAiEmbeddingClient client = newClient(model, new RecordingRateGate(), 10, 8000, 4);
 
-    float[] vector = client.embed("你好");
+    float[] vector = client.embed("Hello");
 
     assertArrayEquals(expected, vector);
-    verify(model, times(1)).embed("你好");
+    verify(model, times(1)).embed("Hello");
   }
 
   @Test

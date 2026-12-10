@@ -29,7 +29,8 @@ class RabbitTransportAutoConfigurationTest {
           .withConfiguration(AutoConfigurations.of(RabbitTransportAutoConfiguration.class));
 
   @Test
-  @DisplayName("配置 uri → 装配全套，发布桥/订阅桥以 SPI 接口暴露")
+  @DisplayName(
+      "uri configured -> full set assembled, publish/subscribe bridges exposed as SPI interfaces")
   void withUri_assemblesFullSet() {
     contextRunner
         .withPropertyValues(
@@ -54,7 +55,7 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("未配置 uri → 不产任何 bean（无传输缺省）")
+  @DisplayName("uri not configured -> no beans produced (no-transport default)")
   void withoutUri_assemblesNothing() {
     contextRunner.run(
         context -> {
@@ -66,7 +67,7 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("显式 vhost 键覆盖 uri 内嵌 vhost")
+  @DisplayName("explicit vhost key overrides the uri-embedded vhost")
   void explicitVhost_overridesUriEmbedded() {
     contextRunner
         .withPropertyValues(
@@ -80,7 +81,7 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("未配 vhost 键 → 用 uri 内嵌 vhost")
+  @DisplayName("no explicit vhost key -> use the uri-embedded vhost")
   void noExplicitVhost_usesUriEmbedded() {
     contextRunner
         .withPropertyValues(
@@ -93,7 +94,8 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("app-queue 配置 → 队列（durable + 死信参数）+ evt.# 绑定 + 死信队列装配，与动态路径同参数")
+  @DisplayName(
+      "app-queue configured -> queue (durable + dead-letter args) + evt.# binding + dead-letter queue assembled, same args as dynamic path")
   void withAppQueue_assemblesQueueTopology() {
     contextRunner
         .withPropertyValues(
@@ -116,7 +118,8 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("未配 app-queue → 队列拓扑 bean 不装配（动态队列由 subscribe 声明）")
+  @DisplayName(
+      "no app-queue -> queue topology beans not assembled (dynamic queue declared by subscribe)")
   void withoutAppQueue_noQueueTopology() {
     contextRunner
         .withPropertyValues(
@@ -130,7 +133,8 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("与 EventHub 装配同 context：Task 1 TransportBindings 自动收编 rabbit 发布桥/订阅桥")
+  @DisplayName(
+      "same context as EventHub assembly: Task 1 TransportBindings auto-collects rabbit publish/subscribe bridges")
   void alongsideEventHub_bindingsCollectRabbitTransport() {
     new ApplicationContextRunner()
         .withConfiguration(
@@ -150,7 +154,7 @@ class RabbitTransportAutoConfigurationTest {
   }
 
   @Test
-  @DisplayName("缺省值：exchange = wxcount-iam.events（plan 契约值）")
+  @DisplayName("default: exchange = wxcount-iam.events (plan contract value)")
   void defaults_exchangeIsPlanContractValue() {
     assertThat(new RabbitTransportProperties().getExchange()).isEqualTo("wxcount-iam.events");
   }

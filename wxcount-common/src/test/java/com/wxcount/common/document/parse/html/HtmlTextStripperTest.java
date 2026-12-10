@@ -31,17 +31,17 @@ class HtmlTextStripperTest {
   @Test
   @DisplayName("strip(nested tags + extra whitespace): strip tags + collapse whitespace")
   void shouldStripNestedTagsAndCollapseWhitespace() {
-    String html = "<div><p>你好<b>世界</b></p><p>第二段</p></div>";
+    String html = "<div><p>Hello<b>World</b></p><p>Second paragraph</p></div>";
 
     String text = HtmlTextStripper.strip(html);
 
-    assertEquals("你好世界 第二段", text);
+    assertEquals("HelloWorld Second paragraph", text);
   }
 
   @Test
   @DisplayName("strip(plain text without tags): returned as-is (trim leading/trailing whitespace)")
   void shouldReturnPlainTextTrimmed() {
-    assertEquals("纯文本", HtmlTextStripper.strip("  纯文本  "));
+    assertEquals("Plain text", HtmlTextStripper.strip("  Plain text  "));
   }
 
   @Test

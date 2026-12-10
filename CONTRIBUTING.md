@@ -5,7 +5,7 @@ Thanks for your interest in improving the wxcount shared Java libraries!
 ## Reporting issues
 
 - Bug reports and feature requests go through
-  [GitHub Issues](https://github.com/wxcount/wxcount-java/issues). Please use the
+  [GitHub Issues](https://github.com/qiangyt/wxcount-java/issues). Please use the
   provided templates.
 - For security vulnerabilities, do **not** open a public issue — follow
   [SECURITY.md](SECURITY.md).
@@ -16,7 +16,7 @@ Prerequisites: JDK 25. The bundled Maven wrapper (`./mvnw`) provides Maven itsel
 a local Maven 3.9+ (`mvn`/`mvnd`) works as well.
 
 ```bash
-git clone https://github.com/wxcount/wxcount-java.git
+git clone https://github.com/qiangyt/wxcount-java.git
 cd wxcount-java
 ./mvnw install
 ```

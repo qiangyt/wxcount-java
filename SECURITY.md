@@ -8,15 +8,15 @@ applications, so their security posture largely follows your application's deplo
 
 | Version | Supported |
 |---|---|
-| 0.2.x | yes (first public release line) |
-| < 0.2.0 | no (internal pre-release iterations) |
+| 0.3.x | yes (first public release line) |
+| < 0.3.0 | no (internal pre-release iterations) |
 
 ## Reporting a vulnerability
 
 Please do **not** report security vulnerabilities through public GitHub issues.
 
 - Preferred: open a private vulnerability report via
-  [GitHub Security Advisories](https://github.com/wxcount/wxcount-java/security/advisories).
+  [GitHub Security Advisories](https://github.com/qiangyt/wxcount-java/security/advisories).
 - Alternatively, email **qiangyt@wxcount.com** (please use a descriptive subject such as
   "wxcount-java security report").
 

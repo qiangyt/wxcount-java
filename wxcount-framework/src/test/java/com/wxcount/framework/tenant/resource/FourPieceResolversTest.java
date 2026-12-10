@@ -256,7 +256,7 @@ class FourPieceResolversTest {
 
   @Test
   @DisplayName(
-      "HatchetClientResolver: 无可路由租户行（port 清单不含 / tangka_infra_location 无行）→ TenantNotFoundException")
+      "HatchetClientResolver: no routable tenant row (code not in port list / no tangka_infra_location row) -> TenantNotFoundException")
   void hatchet_resolver_unknown_tenant_throws() {
     when(tenantContext.getCurrentTenantCode()).thenReturn("ghost");
     HatchetClientResolver resolver =

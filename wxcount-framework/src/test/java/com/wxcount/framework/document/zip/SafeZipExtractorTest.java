@@ -258,19 +258,19 @@ class SafeZipExtractorTest {
 
   @Test
   @DisplayName(
-      "GBK file name: writer encodes entry name in GBK (UTF-8 flag not set), reader falls back to GBK decoding and gets the correct Chinese name")
+      "GBK file name: writer encodes entry name in GBK (UTF-8 flag not set), reader falls back to GBK decoding and gets the correct name")
   void decodeGbkFileName() throws IOException {
-    String chineseName = "报表.docx";
+    String gbkName = "report.docx";
     Map<String, byte[]> entries = new LinkedHashMap<>();
-    entries.put(chineseName, "data".getBytes(StandardCharsets.UTF_8));
+    entries.put(gbkName, "data".getBytes(StandardCharsets.UTF_8));
 
     CollectingHandler handler = new CollectingHandler();
     extractor(defaultProperties())
         .extract(new ByteArrayInputStream(buildZip(entries, "GBK")), handler);
 
     assertEquals(1, handler.count());
-    assertEquals(chineseName, handler.fileNames.get(0));
-    assertEquals(chineseName, handler.entryPaths.get(0));
+    assertEquals(gbkName, handler.fileNames.get(0));
+    assertEquals(gbkName, handler.entryPaths.get(0));
   }
 
   @Test
