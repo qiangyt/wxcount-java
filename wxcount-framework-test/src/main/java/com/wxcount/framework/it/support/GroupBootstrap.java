@@ -42,9 +42,10 @@ public final class GroupBootstrap {
     }
     throw new IllegalStateException(
         "KAILASH_HOST/KAILASH_API_PORT is not set (Kailash is a shared external deployment "
-            + "since 2026-09-29; connection params live in workspace-root .env). "
+            + "since 2026-09-29; connection params live in the repo-root .env — 仓自足模型 "
+            + "（2026-10-04 起）各仓自持 .env/.env.local 两层，非 workspace 根）. "
             + "Fix: export KAILASH_HOST=<ip> KAILASH_API_PORT=<port>, or run via the "
-            + "repo build.py, which injects them from the root env layers automatically.");
+            + "repo build.py, which injects them from the repo-root env layers automatically.");
   }
 
   private static final String CALLER_APP = "wxcount-it";
@@ -120,8 +121,9 @@ public final class GroupBootstrap {
     if (password == null || password.isBlank()) {
       throw new IllegalStateException(
           "KAILASH_CLIENT_PASSWORD is not set (Kailash acquire requires auth since 2026-09-02). "
-              + "Fix: export KAILASH_CLIENT_PASSWORD=<value from workspace-root .env.local>, or run via the "
-              + "repo build.py, which injects it from the root env layers automatically.");
+              + "Fix: export KAILASH_CLIENT_PASSWORD=<value from the repo-root .env.local — 仓自足模型 "
+              + "（2026-10-04 起）各仓自持，非 workspace 根>, or run via the "
+              + "repo build.py, which injects it from the repo-root env layers automatically.");
     }
     return password;
   }
