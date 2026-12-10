@@ -29,7 +29,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("GroupResourceCleanup - destroy slot 归还")
+@DisplayName("GroupResourceCleanup - destroy slot 释放")
 class GroupResourceCleanupTest {
 
   private static final String MOCK_URL = "jdbc:mockdrop:ut";
@@ -80,7 +80,7 @@ class GroupResourceCleanupTest {
   }
 
   @Test
-  @DisplayName("非 PG slot（redis）→ 直接 close 归还并从注册表移除，不做 schema drop")
+  @DisplayName("非 PG slot（redis）→ 直接 close 释放并从注册表移除，不做 schema drop")
   void destroy_nonPgSlot_closesWithoutDrop() throws Exception {
     when(env.getProperty("tangka.it.group.redis-slot")).thenReturn("slot-ut-redis");
     KailashSlot slot = registerSlot("slot-ut-redis");
@@ -132,7 +132,7 @@ class GroupResourceCleanupTest {
 
   @Test
   @DisplayName(
-      "PG slot + schema 属性齐全 + DB 可达 → 逐 schema 执行 DROP SCHEMA IF EXISTS ... CASCADE 后 close 归还")
+      "PG slot + schema 属性齐全 + DB 可达 → 逐 schema 执行 DROP SCHEMA IF EXISTS ... CASCADE 后 close 释放")
   void destroy_pgSlotReachable_dropsAllSchemasAndCloses() throws Exception {
     when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-ok");
     when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("shared_it_ut_ok");
@@ -160,7 +160,7 @@ class GroupResourceCleanupTest {
   }
 
   @Test
-  @DisplayName("schema 名不符白名单 → 该 schema 跳过 DROP 并留痕，不拼进 DDL；slot 仍正常 close 归还")
+  @DisplayName("schema 名不符白名单 → 该 schema 跳过 DROP 并留痕，不拼进 DDL；slot 仍正常 close 释放")
   void destroy_pgSlotSchemaNameFailsWhitelist_skipsDrop() throws Exception {
     when(env.getProperty("tangka.it.group.pg-slot")).thenReturn("slot-ut-pg-bad");
     when(env.getProperty("tangka.it.group.schema.shared")).thenReturn("bad;schema");

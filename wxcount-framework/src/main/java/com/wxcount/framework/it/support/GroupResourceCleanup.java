@@ -58,7 +58,7 @@ public class GroupResourceCleanup implements DisposableBean {
         }
         log.info("[GroupResourceCleanup] returned slot {}", slotId);
       } catch (Exception e) {
-        log.error("[GroupResourceCleanup] return slot failed: {}", slotId, e);
+        log.error("[GroupResourceCleanup] release failed: {}", slotId, e);
       }
     }
   }
