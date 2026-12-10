@@ -26,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterValidationResult;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -34,7 +35,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.servlet.support.RequestContextUtils;
 import tools.jackson.core.JacksonException;
 
-@SuppressWarnings({"PMD.GodClass", "PMD.TooManyMethods"})
+@SuppressWarnings({"PMD.GodClass", "PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -226,6 +227,34 @@ public class GlobalExceptionHandler {
             SystemErrorCode.INTERNAL_ERROR.messageKey(),
             null);
     return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<ErrorResponse> handleMethodNotSupported(
+      HttpRequestMethodNotSupportedException ex, HttpServletRequest request) {
+    logStructured("WARN", ex, request, null);
+    String msgKey = "wxcount.error.method_not_allowed";
+    String message;
+    try {
+      message = messageSource.getMessage(msgKey, null, safeGetLocale(request));
+    } catch (NoSuchMessageException e) {
+
+      log.error("i18n key missing: {} (locale={})", msgKey, safeGetLocale(request));
+      return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+          .body(
+              new ErrorResponse(
+                  SystemErrorCode.INTERNAL_ERROR.code(),
+                  "Method not allowed",
+                  SystemErrorCode.INTERNAL_ERROR.messageKey(),
+                  null));
+    }
+    ErrorResponse body =
+        new ErrorResponse(
+            SystemErrorCode.INTERNAL_ERROR.code(),
+            message,
+            SystemErrorCode.INTERNAL_ERROR.messageKey(),
+            null);
+    return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
   }
 
   private boolean isDevelopment() {

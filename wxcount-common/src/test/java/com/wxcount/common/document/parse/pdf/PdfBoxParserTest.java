@@ -6,6 +6,7 @@ import com.wxcount.common.document.parse.ir.ParseIR;
 import com.wxcount.common.exception.InternalErrorException;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.HashSet;
 import java.util.List;
@@ -21,6 +22,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -132,6 +134,40 @@ class PdfBoxParserTest {
     InternalErrorException ex =
         assertThrows(InternalErrorException.class, () -> parser.parse(corrupt, "pdf"));
     assertTrue(ex.getMessage().contains("PDF 文本提取失败"), "fail-fast 含「PDF 文本提取失败」");
+  }
+
+  @Test
+  @DisplayName("readAllBytes：流抛 IOException → InternalErrorException（'PDF 文本提取失败'）")
+  void readAllBytes_ioExceptionWrappedAsInternal() {
+    InputStream brokenStream =
+        new InputStream() {
+          @Override
+          public int read() throws IOException {
+            throw new IOException("broken stream for test");
+          }
+
+          @Override
+          public int read(byte[] b, int off, int len) throws IOException {
+            throw new IOException("broken stream for test");
+          }
+        };
+
+    InternalErrorException ex =
+        assertThrows(
+            InternalErrorException.class, () -> PdfBoxParser.readAllBytes(brokenStream));
+    assertTrue(ex.getMessage().contains("PDF 文本提取失败"), "msg 含语义「PDF 文本提取失败」");
+  }
+
+  @Test
+  @DisplayName("readAllBytes：正常流 → 全量 byte[]")
+  void readAllBytes_happyPath() {
+    byte[] payload = "%PDF-1.4 hello".getBytes();
+    InputStream in = new ByteArrayInputStream(payload);
+
+    byte[] out = PdfBoxParser.readAllBytes(in);
+
+    assertEquals(payload.length, out.length, "全量读出，字节长度一致");
+    assertArrayEquals(payload, out, "字节内容完全一致");
   }
 
   private static byte[] buildSinglePagePdf(String text) {

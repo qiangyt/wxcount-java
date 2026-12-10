@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("GlobalExceptionHandler - Structured Log")
 class ExceptionLogTest {
@@ -108,6 +110,21 @@ class ExceptionLogTest {
     ILoggingEvent event =
         appender.list.stream().filter(e -> e.getLevel() == Level.WARN).findFirst().orElseThrow();
     assertThat(event.getFormattedMessage()).contains("tenantCode=null");
+  }
+
+  @Test
+  @DisplayName("HTTP 方法不支持 → 405 + method_not_allowed 文案（不被兜底转 500）")
+  void methodNotSupported_returns405() throws Exception {
+
+    mockMvc
+        .perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                "/stub/not-found"))
+        .andExpect(status().isMethodNotAllowed())
+        .andExpect(content().json("{\"messageKey\":\"sys.internal_error\"}"));
+
+    boolean hasError = appender.list.stream().anyMatch(e -> e.getLevel() == Level.ERROR);
+    assertThat(hasError).as("405 是客户端错误，不应记 ERROR").isFalse();
   }
 
   @RestController

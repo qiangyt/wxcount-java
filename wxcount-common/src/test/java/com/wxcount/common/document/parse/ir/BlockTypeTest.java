@@ -12,6 +12,43 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @DisplayName("BlockType 块类型枚举")
 class BlockTypeTest {
 
+  @ParameterizedTest(name = "toUpperSnake(\"{0}\") → \"{1}\"")
+  @org.junit.jupiter.params.provider.CsvSource({
+      "Title,TITLE",
+      "Text,TEXT",
+      "ListItem,LIST_ITEM",
+      "Formula,FORMULA",
+      "LIST_ITEM,LIST_ITEM",
+      "TITLE,TITLE",
+      "title,TITLE",
+      "PascalCase,PASCAL_CASE",
+      "ListItemX,LIST_ITEM_X",
+      "A,A",
+  })
+  @DisplayName("toUpperSnake：PascalCase/camelCase → UPPER_SNAKE（小写→大写驼峰边界插下划线）")
+  void toUpperSnake_variants(String input, String expected) {
+    assertEquals(expected, BlockType.toUpperSnake(input));
+  }
+
+  @Test
+  @DisplayName("toUpperSnake：'HTTPError' → 'HTTPERROR'（算法只在「小写→大写」边界插下划线，连续大写段不拆）")
+  void toUpperSnake_consecutiveCapitalsNotSplit() {
+
+    assertEquals("HTTPERROR", BlockType.toUpperSnake("HTTPError"));
+
+    assertEquals("A_B_C", BlockType.toUpperSnake("A_B_C"));
+
+    assertEquals("TITLE", BlockType.toUpperSnake("TITLE"));
+
+    assertEquals("A", BlockType.toUpperSnake("A"));
+  }
+
+  @Test
+  @DisplayName("toUpperSnake:空串 → 空串")
+  void toUpperSnake_empty() {
+    assertEquals("", BlockType.toUpperSnake(""));
+  }
+
   @Test
   @DisplayName("values 恰好 7 个：4 实测值 + 3 预留值")
   void values_exactlySeven() {
