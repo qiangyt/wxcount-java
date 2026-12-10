@@ -11,4 +11,6 @@ public interface WorkflowsClient {
   List<WorkflowDto> list();
 
   WorkflowDto get(String workflowId);
+
+  boolean delete(String workflowId);
 }

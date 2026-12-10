@@ -4,33 +4,22 @@
  */
 package com.wxcount.hatchet.sdk;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 public final class DefaultCelClient implements CelClient {
 
   private final HatchetRestTransport transport;
+  private final String tenantId;
 
-  public DefaultCelClient(HatchetRestTransport transport) {
+  public DefaultCelClient(HatchetRestTransport transport, String tenantId) {
     this.transport = transport;
+    this.tenantId = tenantId;
   }
 
   @Override
-  public CelDebugResultDto debug(String expression, String input, String metadata, String payload) {
-
-    @SuppressWarnings("PMD.UseConcurrentHashMap")
-    Map<String, Object> requestBody = new LinkedHashMap<>();
-    requestBody.put("expression", expression);
-    if (input != null) {
-      requestBody.put("input", input);
-    }
-    if (metadata != null) {
-      requestBody.put("metadata", metadata);
-    }
-    if (payload != null) {
-      requestBody.put("payload", payload);
-    }
-
-    return transport.post("/api/v1/cel/debug", requestBody, CelDebugResultDto.class);
+  public CelDebugResultDto debug(CelDebugRequestOpts opts) {
+    HatchetRestTransport.requireTenantId(tenantId, "cel debug");
+    return transport.post(
+        "/api/v1/stable/tenants/" + HatchetRestTransport.encodeQueryParam(tenantId) + "/cel/debug",
+        opts,
+        CelDebugResultDto.class);
   }
 }

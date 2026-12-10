@@ -28,24 +28,33 @@ class WorkersClientTest {
   }
 
   @Nested
-  @DisplayName("list - list all workers")
+  @DisplayName("list - list all workers for the tenant")
   class ListAllTest {
 
     @Test
-    @DisplayName("should return all workers")
-    void shouldReturnAllWorkers() throws Exception {
+    @DisplayName("should GET the tenant-scoped worker endpoint and map rows")
+    void shouldGetTenantScopedWorkerList() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"rows\":[{\"metadata\":{\"id\":\"worker-001\"},\"name\":\"worker-1\",\"status\":\"ACTIVE\"},{\"metadata\":{\"id\":\"worker-002\"},\"name\":\"worker-2\",\"status\":\"IDLE\"}],\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1}}");
+          "{\"rows\":[{\"metadata\":{\"id\":\"worker-001\"},\"name\":\"worker-1\","
+              + "\"type\":\"TASK\",\"status\":\"ACTIVE\","
+              + "\"lastHeartbeatAt\":\"2026-01-01T00:00:00Z\"},"
+              + "{\"metadata\":{\"id\":\"worker-002\"},\"name\":\"worker-2\","
+              + "\"type\":\"TASK\",\"status\":\"PAUSED\"}],"
+              + "\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1}}");
 
       List<WorkerDto> result = workersClient.list();
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/test-tenant-id/worker");
       assertThat(result).hasSize(2);
       assertThat(result.get(0).id()).isEqualTo("worker-001");
       assertThat(result.get(0).name()).isEqualTo("worker-1");
       assertThat(result.get(0).status()).isEqualTo("ACTIVE");
-      assertThat(result.get(1).id()).isEqualTo("worker-002");
+      assertThat(result.get(0).lastHeartbeatAt()).isEqualTo("2026-01-01T00:00:00Z");
+      assertThat(result.get(1).status()).isEqualTo("PAUSED");
     }
 
     @Test
@@ -59,36 +68,33 @@ class WorkersClientTest {
 
       assertThat(result).isEmpty();
     }
-  }
-
-  @Nested
-  @DisplayName("list - list workers by workflow ID")
-  class ListByWorkflowIdTest {
 
     @Test
-    @DisplayName("should return the workers for the given workflow")
-    void shouldReturnWorkersForWorkflow() throws Exception {
+    @DisplayName("null rows should return an empty collection")
+    void nullRows_shouldReturnEmptyCollection() throws Exception {
 
       httpClient.setResponse(
-          200,
-          "{\"rows\":[{\"metadata\":{\"id\":\"worker-001\"},\"name\":\"worker-1\",\"status\":\"ACTIVE\"}],\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1}}");
+          200, "{\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1}}");
 
-      List<WorkerDto> result = workersClient.list("wf-001");
+      List<WorkerDto> result = workersClient.list();
 
-      assertThat(result).hasSize(1);
-      assertThat(result.get(0).id()).isEqualTo("worker-001");
+      assertThat(result).isEmpty();
     }
 
     @Test
-    @DisplayName("non-existent workflow should return an empty list")
-    void nonExistentWorkflow_shouldReturnEmptyList() throws Exception {
+    @DisplayName("null tenantId should fail fast without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      WorkersClient client = new DefaultWorkersClient(transport, null);
+      assertThatThrownBy(() -> client.list()).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
 
-      httpClient.setResponse(
-          200, "{\"rows\":[],\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1}}");
-
-      List<WorkerDto> result = workersClient.list("nonexistent");
-
-      assertThat(result).isEmpty();
+    @Test
+    @DisplayName("blank tenantId should fail fast without sending a request")
+    void blankTenantId_shouldThrowWithoutRequest() {
+      WorkersClient client = new DefaultWorkersClient(transport, " ");
+      assertThatThrownBy(() -> client.list()).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 
@@ -97,22 +103,33 @@ class WorkersClientTest {
   class GetTest {
 
     @Test
-    @DisplayName("should return the worker details for the given ID")
-    void shouldReturnWorkerDetails() throws Exception {
+    @DisplayName("should GET the non-tenant-scoped worker endpoint and map the Worker shape")
+    void shouldGetWorkerDetails() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"worker-001\",\"name\":\"worker-1\",\"workflowId\":\"wf-001\",\"activeTasks\":3,\"status\":\"ACTIVE\",\"lastHeartbeatAt\":1640000000}");
+          "{\"metadata\":{\"id\":\"worker-001\"},\"name\":\"worker-1\",\"type\":\"TASK\","
+              + "\"status\":\"ACTIVE\",\"lastHeartbeatAt\":\"2026-01-01T00:00:00Z\","
+              + "\"actions\":[\"step-one\"]}");
 
       WorkerDto result = workersClient.get("worker-001");
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/workers/worker-001");
       assertThat(result).isNotNull();
       assertThat(result.id()).isEqualTo("worker-001");
       assertThat(result.name()).isEqualTo("worker-1");
-      assertThat(result.workflowId()).isEqualTo("wf-001");
-      assertThat(result.activeTasks()).isEqualTo(3);
       assertThat(result.status()).isEqualTo("ACTIVE");
-      assertThat(result.lastHeartbeatAt()).isEqualTo(1640000000L);
+    }
+
+    @Test
+    @DisplayName("null or blank workerId should fail fast without sending a request")
+    void nullOrBlankWorkerId_shouldFailFast() {
+      assertThatThrownBy(() -> workersClient.get(null))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> workersClient.get(" ")).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
 
     @Test

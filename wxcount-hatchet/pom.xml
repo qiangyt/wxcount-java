@@ -17,11 +17,11 @@
 
     <artifactId>wxcount-hatchet</artifactId>
     <name>wxcount-hatchet</name>
-    <description>Hatchet workflow SDK + Spring 装配（vendored proto v0.89.0 + grpc-java stubs + 多租户 channel 管理）</description>
+    <description>Hatchet workflow SDK + Spring 装配（vendored proto v0.105.16 + grpc-java stubs + 多租户 channel 管理）</description>
 
     <properties>
 
-        <hatchet.proto.version>v0.89.0</hatchet.proto.version>
+        <hatchet.proto.version>v0.105.16</hatchet.proto.version>
 
         <grpc.version>1.82.0</grpc.version>
 

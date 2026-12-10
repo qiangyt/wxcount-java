@@ -10,7 +10,7 @@ import java.util.Map;
 public record WorkflowRunListResponse(
     List<WorkflowRunSummary> rows, PaginationMetadata pagination) {
 
-  public record PaginationMetadata(Integer currentPage, Integer nextPage, Integer totalPages) {}
+  public record PaginationMetadata(Integer currentPage, Integer nextPage, Integer numPages) {}
 
   public record WorkflowRunSummary(
       RunMetadata metadata,

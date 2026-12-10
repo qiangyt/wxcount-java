@@ -4,4 +4,6 @@
  */
 package com.wxcount.hatchet.sdk;
 
-public record RateLimitCreateOpts(String key, int limit, int duration) {}
+import java.util.Map;
+
+public record StepRunQueueMetricsDto(Map<String, Object> queues) {}

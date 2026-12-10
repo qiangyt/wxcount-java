@@ -9,32 +9,83 @@ import tools.jackson.core.type.TypeReference;
 
 public final class DefaultLogsClient implements LogsClient {
 
-  private static final TypeReference<List<LogDto>> LIST_TYPE_REF = new TypeReference<>() {};
+  private static final TypeReference<LogLineListResponse> LOG_LIST_TYPE_REF =
+      new TypeReference<>() {};
 
   private final HatchetRestTransport transport;
+  private final String tenantId;
 
-  public DefaultLogsClient(HatchetRestTransport transport) {
+  public DefaultLogsClient(HatchetRestTransport transport, String tenantId) {
     this.transport = transport;
+    this.tenantId = tenantId;
   }
 
   @Override
-  public List<LogDto> list(String runId) {
-    return transport.get(
-        "/api/v1/logs?run_id=" + HatchetRestTransport.encodeQueryParam(runId), LIST_TYPE_REF);
+  public List<LogDto> list(String taskExternalId) {
+    return list(taskExternalId, null);
   }
 
   @Override
-  public List<LogDto> list(String runId, String action, String actor) {
-    StringBuilder path = new StringBuilder("/api/v1/logs?run_id=");
-    if (runId != null) {
-      path.append(HatchetRestTransport.encodeQueryParam(runId));
+  public List<LogDto> list(String taskExternalId, LogListOpts opts) {
+
+    HatchetRestTransport.requireTenantId(tenantId, "logs list");
+    StringBuilder query = new StringBuilder(64);
+    if (taskExternalId != null) {
+
+      appendQueryPair(query, "taskExternalIds", taskExternalId);
     }
-    if (action != null) {
-      path.append("&action=").append(HatchetRestTransport.encodeQueryParam(action));
+    if (opts != null) {
+      appendOpts(query, opts);
     }
-    if (actor != null) {
-      path.append("&actor=").append(HatchetRestTransport.encodeQueryParam(actor));
+    StringBuilder path = new StringBuilder(160);
+    path.append("/api/v1/stable/tenants/")
+        .append(HatchetRestTransport.encodeQueryParam(tenantId))
+        .append("/logs");
+    if (!query.isEmpty()) {
+      path.append('?').append(query);
     }
-    return transport.get(path.toString(), LIST_TYPE_REF);
+    LogLineListResponse response = transport.get(path.toString(), LOG_LIST_TYPE_REF);
+    return response.rows() == null ? List.of() : response.rows();
+  }
+
+  private void appendOpts(StringBuilder query, LogListOpts opts) {
+    appendRangeOpts(query, opts);
+    if (opts.levels() != null) {
+      for (LogListOpts.LogLevel level : opts.levels()) {
+        appendQueryPair(query, "levels", level.name());
+      }
+    }
+    appendOrderOpts(query, opts);
+  }
+
+  private void appendRangeOpts(StringBuilder query, LogListOpts opts) {
+    if (opts.limit() != null) {
+      appendQueryPair(query, "limit", String.valueOf(opts.limit()));
+    }
+    if (opts.since() != null) {
+      appendQueryPair(query, "since", opts.since());
+    }
+    if (opts.until() != null) {
+      appendQueryPair(query, "until", opts.until());
+    }
+    if (opts.search() != null) {
+      appendQueryPair(query, "search", opts.search());
+    }
+  }
+
+  private void appendOrderOpts(StringBuilder query, LogListOpts opts) {
+    if (opts.orderByDirection() != null) {
+      appendQueryPair(query, "order_by_direction", opts.orderByDirection().name());
+    }
+    if (opts.attempt() != null) {
+      appendQueryPair(query, "attempt", String.valueOf(opts.attempt()));
+    }
+  }
+
+  private void appendQueryPair(StringBuilder query, String key, String value) {
+    if (!query.isEmpty()) {
+      query.append('&');
+    }
+    query.append(key).append('=').append(HatchetRestTransport.encodeQueryParam(value));
   }
 }

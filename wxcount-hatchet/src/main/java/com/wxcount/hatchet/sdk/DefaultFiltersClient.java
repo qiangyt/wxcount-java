@@ -9,42 +9,70 @@ import tools.jackson.core.type.TypeReference;
 
 public final class DefaultFiltersClient implements FiltersClient {
 
-  private static final TypeReference<List<FilterDto>> LIST_TYPE_REF = new TypeReference<>() {};
+  private static final TypeReference<FilterListResponse> LIST_TYPE_REF = new TypeReference<>() {};
 
   private final HatchetRestTransport transport;
+  private final String tenantId;
 
-  public DefaultFiltersClient(HatchetRestTransport transport) {
+  public DefaultFiltersClient(HatchetRestTransport transport, String tenantId) {
     this.transport = transport;
+    this.tenantId = tenantId;
   }
 
   @Override
   public List<FilterDto> list() {
-    return transport.get("/api/v1/filters", LIST_TYPE_REF);
+    requireTenantId();
+    FilterListResponse response = transport.get(filtersPath(""), LIST_TYPE_REF);
+    return response.rows() == null ? List.of() : response.rows();
   }
 
   @Override
   public List<FilterDto> list(String workflowId) {
-    return transport.get("/api/v1/filters?workflow_id=" + workflowId, LIST_TYPE_REF);
+    requireTenantId();
+
+    FilterListResponse response =
+        transport.get(
+            filtersPath("?workflowIds=" + HatchetRestTransport.encodeQueryParam(workflowId)),
+            LIST_TYPE_REF);
+    return response.rows() == null ? List.of() : response.rows();
   }
 
   @Override
   public FilterDto get(String id) {
-    return transport.get("/api/v1/filters/" + id, FilterDto.class);
+    requireTenantId();
+    return transport.get(
+        filtersPath("/" + HatchetRestTransport.encodeQueryParam(id)), FilterDto.class);
   }
 
   @Override
   public FilterDto create(FilterCreateOpts opts) {
-    return transport.post("/api/v1/filters", opts, FilterDto.class);
+    requireTenantId();
+    return transport.post(filtersPath(""), opts, FilterDto.class);
   }
 
   @Override
   public boolean delete(String id) {
-    transport.delete("/api/v1/filters/" + id, Void.class);
+    requireTenantId();
+    transport.delete(filtersPath("/" + HatchetRestTransport.encodeQueryParam(id)), Void.class);
     return true;
   }
 
   @Override
-  public FilterDto update(FilterUpdateOpts opts) {
-    return transport.put("/api/v1/filters/" + opts.id(), opts, FilterDto.class);
+  public FilterDto update(String id, FilterUpdateOpts opts) {
+    requireTenantId();
+
+    return transport.patch(
+        filtersPath("/" + HatchetRestTransport.encodeQueryParam(id)), opts, FilterDto.class);
+  }
+
+  private String filtersPath(String suffix) {
+    return "/api/v1/stable/tenants/"
+        + HatchetRestTransport.encodeQueryParam(tenantId)
+        + "/filters"
+        + suffix;
+  }
+
+  private void requireTenantId() {
+    HatchetRestTransport.requireTenantId(tenantId, "filters client");
   }
 }

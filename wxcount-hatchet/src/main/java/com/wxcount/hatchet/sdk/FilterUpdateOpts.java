@@ -4,4 +4,6 @@
  */
 package com.wxcount.hatchet.sdk;
 
-public record FilterUpdateOpts(String id, String expression) {}
+import java.util.Map;
+
+public record FilterUpdateOpts(String expression, String scope, Map<String, Object> payload) {}

@@ -16,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("CronsClient")
 class CronsClientTest {
 
+  private static final String TENANT_ID = "test-tenant-id";
+
   private MockHatchetHttpClient httpClient;
   private HatchetRestTransport transport;
   private CronsClient cronsClient;
@@ -24,7 +26,7 @@ class CronsClientTest {
   void setUp() {
     httpClient = new MockHatchetHttpClient();
     transport = new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
-    cronsClient = new DefaultCronsClient(transport);
+    cronsClient = new DefaultCronsClient(transport, TENANT_ID);
   }
 
   @Nested
@@ -32,21 +34,30 @@ class CronsClientTest {
   class CreateTest {
 
     @Test
-    @DisplayName("should return the created cron object")
-    void shouldReturnCreatedCron() throws Exception {
+    @DisplayName("should POST to tenant-scoped workflow crons endpoint and return the cron")
+    void shouldPostToTenantScopedEndpoint() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"cron-001\",\"name\":\"daily-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 0 * * *\"}");
+          "{\"metadata\":{\"id\":\"cron-001\",\"createdAt\":\"2026-01-01T00:00:00Z\","
+              + "\"updatedAt\":\"2026-01-01T00:00:00Z\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowVersionId\":\"wv-001\",\"workflowId\":\"wf-001\","
+              + "\"workflowName\":\"daily-workflow\",\"cron\":\"0 0 * * *\",\"name\":\"daily-job\","
+              + "\"input\":{},\"additionalMetadata\":{},\"enabled\":true,\"method\":\"DEFAULT\"}");
 
-      CronCreateOpts opts = new CronCreateOpts("daily-job", "wf-001", "0 0 * * *");
-      CronDto result = cronsClient.create(opts);
+      CronCreateOpts opts = new CronCreateOpts("daily-job", "0 0 * * *");
+      CronDto result = cronsClient.create("daily-workflow", opts);
 
-      assertThat(result).isNotNull();
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("POST");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/" + TENANT_ID + "/workflows/daily-workflow/crons");
       assertThat(result.id()).isEqualTo("cron-001");
       assertThat(result.name()).isEqualTo("daily-job");
       assertThat(result.workflowId()).isEqualTo("wf-001");
+      assertThat(result.workflowName()).isEqualTo("daily-workflow");
       assertThat(result.cron()).isEqualTo("0 0 * * *");
+      assertThat(result.enabled()).isTrue();
     }
 
     @Test
@@ -55,37 +66,52 @@ class CronsClientTest {
 
       httpClient.setResponse(400, "{\"error\":\"invalid cron expression\"}");
 
-      CronCreateOpts opts = new CronCreateOpts("bad-job", "wf-001", "invalid-cron");
-      assertThatThrownBy(() -> cronsClient.create(opts))
+      CronCreateOpts opts = new CronCreateOpts("bad-job", "invalid-cron");
+      assertThatThrownBy(() -> cronsClient.create("daily-workflow", opts))
           .isInstanceOf(HatchetRpcException.class)
           .hasMessageContaining("400");
     }
   }
 
   @Nested
-  @DisplayName("list - list all cron triggers")
+  @DisplayName("list - list cron triggers (tenant-level)")
   class ListTest {
 
     @Test
-    @DisplayName("should return the cron list")
-    void shouldReturnCronList() throws Exception {
+    @DisplayName("should GET the tenant-level crons endpoint and unwrap rows")
+    void shouldGetTenantLevelEndpointAndUnwrapRows() throws Exception {
 
       httpClient.setResponse(
           200,
-          "[{\"id\":\"cron-001\",\"name\":\"daily-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 0 * * *\"},{\"id\":\"cron-002\",\"name\":\"hourly-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 * * * *\"}]");
+          "{\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1},"
+              + "\"rows\":["
+              + "{\"metadata\":{\"id\":\"cron-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"workflowName\":\"daily-workflow\","
+              + "\"cron\":\"0 0 * * *\",\"name\":\"daily-job\",\"enabled\":true},"
+              + "{\"metadata\":{\"id\":\"cron-002\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"workflowName\":\"hourly-workflow\","
+              + "\"cron\":\"0 * * * *\",\"name\":\"hourly-job\",\"enabled\":true}]}");
 
       List<CronDto> result = cronsClient.list();
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/" + TENANT_ID + "/workflows/crons");
       assertThat(result).hasSize(2);
       assertThat(result.get(0).id()).isEqualTo("cron-001");
+      assertThat(result.get(0).name()).isEqualTo("daily-job");
       assertThat(result.get(1).id()).isEqualTo("cron-002");
+      assertThat(result.get(1).cron()).isEqualTo("0 * * * *");
     }
 
     @Test
-    @DisplayName("empty list should return an empty collection")
-    void emptyList_shouldReturnEmptyCollection() throws Exception {
+    @DisplayName("empty rows should return an empty collection")
+    void emptyRows_shouldReturnEmptyCollection() throws Exception {
 
-      httpClient.setResponse(200, "[]");
+      httpClient.setResponse(
+          200, "{\"pagination\":{\"current_page\":1,\"next_page\":1,\"num_pages\":1},\"rows\":[]}");
 
       List<CronDto> result = cronsClient.list();
 
@@ -98,15 +124,20 @@ class CronsClientTest {
   class GetTest {
 
     @Test
-    @DisplayName("should return the cron details for the given ID")
-    void shouldReturnCronDetails() throws Exception {
+    @DisplayName("should GET the tenant-scoped cron by ID")
+    void shouldGetCronById() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"cron-001\",\"name\":\"daily-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 0 * * *\"}");
+          "{\"metadata\":{\"id\":\"cron-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"workflowName\":\"daily-workflow\","
+              + "\"cron\":\"0 0 * * *\",\"name\":\"daily-job\",\"enabled\":true}");
 
       CronDto result = cronsClient.get("cron-001");
 
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/" + TENANT_ID + "/workflows/crons/cron-001");
       assertThat(result).isNotNull();
       assertThat(result.id()).isEqualTo("cron-001");
       assertThat(result.name()).isEqualTo("daily-job");
@@ -129,13 +160,16 @@ class CronsClientTest {
   class DeleteTest {
 
     @Test
-    @DisplayName("should successfully delete the cron")
+    @DisplayName("should DELETE the tenant-scoped cron by ID")
     void shouldDeleteCron() throws Exception {
 
-      httpClient.setResponse(200, "{\"success\":true}");
+      httpClient.setResponse(200, "{}");
 
       boolean result = cronsClient.delete("cron-001");
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("DELETE");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/" + TENANT_ID + "/workflows/crons/cron-001");
       assertThat(result).isTrue();
     }
 
@@ -152,40 +186,34 @@ class CronsClientTest {
   }
 
   @Nested
-  @DisplayName("CRUD flow - end-to-end test")
-  class CrudFlowTest {
+  @DisplayName("fail-fast - tenantId must be configured")
+  class FailFastTest {
 
     @Test
-    @DisplayName("full CRUD flow: create -> list -> get -> delete")
-    void fullCrudFlow_shouldWorkCorrectly() throws Exception {
+    @DisplayName("null tenantId should throw HatchetArgumentException without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      CronsClient client = new DefaultCronsClient(transport, null);
+      assertThatThrownBy(() -> client.list()).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
 
-      httpClient.setResponse(
-          200,
-          "{\"id\":\"cron-e2e\",\"name\":\"e2e-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 0 * * *\"}");
-      CronCreateOpts opts = new CronCreateOpts("e2e-job", "wf-001", "0 0 * * *");
-      CronDto created = cronsClient.create(opts);
-      assertThat(created).isNotNull();
-      assertThat(created.id()).isEqualTo("cron-e2e");
+    @Test
+    @DisplayName("blank tenantId should throw HatchetArgumentException without sending a request")
+    void blankTenantId_shouldThrowWithoutRequest() {
+      CronsClient client = new DefaultCronsClient(transport, "  ");
+      assertThatThrownBy(() -> client.get("cron-001")).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
 
-      httpClient.setResponse(
-          200,
-          "[{\"id\":\"cron-e2e\",\"name\":\"e2e-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 0 * * *\"}]");
-      List<CronDto> list = cronsClient.list();
-      assertThat(list).anyMatch(c -> c.id().equals("cron-e2e"));
-
-      httpClient.setResponse(
-          200,
-          "{\"id\":\"cron-e2e\",\"name\":\"e2e-job\",\"workflowId\":\"wf-001\",\"cron\":\"0 0 * * *\"}");
-      CronDto fetched = cronsClient.get("cron-e2e");
-      assertThat(fetched.id()).isEqualTo("cron-e2e");
-
-      httpClient.setResponse(200, "{\"success\":true}");
-      boolean deleted = cronsClient.delete("cron-e2e");
-      assertThat(deleted).isTrue();
-
-      httpClient.setResponse(200, "[]");
-      List<CronDto> afterDelete = cronsClient.list();
-      assertThat(afterDelete).noneMatch(c -> c.id().equals("cron-e2e"));
+    @Test
+    @DisplayName("all CRUD methods should fail fast when tenantId is missing")
+    void allMethods_shouldFailFast() {
+      CronsClient client = new DefaultCronsClient(transport, null);
+      assertThatThrownBy(() -> client.create("wf", new CronCreateOpts("n", "0 0 * * *")))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> client.delete("cron-001"))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 }

@@ -6,6 +6,7 @@ package com.wxcount.hatchet;
 
 import com.wxcount.hatchet.sdk.HatchetArgumentException;
 import com.wxcount.hatchet.sdk.HatchetStateException;
+import com.wxcount.hatchet.sdk.RetryPolicy;
 import com.wxcount.hatchet.sdk.Step;
 import com.wxcount.hatchet.sdk.StepContext;
 import com.wxcount.hatchet.sdk.Workflow;
@@ -59,6 +60,7 @@ public class OnFailureSample {
   }
 
   @Step(actionId = MAIN_ACTION_ID, order = 1, readableId = MAIN_READABLE_ID)
+  @RetryPolicy(maxAttempts = 0)
   public MainOutput main(StepContext ctx) {
     MAIN_ATTEMPTED.put(ctx.runId(), Boolean.TRUE);
     log.info(

@@ -4,6 +4,22 @@
  */
 package com.wxcount.hatchet.sdk;
 
-import java.util.List;
+import java.util.Map;
 
-public record WebhookDto(String id, String name, String url, List<String> workflowIds) {}
+public record WebhookDto(
+    Metadata metadata,
+    String tenantId,
+    String name,
+    String sourceName,
+    String eventKeyExpression,
+    String scopeExpression,
+    Map<String, Object> staticPayload,
+    String authType,
+    Boolean returnEventAsResponsePayload) {
+
+  public record Metadata(String id, String createdAt, String updatedAt) {}
+
+  public String id() {
+    return metadata == null ? null : metadata.id();
+  }
+}

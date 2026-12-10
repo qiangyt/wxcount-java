@@ -6,9 +6,10 @@ package com.wxcount.hatchet.sdk;
 
 import java.util.List;
 
-public record RateLimitListResponse(List<RateLimitSummary> rows, PaginationMetadata pagination) {
+public record RateLimitListResponse(List<RateLimit> rows, PaginationMetadata pagination) {
 
-  public record PaginationMetadata(Integer currentPage, Integer nextPage, Integer totalPages) {}
+  public record PaginationMetadata(Integer currentPage, Integer nextPage, Integer numPages) {}
 
-  public record RateLimitSummary(String key, Long limit, String duration) {}
+  public record RateLimit(
+      String key, String tenantId, Long limitValue, Long value, String window, String lastRefill) {}
 }

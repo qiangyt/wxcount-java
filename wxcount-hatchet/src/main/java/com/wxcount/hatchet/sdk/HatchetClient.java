@@ -429,7 +429,7 @@ public final class HatchetClient {
       if (cronsClient == null) {
         cronsClient =
             restTransport != null
-                ? new DefaultCronsClient(restTransport)
+                ? new DefaultCronsClient(restTransport, tenantId)
                 : new UnsupportedCronsClient();
       }
       return cronsClient;
@@ -446,7 +446,7 @@ public final class HatchetClient {
       if (schedulesClient == null) {
         schedulesClient =
             restTransport != null
-                ? new DefaultSchedulesClient(restTransport)
+                ? new DefaultSchedulesClient(restTransport, tenantId)
                 : new UnsupportedSchedulesClient();
       }
       return schedulesClient;
@@ -514,7 +514,7 @@ public final class HatchetClient {
       if (workflowsClient == null) {
         workflowsClient =
             restTransport != null
-                ? new DefaultWorkflowsClient(restTransport)
+                ? new DefaultWorkflowsClient(restTransport, tenantId)
                 : new UnsupportedWorkflowsClient();
       }
       return workflowsClient;
@@ -531,7 +531,7 @@ public final class HatchetClient {
       if (filtersClient == null) {
         filtersClient =
             restTransport != null
-                ? new DefaultFiltersClient(restTransport)
+                ? new DefaultFiltersClient(restTransport, tenantId)
                 : new UnsupportedFiltersClient();
       }
       return filtersClient;
@@ -548,7 +548,7 @@ public final class HatchetClient {
       if (logsClient == null) {
         logsClient =
             restTransport != null
-                ? new DefaultLogsClient(restTransport)
+                ? new DefaultLogsClient(restTransport, tenantId)
                 : new UnsupportedLogsClient();
       }
       return logsClient;
@@ -565,7 +565,7 @@ public final class HatchetClient {
       if (webhooksClient == null) {
         webhooksClient =
             restTransport != null
-                ? new DefaultWebhooksClient(restTransport)
+                ? new DefaultWebhooksClient(restTransport, tenantId)
                 : new UnsupportedWebhooksClient();
       }
       return webhooksClient;
@@ -582,7 +582,7 @@ public final class HatchetClient {
       if (metricsClient == null) {
         metricsClient =
             restTransport != null
-                ? new DefaultMetricsClient(restTransport)
+                ? new DefaultMetricsClient(restTransport, tenantId)
                 : new UnsupportedMetricsClient();
       }
       return metricsClient;
@@ -599,7 +599,7 @@ public final class HatchetClient {
       if (celClient == null) {
         celClient =
             restTransport != null
-                ? new DefaultCelClient(restTransport)
+                ? new DefaultCelClient(restTransport, tenantId)
                 : new UnsupportedCelClient();
       }
       return celClient;
@@ -625,7 +625,7 @@ public final class HatchetClient {
 
   private static final class UnsupportedCronsClient implements CronsClient {
     @Override
-    public CronDto create(CronCreateOpts opts) {
+    public CronDto create(String workflowName, CronCreateOpts opts) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
 
@@ -647,7 +647,7 @@ public final class HatchetClient {
 
   private static final class UnsupportedSchedulesClient implements SchedulesClient {
     @Override
-    public ScheduleDto create(ScheduleCreateOpts opts) {
+    public ScheduleDto create(String workflowName, ScheduleCreateOpts opts) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
 
@@ -667,24 +667,24 @@ public final class HatchetClient {
     }
 
     @Override
+    public ScheduleDto update(String id, String triggerAt) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
     public boolean delete(String id) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
+    public ScheduleBulkDeleteResult bulkDelete(List<String> scheduledRunIds) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
 
   private static final class UnsupportedRateLimitsClient implements RateLimitsClient {
     @Override
-    public RateLimitDto upsert(RateLimitCreateOpts opts) {
-      throw new HatchetStateException("Not implemented in gRPC mode");
-    }
-
-    @Override
     public List<RateLimitDto> list() {
-      throw new HatchetStateException("Not implemented in gRPC mode");
-    }
-
-    @Override
-    public List<RateLimitDto> list(String workflowId) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
@@ -723,11 +723,6 @@ public final class HatchetClient {
     }
 
     @Override
-    public List<WorkerDto> list(String workflowId) {
-      throw new HatchetStateException("Not implemented in gRPC mode");
-    }
-
-    @Override
     public WorkerDto get(String workerId) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
@@ -741,6 +736,11 @@ public final class HatchetClient {
 
     @Override
     public WorkflowDto get(String workflowId) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
+    public boolean delete(String workflowId) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
@@ -772,26 +772,46 @@ public final class HatchetClient {
     }
 
     @Override
-    public FilterDto update(FilterUpdateOpts opts) {
+    public FilterDto update(String id, FilterUpdateOpts opts) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
 
   private static final class UnsupportedLogsClient implements LogsClient {
     @Override
-    public List<LogDto> list(String runId) {
+    public List<LogDto> list(String taskExternalId) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
 
     @Override
-    public List<LogDto> list(String runId, String action, String actor) {
+    public List<LogDto> list(String taskExternalId, LogListOpts opts) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
 
   private static final class UnsupportedWebhooksClient implements WebhooksClient {
     @Override
+    public List<WebhookDto> list() {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
     public WebhookDto create(WebhookCreateOpts opts) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
+    public WebhookDto get(String name) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
+    public WebhookDto update(String name, WebhookUpdateOpts opts) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
+    public boolean delete(String name) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
@@ -803,15 +823,19 @@ public final class HatchetClient {
     }
 
     @Override
-    public QueueMetricsDto getQueueMetrics(String queueName) {
+    public WorkflowRunsMetricsDto getRunsMetrics(String workflowId) {
+      throw new HatchetStateException("Not implemented in gRPC mode");
+    }
+
+    @Override
+    public StepRunQueueMetricsDto getStepRunQueueMetrics() {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }
 
   private static final class UnsupportedCelClient implements CelClient {
     @Override
-    public CelDebugResultDto debug(
-        String expression, String input, String metadata, String payload) {
+    public CelDebugResultDto debug(CelDebugRequestOpts opts) {
       throw new HatchetStateException("Not implemented in gRPC mode");
     }
   }

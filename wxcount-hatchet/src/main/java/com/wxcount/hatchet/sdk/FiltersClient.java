@@ -18,5 +18,5 @@ public interface FiltersClient {
 
   boolean delete(String id);
 
-  FilterDto update(FilterUpdateOpts opts);
+  FilterDto update(String id, FilterUpdateOpts opts);
 }

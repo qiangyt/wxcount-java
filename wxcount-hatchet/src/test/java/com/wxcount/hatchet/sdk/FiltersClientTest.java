@@ -5,6 +5,7 @@
 package com.wxcount.hatchet.sdk;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("FiltersClient")
 class FiltersClientTest {
 
+  private static final String TENANT_ID = "test-tenant-id";
+
   private MockHatchetHttpClient httpClient;
   private HatchetRestTransport transport;
   private FiltersClient filtersClient;
@@ -24,38 +27,58 @@ class FiltersClientTest {
   void setUp() {
     httpClient = new MockHatchetHttpClient();
     transport = new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
-    filtersClient = new DefaultFiltersClient(transport);
+    filtersClient = new DefaultFiltersClient(transport, TENANT_ID);
   }
 
   @Nested
-  @DisplayName("list - list all filters")
+  @DisplayName("list - list filters")
   class ListTest {
 
     @Test
-    @DisplayName("should return the filter list")
-    void shouldReturnFilterList() throws Exception {
+    @DisplayName("should GET the tenant-scoped filters endpoint and unwrap rows")
+    void shouldGetTenantScopedEndpointAndUnwrapRows() throws Exception {
 
       httpClient.setResponse(
           200,
-          "[{\"id\":\"fil-001\",\"workflowId\":\"wf-001\",\"expression\":\"tenant_id == 'abc'\"},{\"id\":\"fil-002\",\"workflowId\":\"wf-001\",\"expression\":\"priority > 5\"}]");
+          "{\"pagination\":{\"current_page\":0,\"next_page\":1,\"num_pages\":1},"
+              + "\"rows\":["
+              + "{\"metadata\":{\"id\":\"fil-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"scope\":\"default\","
+              + "\"expression\":\"tenant_id == 'abc'\",\"payload\":{},\"isDeclarative\":true},"
+              + "{\"metadata\":{\"id\":\"fil-002\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"scope\":\"default\","
+              + "\"expression\":\"priority > 5\",\"payload\":{},\"isDeclarative\":true}]}");
 
       List<FilterDto> result = filtersClient.list();
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/filters");
       assertThat(result).hasSize(2);
       assertThat(result.get(0).id()).isEqualTo("fil-001");
+      assertThat(result.get(0).expression()).isEqualTo("tenant_id == 'abc'");
+      assertThat(result.get(0).scope()).isEqualTo("default");
       assertThat(result.get(1).id()).isEqualTo("fil-002");
     }
 
     @Test
-    @DisplayName("should filter by workflow ID")
-    void shouldFilterByWorkflowId() throws Exception {
+    @DisplayName("should filter by workflowIds query parameter")
+    void shouldFilterByWorkflowIds() throws Exception {
 
       httpClient.setResponse(
           200,
-          "[{\"id\":\"fil-001\",\"workflowId\":\"wf-001\",\"expression\":\"tenant_id == 'abc'\"}]");
+          "{\"pagination\":{\"current_page\":0,\"next_page\":1,\"num_pages\":1},"
+              + "\"rows\":[{\"metadata\":{\"id\":\"fil-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"scope\":\"default\","
+              + "\"expression\":\"tenant_id == 'abc'\",\"payload\":{}}]}");
 
       List<FilterDto> result = filtersClient.list("wf-001");
 
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/filters?workflowIds=wf-001");
       assertThat(result).hasSize(1);
       assertThat(result.get(0).workflowId()).isEqualTo("wf-001");
     }
@@ -66,15 +89,20 @@ class FiltersClientTest {
   class GetTest {
 
     @Test
-    @DisplayName("should return the filter details for the given ID")
-    void shouldReturnFilterDetails() throws Exception {
+    @DisplayName("should GET the tenant-scoped filter by ID")
+    void shouldGetFilterById() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"fil-001\",\"workflowId\":\"wf-001\",\"expression\":\"tenant_id == 'abc'\"}");
+          "{\"metadata\":{\"id\":\"fil-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"scope\":\"default\","
+              + "\"expression\":\"tenant_id == 'abc'\",\"payload\":{}}");
 
       FilterDto result = filtersClient.get("fil-001");
 
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/filters/fil-001");
       assertThat(result).isNotNull();
       assertThat(result.id()).isEqualTo("fil-001");
       assertThat(result.expression()).isEqualTo("tenant_id == 'abc'");
@@ -97,17 +125,22 @@ class FiltersClientTest {
   class CreateTest {
 
     @Test
-    @DisplayName("should return the created filter object")
-    void shouldReturnCreatedFilter() throws Exception {
+    @DisplayName("should POST to the tenant-scoped filters endpoint")
+    void shouldPostToTenantScopedEndpoint() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"fil-new\",\"workflowId\":\"wf-001\",\"expression\":\"region == 'us-east'\"}");
+          "{\"metadata\":{\"id\":\"fil-new\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"scope\":\"default\","
+              + "\"expression\":\"region == 'us-east'\",\"payload\":{}}");
 
-      FilterCreateOpts opts = new FilterCreateOpts("wf-001", "region == 'us-east'");
+      FilterCreateOpts opts = new FilterCreateOpts("wf-001", "region == 'us-east'", "default");
       FilterDto result = filtersClient.create(opts);
 
-      assertThat(result).isNotNull();
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("POST");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/filters");
       assertThat(result.id()).isEqualTo("fil-new");
       assertThat(result.workflowId()).isEqualTo("wf-001");
       assertThat(result.expression()).isEqualTo("region == 'us-east'");
@@ -119,40 +152,10 @@ class FiltersClientTest {
 
       httpClient.setResponse(400, "{\"error\":\"invalid expression syntax\"}");
 
-      FilterCreateOpts opts = new FilterCreateOpts("wf-001", "invalid && expression");
+      FilterCreateOpts opts = new FilterCreateOpts("wf-001", "invalid && expression", "default");
       assertThatThrownBy(() -> filtersClient.create(opts))
           .isInstanceOf(HatchetRpcException.class)
           .hasMessageContaining("400");
-    }
-  }
-
-  @Nested
-  @DisplayName("delete - delete filter")
-  class DeleteTest {
-
-    @Test
-    @DisplayName("should successfully delete the filter")
-    void shouldDeleteFilter() throws Exception {
-
-      httpClient.setResponse(200, "{\"success\":true}");
-
-      boolean result = filtersClient.delete("fil-001");
-
-      assertThat(result).isTrue();
-    }
-
-    @Test
-    @DisplayName("get after delete should throw an exception")
-    void afterDelete_getShouldThrowException() throws Exception {
-
-      httpClient.setResponse(200, "{\"success\":true}");
-      filtersClient.delete("fil-001");
-
-      httpClient.setResponse(404, "{\"error\":\"filter not found\"}");
-
-      assertThatThrownBy(() -> filtersClient.get("fil-001"))
-          .isInstanceOf(HatchetRpcException.class)
-          .hasMessageContaining("404");
     }
   }
 
@@ -161,18 +164,23 @@ class FiltersClientTest {
   class UpdateTest {
 
     @Test
-    @DisplayName("should return the updated filter object")
-    void shouldReturnUpdatedFilter() throws Exception {
+    @DisplayName("should PATCH the tenant-scoped filter by ID")
+    void shouldPatchFilterById() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"fil-001\",\"workflowId\":\"wf-001\",\"expression\":\"updated expression\"}");
+          "{\"metadata\":{\"id\":\"fil-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"workflowId\":\"wf-001\",\"scope\":\"default\","
+              + "\"expression\":\"updated expression\",\"payload\":{}}");
 
-      FilterUpdateOpts opts = new FilterUpdateOpts("fil-001", "updated expression");
-      FilterDto result = filtersClient.update(opts);
+      FilterDto result =
+          filtersClient.update(
+              "fil-001", new FilterUpdateOpts("updated expression", null, Map.of()));
 
-      assertThat(result).isNotNull();
-      assertThat(result.id()).isEqualTo("fil-001");
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("PATCH");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/filters/fil-001");
       assertThat(result.expression()).isEqualTo("updated expression");
     }
 
@@ -182,55 +190,64 @@ class FiltersClientTest {
 
       httpClient.setResponse(404, "{\"error\":\"filter not found\"}");
 
-      FilterUpdateOpts opts = new FilterUpdateOpts("nonexistent", "new expression");
-      assertThatThrownBy(() -> filtersClient.update(opts))
+      assertThatThrownBy(
+              () -> filtersClient.update("nonexistent", new FilterUpdateOpts("e", null, Map.of())))
           .isInstanceOf(HatchetRpcException.class)
           .hasMessageContaining("404");
     }
   }
 
   @Nested
-  @DisplayName("CRUD flow - end-to-end test")
-  class CrudFlowTest {
+  @DisplayName("delete - delete filter")
+  class DeleteTest {
 
     @Test
-    @DisplayName("full CRUD flow: create -> list -> get -> update -> delete")
-    void fullCrudFlow_shouldWorkCorrectly() throws Exception {
+    @DisplayName("should DELETE the tenant-scoped filter by ID")
+    void shouldDeleteFilterById() throws Exception {
 
-      httpClient.setResponse(
-          200,
-          "{\"id\":\"fil-e2e\",\"workflowId\":\"wf-001\",\"expression\":\"tenant_id == 'e2e'\"}");
-      FilterCreateOpts createOpts = new FilterCreateOpts("wf-001", "tenant_id == 'e2e'");
-      FilterDto created = filtersClient.create(createOpts);
-      assertThat(created).isNotNull();
-      assertThat(created.id()).isEqualTo("fil-e2e");
+      httpClient.setResponse(200, "{}");
 
-      httpClient.setResponse(
-          200,
-          "[{\"id\":\"fil-e2e\",\"workflowId\":\"wf-001\",\"expression\":\"tenant_id == 'e2e'\"}]");
-      List<FilterDto> list = filtersClient.list();
-      assertThat(list).anyMatch(f -> f.id().equals("fil-e2e"));
+      boolean result = filtersClient.delete("fil-001");
 
-      httpClient.setResponse(
-          200,
-          "{\"id\":\"fil-e2e\",\"workflowId\":\"wf-001\",\"expression\":\"tenant_id == 'e2e'\"}");
-      FilterDto fetched = filtersClient.get("fil-e2e");
-      assertThat(fetched.id()).isEqualTo("fil-e2e");
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("DELETE");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/filters/fil-001");
+      assertThat(result).isTrue();
+    }
+  }
 
-      httpClient.setResponse(
-          200,
-          "{\"id\":\"fil-e2e\",\"workflowId\":\"wf-001\",\"expression\":\"updated expression\"}");
-      FilterUpdateOpts updateOpts = new FilterUpdateOpts("fil-e2e", "updated expression");
-      FilterDto updated = filtersClient.update(updateOpts);
-      assertThat(updated.expression()).isEqualTo("updated expression");
+  @Nested
+  @DisplayName("fail-fast - tenantId must be configured")
+  class FailFastTest {
 
-      httpClient.setResponse(200, "{\"success\":true}");
-      boolean deleted = filtersClient.delete("fil-e2e");
-      assertThat(deleted).isTrue();
+    @Test
+    @DisplayName("null tenantId should throw HatchetArgumentException without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      FiltersClient client = new DefaultFiltersClient(transport, null);
+      assertThatThrownBy(() -> client.list()).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
 
-      httpClient.setResponse(200, "[]");
-      List<FilterDto> afterDelete = filtersClient.list();
-      assertThat(afterDelete).noneMatch(f -> f.id().equals("fil-e2e"));
+    @Test
+    @DisplayName("blank tenantId should throw HatchetArgumentException without sending a request")
+    void blankTenantId_shouldThrowWithoutRequest() {
+      FiltersClient client = new DefaultFiltersClient(transport, "\t");
+      assertThatThrownBy(() -> client.get("fil-001")).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
+
+    @Test
+    @DisplayName("all methods should fail fast when tenantId is missing")
+    void allMethods_shouldFailFast() {
+      FiltersClient client = new DefaultFiltersClient(transport, null);
+      assertThatThrownBy(() -> client.create(new FilterCreateOpts("wf", "e", "s")))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> client.update("fil-001", new FilterUpdateOpts("e", "s", Map.of())))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> client.delete("fil-001"))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> client.list("wf-001")).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 }

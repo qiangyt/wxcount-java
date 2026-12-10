@@ -23,30 +23,36 @@ class MetricsClientTest {
   void setUp() {
     httpClient = new MockHatchetHttpClient();
     transport = new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
-    metricsClient = new DefaultMetricsClient(transport);
+    metricsClient = new DefaultMetricsClient(transport, "test-tenant-id");
   }
 
   @Nested
-  @DisplayName("getWorkflowMetrics - get workflow metrics")
+  @DisplayName("getWorkflowMetrics - concurrency group metrics for a workflow")
   class GetWorkflowMetricsTest {
 
     @Test
-    @DisplayName("should return the metrics for the given workflow")
-    void shouldReturnWorkflowMetrics() throws Exception {
+    @DisplayName("should GET the workflow-scoped metrics endpoint")
+    void shouldGetWorkflowScopedMetrics() throws Exception {
 
-      httpClient.setResponse(
-          200,
-          "{\"workflowId\":\"wf-001\",\"totalRuns\":100,\"completedRuns\":90,\"failedRuns\":5,\"avgDurationMs\":1234.5,\"p95DurationMs\":2000}");
+      httpClient.setResponse(200, "{\"groupKeyRunsCount\":7,\"groupKeyCount\":3}");
 
       WorkflowMetricsDto result = metricsClient.getWorkflowMetrics("wf-001");
 
-      assertThat(result).isNotNull();
-      assertThat(result.workflowId()).isEqualTo("wf-001");
-      assertThat(result.totalRuns()).isEqualTo(100L);
-      assertThat(result.completedRuns()).isEqualTo(90L);
-      assertThat(result.failedRuns()).isEqualTo(5L);
-      assertThat(result.avgDurationMs()).isEqualTo(1234.5);
-      assertThat(result.p95DurationMs()).isEqualTo(2000L);
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/workflows/wf-001/metrics");
+      assertThat(result.groupKeyRunsCount()).isEqualTo(7L);
+      assertThat(result.groupKeyCount()).isEqualTo(3L);
+    }
+
+    @Test
+    @DisplayName("null or blank workflowId should fail fast without sending a request")
+    void nullOrBlankWorkflowId_shouldFailFast() {
+      assertThatThrownBy(() -> metricsClient.getWorkflowMetrics(null))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> metricsClient.getWorkflowMetrics(" "))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
 
     @Test
@@ -62,51 +68,91 @@ class MetricsClientTest {
   }
 
   @Nested
-  @DisplayName("getQueueMetrics - get queue metrics")
-  class GetQueueMetricsTest {
+  @DisplayName("getRunsMetrics - run counts by status for the tenant")
+  class GetRunsMetricsTest {
 
     @Test
-    @DisplayName("should return the metrics for the given queue")
-    void shouldReturnQueueMetrics() throws Exception {
+    @DisplayName("should GET the tenant-scoped runs metrics endpoint")
+    void shouldGetTenantScopedRunsMetrics() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"queueName\":\"default\",\"totalTasks\":50,\"inProgressTasks\":10,\"queuedTasks\":40,\"avgWaitTimeMs\":500.0}");
+          "{\"counts\":{\"PENDING\":1,\"RUNNING\":2,\"SUCCEEDED\":10,\"FAILED\":3,"
+              + "\"QUEUED\":4,\"CANCELLED\":5}}");
 
-      QueueMetricsDto result = metricsClient.getQueueMetrics("default");
+      WorkflowRunsMetricsDto result = metricsClient.getRunsMetrics(null);
 
-      assertThat(result).isNotNull();
-      assertThat(result.queueName()).isEqualTo("default");
-      assertThat(result.totalTasks()).isEqualTo(50L);
-      assertThat(result.inProgressTasks()).isEqualTo(10L);
-      assertThat(result.queuedTasks()).isEqualTo(40L);
-      assertThat(result.avgWaitTimeMs()).isEqualTo(500.0);
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/test-tenant-id/workflows/runs/metrics");
+      assertThat(result.counts().pending()).isEqualTo(1L);
+      assertThat(result.counts().running()).isEqualTo(2L);
+      assertThat(result.counts().succeeded()).isEqualTo(10L);
+      assertThat(result.counts().failed()).isEqualTo(3L);
+      assertThat(result.counts().queued()).isEqualTo(4L);
+      assertThat(result.counts().cancelled()).isEqualTo(5L);
     }
 
     @Test
-    @DisplayName("empty queue should return zero-valued metrics")
-    void emptyQueue_shouldReturnZeroMetrics() throws Exception {
+    @DisplayName("workflow filter should append the workflowId query key")
+    void shouldAppendWorkflowIdQuery() throws Exception {
+
+      httpClient.setResponse(200, "{\"counts\":{\"SUCCEEDED\":1}}");
+
+      metricsClient.getRunsMetrics("wf-001");
+
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/test-tenant-id/workflows/runs/metrics?workflowId=wf-001");
+    }
+
+    @Test
+    @DisplayName("null tenantId should fail fast without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      MetricsClient client = new DefaultMetricsClient(transport, null);
+      assertThatThrownBy(() -> client.getRunsMetrics(null))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
+  }
+
+  @Nested
+  @DisplayName("getStepRunQueueMetrics - queue depths for the tenant")
+  class GetStepRunQueueMetricsTest {
+
+    @Test
+    @DisplayName("should GET the tenant-scoped step-run-queue-metrics endpoint")
+    void shouldGetStepRunQueueMetrics() throws Exception {
 
       httpClient.setResponse(
-          200,
-          "{\"queueName\":\"empty\",\"totalTasks\":0,\"inProgressTasks\":0,\"queuedTasks\":0,\"avgWaitTimeMs\":0.0}");
+          200, "{\"queues\":{\"default\":3,\"workflow-one\":{\"key-a\":1,\"key-b\":2}}}");
 
-      QueueMetricsDto result = metricsClient.getQueueMetrics("empty");
+      StepRunQueueMetricsDto result = metricsClient.getStepRunQueueMetrics();
 
-      assertThat(result.totalTasks()).isEqualTo(0L);
-      assertThat(result.inProgressTasks()).isEqualTo(0L);
-      assertThat(result.queuedTasks()).isEqualTo(0L);
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/tenants/test-tenant-id/step-run-queue-metrics");
+      assertThat(result.queues()).containsEntry("default", 3);
+      assertThat(result.queues()).containsKey("workflow-one");
     }
 
     @Test
-    @DisplayName("non-existent queue name should throw an exception")
-    void nonExistentQueueName_shouldThrowException() {
+    @DisplayName("empty queues should deserialize to an empty map")
+    void emptyQueues_shouldReturnEmptyMap() throws Exception {
 
-      httpClient.setResponse(404, "{\"error\":\"queue not found\"}");
+      httpClient.setResponse(200, "{\"queues\":{}}");
 
-      assertThatThrownBy(() -> metricsClient.getQueueMetrics("nonexistent"))
-          .isInstanceOf(HatchetRpcException.class)
-          .hasMessageContaining("404");
+      StepRunQueueMetricsDto result = metricsClient.getStepRunQueueMetrics();
+
+      assertThat(result.queues()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("null tenantId should fail fast without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      MetricsClient client = new DefaultMetricsClient(transport, null);
+      assertThatThrownBy(() -> client.getStepRunQueueMetrics())
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 }

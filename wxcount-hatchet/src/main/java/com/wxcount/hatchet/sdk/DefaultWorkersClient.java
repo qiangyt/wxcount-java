@@ -23,40 +23,31 @@ public final class DefaultWorkersClient implements WorkersClient {
   @Override
   public List<WorkerDto> list() {
 
-    if (tenantId == null || tenantId.isBlank()) {
-      throw new HatchetArgumentException(
-          "tenantId must not be null or blank for workers list (tenant-scoped endpoint)");
-    }
+    HatchetRestTransport.requireTenantId(tenantId, "workers list");
     WorkerListResponse response =
         transport.get(
             "/api/v1/tenants/" + HatchetRestTransport.encodeQueryParam(tenantId) + "/worker",
             WORKER_LIST_TYPE_REF);
 
-    return response.rows().stream()
-        .map(w -> new WorkerDto(w.metadata().id(), w.name(), null, null, null, w.status()))
-        .collect(java.util.stream.Collectors.toList());
-  }
-
-  @Override
-  public List<WorkerDto> list(String workflowId) {
-    if (tenantId == null || tenantId.isBlank()) {
-      throw new HatchetArgumentException(
-          "tenantId must not be null or blank for workers list (tenant-scoped endpoint)");
-    }
-    WorkerListResponse response =
-        transport.get(
-            "/api/v1/tenants/"
-                + HatchetRestTransport.encodeQueryParam(tenantId)
-                + "/worker?workflow_id="
-                + workflowId,
-            WORKER_LIST_TYPE_REF);
-    return response.rows().stream()
-        .map(w -> new WorkerDto(w.metadata().id(), w.name(), null, null, null, w.status()))
-        .collect(java.util.stream.Collectors.toList());
+    return response.rows() == null
+        ? List.of()
+        : response.rows().stream().map(this::toDto).collect(java.util.stream.Collectors.toList());
   }
 
   @Override
   public WorkerDto get(String workerId) {
-    return transport.get("/api/v1/workers/" + workerId, WorkerDto.class);
+    if (workerId == null || workerId.isBlank()) {
+      throw new HatchetArgumentException("workerId must not be null or blank");
+    }
+
+    WorkerListResponse.WorkerSummary worker =
+        transport.get(
+            "/api/v1/workers/" + HatchetRestTransport.encodeQueryParam(workerId),
+            WorkerListResponse.WorkerSummary.class);
+    return toDto(worker);
+  }
+
+  private WorkerDto toDto(WorkerListResponse.WorkerSummary w) {
+    return new WorkerDto(w.metadata().id(), w.name(), w.type(), w.lastHeartbeatAt(), w.status());
   }
 }

@@ -4,5 +4,4 @@
  */
 package com.wxcount.hatchet.sdk;
 
-public record CelDebugResultDto(
-    Boolean success, String value, String errorMessage, String evaluatedExpression) {}
+public record CelDebugResultDto(String status, Boolean output, String error) {}

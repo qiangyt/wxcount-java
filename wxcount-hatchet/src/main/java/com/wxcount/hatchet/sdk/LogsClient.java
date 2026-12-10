@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface LogsClient {
 
-  List<LogDto> list(String runId);
+  List<LogDto> list(String taskExternalId);
 
-  List<LogDto> list(String runId, String action, String actor);
+  List<LogDto> list(String taskExternalId, LogListOpts opts);
 }

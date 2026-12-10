@@ -219,4 +219,57 @@ class HatchetClientFeatureClientTest {
       assertThat(second).isSameAs(first);
     }
   }
+
+  @Nested
+  @DisplayName("REST mode: factory returns Default clients wired with transport + tenantId")
+  class RestModeFactoryTest {
+
+    private HatchetClient restClient;
+
+    @BeforeEach
+    void setUpRest() {
+      MockHatchetHttpClient httpClient = new MockHatchetHttpClient();
+      HatchetRestTransport transport =
+          new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
+      restClient = new HatchetClient(transport, "test-tenant-id");
+    }
+
+    @Test
+    @DisplayName("all 12 accessors construct Default*Client (tenantId passed through)")
+    void allAccessors_shouldConstructDefaultClients() {
+      assertThat(restClient.crons()).isInstanceOf(DefaultCronsClient.class);
+      assertThat(restClient.schedules()).isInstanceOf(DefaultSchedulesClient.class);
+      assertThat(restClient.rateLimits()).isInstanceOf(DefaultRateLimitsClient.class);
+      assertThat(restClient.runs()).isInstanceOf(DefaultRunsClient.class);
+      assertThat(restClient.workers()).isInstanceOf(DefaultWorkersClient.class);
+      assertThat(restClient.workflows()).isInstanceOf(DefaultWorkflowsClient.class);
+      assertThat(restClient.filters()).isInstanceOf(DefaultFiltersClient.class);
+      assertThat(restClient.logs()).isInstanceOf(DefaultLogsClient.class);
+      assertThat(restClient.webhooks()).isInstanceOf(DefaultWebhooksClient.class);
+      assertThat(restClient.metrics()).isInstanceOf(DefaultMetricsClient.class);
+      assertThat(restClient.cel()).isInstanceOf(DefaultCelClient.class);
+
+      assertThat(restClient.tenant()).isInstanceOf(DefaultTenantClient.class);
+    }
+
+    @Test
+    @DisplayName("REST client without tenantId fails fast on tenant-scoped calls")
+    void restClientWithoutTenantId_shouldFailFastOnTenantScopedCalls() {
+      MockHatchetHttpClient httpClient = new MockHatchetHttpClient();
+      HatchetRestTransport transport =
+          new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
+      HatchetClient noTenantClient = new HatchetClient(transport);
+
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> noTenantClient.schedules().list())
+          .isInstanceOf(HatchetArgumentException.class);
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> noTenantClient.workflows().list())
+          .isInstanceOf(HatchetArgumentException.class);
+      org.assertj.core.api.Assertions.assertThatThrownBy(() -> noTenantClient.logs().list(null))
+          .isInstanceOf(HatchetArgumentException.class);
+      org.assertj.core.api.Assertions.assertThatThrownBy(
+              () -> noTenantClient.metrics().getRunsMetrics(null))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
+  }
 }

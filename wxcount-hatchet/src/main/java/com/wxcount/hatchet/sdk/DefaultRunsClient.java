@@ -30,8 +30,27 @@ public final class DefaultRunsClient implements RunsClient {
 
   @Override
   public RunDto get(String runId) {
-    return transport.get(
-        "/api/v1/runs/" + HatchetRestTransport.encodeQueryParam(runId), RunDto.class);
+    if (runId == null || runId.isBlank()) {
+      throw new HatchetArgumentException("runId must not be null or blank");
+    }
+
+    WorkflowRunDetailsResponse response =
+        transport.get(
+            "/api/v1/stable/workflow-runs/" + HatchetRestTransport.encodeQueryParam(runId),
+            WorkflowRunDetailsResponse.class);
+
+    WorkflowRunDetailsResponse.WorkflowRunDetail run = response.run();
+    return new RunDto(
+        run.metadata().id(),
+        run.workflowId(),
+        run.parentTaskExternalId(),
+        HatchetRunStatus.valueOf(run.status()),
+        null,
+        null,
+        run.errorMessage(),
+        null,
+        null,
+        null);
   }
 
   @Override
@@ -59,10 +78,7 @@ public final class DefaultRunsClient implements RunsClient {
       throw new HatchetArgumentException("taskExternalId must not be null or blank");
     }
 
-    if (tenantId == null || tenantId.isBlank()) {
-      throw new HatchetArgumentException(
-          "tenantId must not be null or blank for branchDurableTask (tenant-scoped endpoint)");
-    }
+    HatchetRestTransport.requireTenantId(tenantId, "branchDurableTask");
     String path =
         "/api/v1/stable/tenants/"
             + HatchetRestTransport.encodeQueryParam(tenantId)
@@ -73,21 +89,19 @@ public final class DefaultRunsClient implements RunsClient {
 
   @Override
   public List<RunDto> list(String workflowId, HatchetRunStatus status) {
-
-    if (tenantId == null || tenantId.isBlank()) {
-      throw new HatchetArgumentException(
-          "tenantId must not be null or blank for list (tenant-scoped endpoint)");
-    }
+    HatchetRestTransport.requireTenantId(tenantId, "runs list");
 
     StringBuilder path = new StringBuilder(128);
     path.append("/api/v1/stable/tenants/")
         .append(HatchetRestTransport.encodeQueryParam(tenantId))
         .append("/workflow-runs?only_tasks=false&since=2000-01-01T00:00:00Z");
     if (workflowId != null) {
-      path.append("&workflow_id=").append(HatchetRestTransport.encodeQueryParam(workflowId));
+
+      path.append("&workflow_ids=").append(HatchetRestTransport.encodeQueryParam(workflowId));
     }
     if (status != null) {
-      path.append("&status=").append(HatchetRestTransport.encodeQueryParam(status.name()));
+
+      path.append("&statuses=").append(HatchetRestTransport.encodeQueryParam(status.name()));
     }
     log.info("[runs-list] tenantId={}, path={}", tenantId, path);
     WorkflowRunListResponse response = transport.get(path.toString(), WORKFLOW_RUN_LIST_TYPE_REF);

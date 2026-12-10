@@ -32,19 +32,53 @@ class RunsClientTest {
   class GetTest {
 
     @Test
-    @DisplayName("should return the run details for the given ID")
-    void shouldReturnRunDetails() throws Exception {
+    @DisplayName("should GET the stable workflow-runs endpoint and map the run envelope")
+    void shouldGetStableWorkflowRunDetails() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"run-001\",\"workflowId\":\"wf-001\",\"status\":\"COMPLETED\",\"input\":\"{\\\"key\\\":\\\"value\\\"}\"}");
+          "{\"run\":{\"metadata\":{\"id\":\"run-001\",\"createdAt\":\"2026-01-01T00:00:00Z\","
+              + "\"updatedAt\":\"2026-01-01T00:00:01Z\"},\"status\":\"COMPLETED\","
+              + "\"workflowId\":\"wf-001\",\"displayName\":\"run-001\","
+              + "\"input\":{\"key\":\"value\"},\"output\":{\"result\":\"ok\"},"
+              + "\"startedAt\":\"2026-01-01T00:00:00Z\",\"finishedAt\":\"2026-01-01T00:00:01Z\","
+              + "\"parentTaskExternalId\":null},\"tasks\":[],\"taskEvents\":[],\"shape\":[]}");
 
       RunDto result = runsClient.get("run-001");
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getUri().toString())
+          .isEqualTo("http://localhost:8080/api/v1/stable/workflow-runs/run-001");
       assertThat(result).isNotNull();
       assertThat(result.id()).isEqualTo("run-001");
       assertThat(result.workflowId()).isEqualTo("wf-001");
       assertThat(result.status()).isEqualTo(HatchetRunStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("failed run should map errorMessage and parentTaskExternalId")
+    void failedRun_shouldMapErrorAndParent() throws Exception {
+
+      httpClient.setResponse(
+          200,
+          "{\"run\":{\"metadata\":{\"id\":\"run-002\"},\"status\":\"FAILED\","
+              + "\"workflowId\":\"wf-001\",\"displayName\":\"run-002\","
+              + "\"errorMessage\":\"step timeout\",\"parentTaskExternalId\":\"parent-task-001\"},"
+              + "\"tasks\":[],\"taskEvents\":[],\"shape\":[]}");
+
+      RunDto result = runsClient.get("run-002");
+
+      assertThat(result.status()).isEqualTo(HatchetRunStatus.FAILED);
+      assertThat(result.error()).isEqualTo("step timeout");
+      assertThat(result.parentId()).isEqualTo("parent-task-001");
+    }
+
+    @Test
+    @DisplayName("null or blank runId should fail fast without sending a request")
+    void nullOrBlankRunId_shouldFailFast() {
+      assertThatThrownBy(() -> runsClient.get(null)).isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> runsClient.get(" ")).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
 
     @Test
@@ -64,21 +98,14 @@ class RunsClientTest {
   class GetStatusTest {
 
     @Test
-    @DisplayName("should return QUEUED status")
-    void shouldReturnQueuedStatus() throws Exception {
+    @DisplayName("should return the status extracted from the stable run details")
+    void shouldReturnStatusFromDetails() throws Exception {
 
-      httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"QUEUED\"}");
-
-      HatchetRunStatus status = runsClient.getStatus("run-001");
-
-      assertThat(status).isEqualTo(HatchetRunStatus.QUEUED);
-    }
-
-    @Test
-    @DisplayName("should return RUNNING status")
-    void shouldReturnRunningStatus() throws Exception {
-
-      httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"RUNNING\"}");
+      httpClient.setResponse(
+          200,
+          "{\"run\":{\"metadata\":{\"id\":\"run-001\"},\"status\":\"RUNNING\","
+              + "\"workflowId\":\"wf-001\",\"displayName\":\"run-001\"},"
+              + "\"tasks\":[],\"taskEvents\":[],\"shape\":[]}");
 
       HatchetRunStatus status = runsClient.getStatus("run-001");
 
@@ -86,32 +113,14 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("should return COMPLETED status")
-    void shouldReturnCompletedStatus() throws Exception {
+    @DisplayName("cancelled status should map")
+    void cancelledStatus_shouldMap() throws Exception {
 
-      httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"COMPLETED\"}");
-
-      HatchetRunStatus status = runsClient.getStatus("run-001");
-
-      assertThat(status).isEqualTo(HatchetRunStatus.COMPLETED);
-    }
-
-    @Test
-    @DisplayName("should return FAILED status")
-    void shouldReturnFailedStatus() throws Exception {
-
-      httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"FAILED\"}");
-
-      HatchetRunStatus status = runsClient.getStatus("run-001");
-
-      assertThat(status).isEqualTo(HatchetRunStatus.FAILED);
-    }
-
-    @Test
-    @DisplayName("should return CANCELLED status")
-    void shouldReturnCancelledStatus() throws Exception {
-
-      httpClient.setResponse(200, "{\"id\":\"run-001\",\"status\":\"CANCELLED\"}");
+      httpClient.setResponse(
+          200,
+          "{\"run\":{\"metadata\":{\"id\":\"run-001\"},\"status\":\"CANCELLED\","
+              + "\"workflowId\":\"wf-001\",\"displayName\":\"run-001\"},"
+              + "\"tasks\":[],\"taskEvents\":[],\"shape\":[]}");
 
       HatchetRunStatus status = runsClient.getStatus("run-001");
 
@@ -160,8 +169,8 @@ class RunsClientTest {
     }
 
     @Test
-    @DisplayName("should return all runs")
-    void shouldReturnAllRuns() throws Exception {
+    @DisplayName("should GET the tenant-scoped stable endpoint with required query params")
+    void shouldGetTenantScopedEndpointWithRequiredParams() throws Exception {
 
       httpClient.setResponse(
           200,
@@ -169,14 +178,19 @@ class RunsClientTest {
 
       List<RunDto> result = runsClient.list(null, null);
 
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getUri().toString())
+          .isEqualTo(
+              "http://localhost:8080/api/v1/stable/tenants/test-tenant-id/workflow-runs"
+                  + "?only_tasks=false&since=2000-01-01T00:00:00Z");
       assertThat(result).hasSize(2);
       assertThat(result.get(0).id()).isEqualTo("run-001");
       assertThat(result.get(1).id()).isEqualTo("run-002");
     }
 
     @Test
-    @DisplayName("filtering by workflow ID should return related runs")
-    void shouldFilterByWorkflowId() throws Exception {
+    @DisplayName("workflow filter should use the v0.105.16 workflow_ids query key")
+    void shouldFilterByWorkflowIdWithPluralKey() throws Exception {
 
       httpClient.setResponse(
           200,
@@ -184,13 +198,17 @@ class RunsClientTest {
 
       List<RunDto> result = runsClient.list("wf-001", null);
 
+      assertThat(httpClient.getLastRequest().getUri().toString())
+          .isEqualTo(
+              "http://localhost:8080/api/v1/stable/tenants/test-tenant-id/workflow-runs"
+                  + "?only_tasks=false&since=2000-01-01T00:00:00Z&workflow_ids=wf-001");
       assertThat(result).hasSize(1);
       assertThat(result.get(0).workflowId()).isEqualTo("wf-001");
     }
 
     @Test
-    @DisplayName("filtering by status should return matching runs")
-    void shouldFilterByStatus() throws Exception {
+    @DisplayName("status filter should use the v0.105.16 statuses query key")
+    void shouldFilterByStatusWithPluralKey() throws Exception {
 
       httpClient.setResponse(
           200,
@@ -198,6 +216,10 @@ class RunsClientTest {
 
       List<RunDto> result = runsClient.list(null, HatchetRunStatus.COMPLETED);
 
+      assertThat(httpClient.getLastRequest().getUri().toString())
+          .isEqualTo(
+              "http://localhost:8080/api/v1/stable/tenants/test-tenant-id/workflow-runs"
+                  + "?only_tasks=false&since=2000-01-01T00:00:00Z&statuses=COMPLETED");
       assertThat(result).hasSize(1);
       assertThat(result.get(0).status()).isEqualTo(HatchetRunStatus.COMPLETED);
     }
@@ -212,6 +234,15 @@ class RunsClientTest {
       List<RunDto> result = runsClient.list(null, null);
 
       assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisplayName("null tenantId should fail fast without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      RunsClient client = new DefaultRunsClient(transport, null);
+      assertThatThrownBy(() -> client.list(null, null))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 

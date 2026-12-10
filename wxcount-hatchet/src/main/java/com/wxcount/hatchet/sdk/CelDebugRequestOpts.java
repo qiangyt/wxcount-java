@@ -4,5 +4,10 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import java.util.Map;
+
 public record CelDebugRequestOpts(
-    String expression, String input, String metadata, String payload) {}
+    String expression,
+    Map<String, Object> input,
+    Map<String, Object> filterPayload,
+    Map<String, String> additionalMetadata) {}

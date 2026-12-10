@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface CronsClient {
 
-  CronDto create(CronCreateOpts opts);
+  CronDto create(String workflowName, CronCreateOpts opts);
 
   List<CronDto> list();
 

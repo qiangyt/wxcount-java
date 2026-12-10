@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface SchedulesClient {
 
-  ScheduleDto create(ScheduleCreateOpts opts);
+  ScheduleDto create(String workflowName, ScheduleCreateOpts opts);
 
   List<ScheduleDto> list();
 
@@ -16,5 +16,9 @@ public interface SchedulesClient {
 
   ScheduleDto get(String id);
 
+  ScheduleDto update(String id, String triggerAt);
+
   boolean delete(String id);
+
+  ScheduleBulkDeleteResult bulkDelete(List<String> scheduledRunIds);
 }

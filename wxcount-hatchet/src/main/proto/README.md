@@ -1,16 +1,16 @@
 # Hatchet proto（vendored）
 
-本目录下的 `api-contracts/` 子目录是 **Hatchet engine v0.89.0** 的 proto 定义副本。
+本目录下的 `api-contracts/` 子目录是 **Hatchet engine v0.105.16** 的 proto 定义副本。
 
 ## 来源
 
 | 字段 | 值 |
 |---|---|
 | 上游仓库 | `hatchet-dev/hatchet` |
-| Tag | `v0.89.0` |
-| 来源 URL（tree） | https://github.com/hatchet-dev/hatchet/tree/v0.89.0/api-contracts |
-| 拉取日期 | 2026-06-23 |
-| 对齐 engine image | `gitea2.wxcount.com/docker/hatchet-lite:v0.89.0@sha256:8381ac46...`（镜像 tag 由 `kailash/.env` 的 `HATCHET_IMAGE` 自持，kailash-app 的 `SharedHatchetContainer` 消费；proto 版本与 engine tag 需人工保持一致） |
+| Tag | `v0.105.16` |
+| 来源 URL（tree） | https://github.com/hatchet-dev/hatchet/tree/v0.105.16/api-contracts |
+| 拉取日期 | 2026-09-07 |
+| 对齐 engine image | `gitea2.wxcount.com/docker/hatchet-lite:v0.105.16@sha256:e450739e...`（镜像 tag 由 `kailash/.env` 的 `HATCHET_IMAGE` 自持，kailash-app 的 `SharedHatchetContainer` 消费；proto 版本与 engine tag 需人工保持一致） |
 
 ## 为什么 vendored
 

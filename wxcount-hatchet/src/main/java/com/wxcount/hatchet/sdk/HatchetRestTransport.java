@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.hc.client5.http.classic.methods.HttpDelete;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.classic.methods.HttpPatch;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
 import org.apache.hc.client5.http.classic.methods.HttpPut;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -75,6 +76,13 @@ public final class HatchetRestTransport {
     return execute(httpPut, responseType);
   }
 
+  public <T> T patch(String path, Object requestBody, Class<T> responseType) {
+    HttpPatch httpPatch = new HttpPatch(buildUrl(path));
+    setJsonBody(httpPatch, requestBody);
+    httpPatch.setHeader("Authorization", "Bearer " + bearerToken);
+    return execute(httpPatch, responseType);
+  }
+
   public <T> T delete(String path, Class<T> responseType) {
     HttpDelete httpDelete = new HttpDelete(buildUrl(path));
     httpDelete.setHeader("Authorization", "Bearer " + bearerToken);
@@ -96,6 +104,13 @@ public final class HatchetRestTransport {
       return "";
     }
     return URLEncoder.encode(value, StandardCharsets.UTF_8);
+  }
+
+  static void requireTenantId(String tenantId, String forWhat) {
+    if (tenantId == null || tenantId.isBlank()) {
+      throw new HatchetArgumentException(
+          "tenantId must not be null or blank for " + forWhat + " (tenant-scoped endpoint)");
+    }
   }
 
   private void setJsonBody(

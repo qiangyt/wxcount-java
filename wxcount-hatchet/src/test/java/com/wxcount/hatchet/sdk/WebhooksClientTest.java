@@ -5,6 +5,7 @@
 package com.wxcount.hatchet.sdk;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,6 +17,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("WebhooksClient")
 class WebhooksClientTest {
 
+  private static final String TENANT_ID = "test-tenant-id";
+
   private MockHatchetHttpClient httpClient;
   private HatchetRestTransport transport;
   private WebhooksClient webhooksClient;
@@ -24,7 +27,54 @@ class WebhooksClientTest {
   void setUp() {
     httpClient = new MockHatchetHttpClient();
     transport = new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
-    webhooksClient = new DefaultWebhooksClient(transport);
+    webhooksClient = new DefaultWebhooksClient(transport, TENANT_ID);
+  }
+
+  @Nested
+  @DisplayName("list - list webhooks")
+  class ListTest {
+
+    @Test
+    @DisplayName("should GET the tenant-scoped webhooks endpoint and unwrap rows")
+    void shouldGetTenantScopedEndpointAndUnwrapRows() throws Exception {
+
+      httpClient.setResponse(
+          200,
+          "{\"rows\":["
+              + "{\"metadata\":{\"id\":\"wh-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"name\":\"github-push\","
+              + "\"sourceName\":\"github\",\"eventKeyExpression\":\"body.after\","
+              + "\"authType\":\"HMAC\"},"
+              + "{\"metadata\":{\"id\":\"wh-002\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"name\":\"stripe-payment\","
+              + "\"sourceName\":\"stripe\",\"eventKeyExpression\":\"body.id\","
+              + "\"authType\":\"BASIC\"}]}");
+
+      List<WebhookDto> result = webhooksClient.list();
+
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("GET");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/webhooks");
+      assertThat(result).hasSize(2);
+      assertThat(result.get(0).id()).isEqualTo("wh-001");
+      assertThat(result.get(0).name()).isEqualTo("github-push");
+      assertThat(result.get(0).sourceName()).isEqualTo("github");
+      assertThat(result.get(0).eventKeyExpression()).isEqualTo("body.after");
+      assertThat(result.get(1).id()).isEqualTo("wh-002");
+    }
+
+    @Test
+    @DisplayName("empty rows should return an empty collection")
+    void emptyRows_shouldReturnEmptyCollection() throws Exception {
+
+      httpClient.setResponse(200, "{\"rows\":[]}");
+
+      List<WebhookDto> result = webhooksClient.list();
+
+      assertThat(result).isEmpty();
+    }
   }
 
   @Nested
@@ -32,104 +82,169 @@ class WebhooksClientTest {
   class CreateTest {
 
     @Test
-    @DisplayName("should return the created webhook object")
-    void shouldReturnCreatedWebhook() throws Exception {
+    @DisplayName("should POST to the tenant-scoped webhooks endpoint")
+    void shouldPostToTenantScopedEndpoint() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"wh-001\",\"name\":\"order-events\",\"url\":\"https://example.com/hooks\",\"workflowIds\":[\"wf-001\",\"wf-002\"]}");
+          "{\"metadata\":{\"id\":\"wh-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"name\":\"github-push\",\"sourceName\":\"github\","
+              + "\"eventKeyExpression\":\"body.after\",\"scopeExpression\":\"body.repo == 'r'\","
+              + "\"authType\":\"HMAC\"}");
 
       WebhookCreateOpts opts =
-          new WebhookCreateOpts(
-              "order-events", "https://example.com/hooks", List.of("wf-001", "wf-002"));
+          WebhookCreateOpts.hmac(
+              "github-push", "github", "body.after", "sha256", "hex", "X-Signature", "secret");
       WebhookDto result = webhooksClient.create(opts);
 
-      assertThat(result).isNotNull();
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("POST");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/webhooks");
       assertThat(result.id()).isEqualTo("wh-001");
-      assertThat(result.name()).isEqualTo("order-events");
-      assertThat(result.url()).isEqualTo("https://example.com/hooks");
-      assertThat(result.workflowIds()).containsExactly("wf-001", "wf-002");
+      assertThat(result.name()).isEqualTo("github-push");
+      assertThat(result.authType()).isEqualTo("HMAC");
     }
 
     @Test
-    @DisplayName("a single workflow ID should create successfully")
-    void singleWorkflowId_shouldCreateSuccessfully() throws Exception {
+    @DisplayName("basic auth create should succeed")
+    void basicAuthCreate_shouldSucceed() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"wh-002\",\"name\":\"payment-events\",\"url\":\"https://payment.com/hook\",\"workflowIds\":[\"wf-003\"]}");
+          "{\"metadata\":{\"id\":\"wh-002\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"name\":\"stripe-payment\",\"sourceName\":\"stripe\","
+              + "\"eventKeyExpression\":\"body.id\",\"authType\":\"BASIC\"}");
 
       WebhookCreateOpts opts =
-          new WebhookCreateOpts("payment-events", "https://payment.com/hook", List.of("wf-003"));
+          WebhookCreateOpts.basic("stripe-payment", "stripe", "body.id", "user", "pass");
       WebhookDto result = webhooksClient.create(opts);
 
-      assertThat(result).isNotNull();
-      assertThat(result.workflowIds()).hasSize(1);
-      assertThat(result.workflowIds().get(0)).isEqualTo("wf-003");
+      assertThat(result.authType()).isEqualTo("BASIC");
     }
 
     @Test
-    @DisplayName("empty workflow ID list should throw an exception")
-    void emptyWorkflowIds_shouldThrowException() {
+    @DisplayName("HTTP 4xx should throw HatchetRpcException")
+    void http4xx_shouldThrowHatchetRpcException() {
 
-      httpClient.setResponse(400, "{\"error\":\"at least one workflow_id required\"}");
+      httpClient.setResponse(400, "{\"error\":\"invalid auth\"}");
 
       WebhookCreateOpts opts =
-          new WebhookCreateOpts("invalid-hook", "https://example.com/hook", List.of());
+          WebhookCreateOpts.apiKey("bad-hook", "github", "body.after", "X-Key", "k");
       assertThatThrownBy(() -> webhooksClient.create(opts))
           .isInstanceOf(HatchetRpcException.class)
           .hasMessageContaining("400");
-    }
-
-    @Test
-    @DisplayName("invalid URL should throw an exception")
-    void invalidUrl_shouldThrowException() {
-
-      httpClient.setResponse(400, "{\"error\":\"invalid url format\"}");
-
-      WebhookCreateOpts opts =
-          new WebhookCreateOpts("bad-url-hook", "not-a-valid-url", List.of("wf-001"));
-      assertThatThrownBy(() -> webhooksClient.create(opts))
-          .isInstanceOf(HatchetRpcException.class)
-          .hasMessageContaining("400");
-    }
-
-    @Test
-    @DisplayName("HTTP 5xx should throw HatchetRpcException")
-    void http5xx_shouldThrowHatchetRpcException() {
-
-      httpClient.setResponse(500, "{\"error\":\"internal server error\"}");
-
-      WebhookCreateOpts opts =
-          new WebhookCreateOpts("failing-hook", "https://example.com/hook", List.of("wf-001"));
-      assertThatThrownBy(() -> webhooksClient.create(opts))
-          .isInstanceOf(HatchetRpcException.class)
-          .hasMessageContaining("500");
     }
   }
 
   @Nested
-  @DisplayName("Create flow - end-to-end test")
-  class CreateFlowTest {
+  @DisplayName("get - get a webhook by name")
+  class GetTest {
 
     @Test
-    @DisplayName("full create flow: verify the completeness of the returned webhook object")
-    void fullCreateFlow_shouldReturnCompleteWebhook() throws Exception {
+    @DisplayName("should GET the tenant-scoped webhook by name")
+    void shouldGetWebhookByName() throws Exception {
 
       httpClient.setResponse(
           200,
-          "{\"id\":\"wh-e2e\",\"name\":\"e2e-webhook\",\"url\":\"https://e2e.example.com/hook\",\"workflowIds\":[\"wf-001\",\"wf-002\"]}");
+          "{\"metadata\":{\"id\":\"wh-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"name\":\"github-push\",\"sourceName\":\"github\","
+              + "\"eventKeyExpression\":\"body.after\",\"authType\":\"HMAC\"}");
 
-      WebhookCreateOpts opts =
-          new WebhookCreateOpts(
-              "e2e-webhook", "https://e2e.example.com/hook", List.of("wf-001", "wf-002"));
-      WebhookDto result = webhooksClient.create(opts);
+      WebhookDto result = webhooksClient.get("github-push");
 
-      assertThat(result).isNotNull();
-      assertThat(result.id()).isEqualTo("wh-e2e");
-      assertThat(result.name()).isEqualTo("e2e-webhook");
-      assertThat(result.url()).isEqualTo("https://e2e.example.com/hook");
-      assertThat(result.workflowIds()).containsExactly("wf-001", "wf-002");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/webhooks/github-push");
+      assertThat(result.id()).isEqualTo("wh-001");
+    }
+
+    @Test
+    @DisplayName("non-existent name should throw an exception")
+    void nonExistentName_shouldThrowException() {
+
+      httpClient.setResponse(404, "{\"error\":\"webhook not found\"}");
+
+      assertThatThrownBy(() -> webhooksClient.get("nonexistent"))
+          .isInstanceOf(HatchetRpcException.class)
+          .hasMessageContaining("404");
+    }
+  }
+
+  @Nested
+  @DisplayName("update - update a webhook by name")
+  class UpdateTest {
+
+    @Test
+    @DisplayName("should PATCH the tenant-scoped webhook by name")
+    void shouldPatchWebhookByName() throws Exception {
+
+      httpClient.setResponse(
+          200,
+          "{\"metadata\":{\"id\":\"wh-001\"},\"tenantId\":\""
+              + TENANT_ID
+              + "\",\"name\":\"github-push\",\"sourceName\":\"github\","
+              + "\"eventKeyExpression\":\"body.sha\",\"authType\":\"HMAC\"}");
+
+      WebhookDto result =
+          webhooksClient.update(
+              "github-push", new WebhookUpdateOpts("body.sha", null, Map.of("k", "v"), null));
+
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("PATCH");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/webhooks/github-push");
+      assertThat(result.eventKeyExpression()).isEqualTo("body.sha");
+    }
+  }
+
+  @Nested
+  @DisplayName("delete - delete a webhook by name")
+  class DeleteTest {
+
+    @Test
+    @DisplayName("should DELETE the tenant-scoped webhook by name")
+    void shouldDeleteWebhookByName() throws Exception {
+
+      httpClient.setResponse(200, "{}");
+
+      boolean result = webhooksClient.delete("github-push");
+
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("DELETE");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/webhooks/github-push");
+      assertThat(result).isTrue();
+    }
+  }
+
+  @Nested
+  @DisplayName("fail-fast - tenantId must be configured")
+  class FailFastTest {
+
+    @Test
+    @DisplayName("null tenantId should throw HatchetArgumentException without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      WebhooksClient client = new DefaultWebhooksClient(transport, null);
+      assertThatThrownBy(() -> client.list()).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
+
+    @Test
+    @DisplayName("blank tenantId should throw HatchetArgumentException without sending a request")
+    void blankTenantId_shouldThrowWithoutRequest() {
+      WebhooksClient client = new DefaultWebhooksClient(transport, " ");
+      assertThatThrownBy(() -> client.create(WebhookCreateOpts.basic("n", "s", "e", "u", "p")))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
+
+    @Test
+    @DisplayName("all methods should fail fast when tenantId is missing")
+    void allMethods_shouldFailFast() {
+      WebhooksClient client = new DefaultWebhooksClient(transport, null);
+      assertThatThrownBy(() -> client.get("n")).isInstanceOf(HatchetArgumentException.class);
+      assertThatThrownBy(() -> client.delete("n")).isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 }

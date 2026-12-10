@@ -4,4 +4,25 @@
  */
 package com.wxcount.hatchet.sdk;
 
-public record CronDto(String id, String name, String workflowId, String cron) {}
+import java.util.Map;
+
+public record CronDto(
+    Metadata metadata,
+    String tenantId,
+    String workflowVersionId,
+    String workflowId,
+    String workflowName,
+    String cron,
+    String name,
+    Map<String, Object> input,
+    Map<String, String> additionalMetadata,
+    boolean enabled,
+    String method,
+    Integer priority) {
+
+  public record Metadata(String id, String createdAt, String updatedAt) {}
+
+  public String id() {
+    return metadata == null ? null : metadata.id();
+  }
+}

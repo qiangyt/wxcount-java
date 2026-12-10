@@ -4,6 +4,7 @@
  */
 package com.wxcount.hatchet.sdk;
 
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -15,6 +16,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("CelClient")
 class CelClientTest {
 
+  private static final String TENANT_ID = "test-tenant-id";
+
   private MockHatchetHttpClient httpClient;
   private HatchetRestTransport transport;
   private CelClient celClient;
@@ -23,7 +26,7 @@ class CelClientTest {
   void setUp() {
     httpClient = new MockHatchetHttpClient();
     transport = new HatchetRestTransport("http://localhost:8080", "test-token", httpClient);
-    celClient = new DefaultCelClient(transport);
+    celClient = new DefaultCelClient(transport, TENANT_ID);
   }
 
   @Nested
@@ -31,67 +34,54 @@ class CelClientTest {
   class DebugTest {
 
     @Test
-    @DisplayName("should successfully evaluate a valid CEL expression")
-    void shouldEvaluateValidExpression() throws Exception {
+    @DisplayName("should POST to the tenant-scoped cel debug endpoint")
+    void shouldPostToTenantScopedEndpoint() throws Exception {
 
-      httpClient.setResponse(
-          200, "{\"success\":true,\"value\":\"42\",\"evaluatedExpression\":\"input.age > 18\"}");
+      httpClient.setResponse(200, "{\"status\":\"success\",\"output\":true}");
 
-      CelDebugResultDto result = celClient.debug("input.age > 18", "{\"age\":42}");
+      CelDebugRequestOpts opts =
+          new CelDebugRequestOpts("input.age > 18", Map.of("age", 42), Map.of(), Map.of("k", "v"));
+      CelDebugResultDto result = celClient.debug(opts);
 
-      assertThat(result).isNotNull();
-      assertThat(result.success()).isTrue();
-      assertThat(result.value()).isEqualTo("42");
-      assertThat(result.errorMessage()).isNull();
-      assertThat(result.evaluatedExpression()).isEqualTo("input.age > 18");
+      assertThat(httpClient.getLastRequest().getMethod()).isEqualTo("POST");
+      assertThat(httpClient.getLastRequest().getRequestUri())
+          .isEqualTo("/api/v1/stable/tenants/" + TENANT_ID + "/cel/debug");
+      assertThat(result.status()).isEqualTo("success");
+      assertThat(result.output()).isTrue();
+      assertThat(result.error()).isNull();
     }
 
     @Test
-    @DisplayName("invalid expression should return success=false")
-    void invalidExpression_shouldReturnFalseSuccess() throws Exception {
+    @DisplayName("error evaluation should return status=error with message")
+    void errorEvaluation_shouldReturnErrorStatus() throws Exception {
 
-      httpClient.setResponse(
-          200,
-          "{\"success\":false,\"value\":null,\"errorMessage\":\"invalid expression syntax\",\"evaluatedExpression\":\"invalid.syntax\"}");
+      httpClient.setResponse(200, "{\"status\":\"error\",\"error\":\"invalid expression syntax\"}");
 
-      CelDebugResultDto result = celClient.debug("invalid.syntax", null);
+      CelDebugRequestOpts opts =
+          new CelDebugRequestOpts("invalid.syntax", Map.of(), Map.of(), Map.of());
+      CelDebugResultDto result = celClient.debug(opts);
 
-      assertThat(result.success()).isFalse();
-      assertThat(result.errorMessage()).isEqualTo("invalid expression syntax");
+      assertThat(result.status()).isEqualTo("error");
+      assertThat(result.error()).isEqualTo("invalid expression syntax");
+      assertThat(result.output()).isNull();
     }
 
     @Test
-    @DisplayName("expression with metadata should evaluate correctly")
-    void expressionWithMetadata_shouldEvaluateCorrectly() throws Exception {
+    @DisplayName("expression with filter payload and metadata should evaluate")
+    void expressionWithPayloadAndMetadata_shouldEvaluate() throws Exception {
 
-      httpClient.setResponse(
-          200,
-          "{\"success\":true,\"value\":\"tenant-001\",\"evaluatedExpression\":\"input.tenant == metadata.tenant\"}");
+      httpClient.setResponse(200, "{\"status\":\"success\",\"output\":true}");
 
-      CelDebugResultDto result =
-          celClient.debug(
-              "input.tenant == metadata.tenant",
-              "{\"tenant\":\"tenant-001\"}",
-              "{\"tenant\":\"tenant-001\"}",
-              null);
+      CelDebugRequestOpts opts =
+          new CelDebugRequestOpts(
+              "input.tenant == metadata.tenant && payload.enabled",
+              Map.of("tenant", "tenant-001"),
+              Map.of("enabled", true),
+              Map.of("tenant", "tenant-001"));
+      CelDebugResultDto result = celClient.debug(opts);
 
-      assertThat(result.success()).isTrue();
-      assertThat(result.value()).isEqualTo("tenant-001");
-    }
-
-    @Test
-    @DisplayName("expression with payload should evaluate correctly")
-    void expressionWithPayload_shouldEvaluateCorrectly() throws Exception {
-
-      httpClient.setResponse(
-          200,
-          "{\"success\":true,\"value\":\"true\",\"evaluatedExpression\":\"payload.enabled == true\"}");
-
-      CelDebugResultDto result =
-          celClient.debug("payload.enabled == true", null, null, "{\"enabled\":true}");
-
-      assertThat(result.success()).isTrue();
-      assertThat(result.value()).isEqualTo("true");
+      assertThat(result.status()).isEqualTo("success");
+      assertThat(result.output()).isTrue();
     }
 
     @Test
@@ -100,27 +90,35 @@ class CelClientTest {
 
       httpClient.setResponse(400, "{\"error\":\"invalid expression\"}");
 
-      assertThatThrownBy(() -> celClient.debug("invalid", null))
+      CelDebugRequestOpts opts = new CelDebugRequestOpts("invalid", Map.of(), Map.of(), Map.of());
+      assertThatThrownBy(() -> celClient.debug(opts))
           .isInstanceOf(HatchetRpcException.class)
           .hasMessageContaining("400");
     }
   }
 
   @Nested
-  @DisplayName("debug - simplified method")
-  class DebugSimplifiedTest {
+  @DisplayName("fail-fast - tenantId must be configured")
+  class FailFastTest {
 
     @Test
-    @DisplayName("two-arg version should call the four-arg version")
-    void twoParamVersion_shouldCallFourParamVersion() throws Exception {
+    @DisplayName("null tenantId should throw HatchetArgumentException without sending a request")
+    void nullTenantId_shouldThrowWithoutRequest() {
+      CelClient client = new DefaultCelClient(transport, null);
+      assertThatThrownBy(
+              () -> client.debug(new CelDebugRequestOpts("e", Map.of(), Map.of(), Map.of())))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
+    }
 
-      httpClient.setResponse(
-          200, "{\"success\":true,\"value\":\"true\",\"evaluatedExpression\":\"input.active\"}");
-
-      CelDebugResultDto result = celClient.debug("input.active", "{\"active\":true}");
-
-      assertThat(result.success()).isTrue();
-      assertThat(result.value()).isEqualTo("true");
+    @Test
+    @DisplayName("blank tenantId should throw HatchetArgumentException without sending a request")
+    void blankTenantId_shouldThrowWithoutRequest() {
+      CelClient client = new DefaultCelClient(transport, "");
+      assertThatThrownBy(
+              () -> client.debug(new CelDebugRequestOpts("e", Map.of(), Map.of(), Map.of())))
+          .isInstanceOf(HatchetArgumentException.class);
+      assertThat(httpClient.getLastRequest()).isNull();
     }
   }
 }

@@ -4,4 +4,15 @@
  */
 package com.wxcount.hatchet.sdk;
 
-public record ScheduleCreateOpts(String name, String workflowId, String cron) {}
+import java.util.Map;
+
+public record ScheduleCreateOpts(
+    Map<String, Object> input,
+    Map<String, String> additionalMetadata,
+    String triggerAt,
+    Integer priority) {
+
+  public ScheduleCreateOpts(String triggerAt) {
+    this(Map.of(), Map.of(), triggerAt, null);
+  }
+}

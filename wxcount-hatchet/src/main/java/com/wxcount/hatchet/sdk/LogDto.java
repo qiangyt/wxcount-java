@@ -5,4 +5,10 @@
 package com.wxcount.hatchet.sdk;
 
 public record LogDto(
-    String id, String runId, String action, String actor, String message, Long createdAt) {}
+    String createdAt,
+    String message,
+    String taskExternalId,
+    String taskDisplayName,
+    Integer retryCount,
+    Integer attempt,
+    LogListOpts.LogLevel level) {}
