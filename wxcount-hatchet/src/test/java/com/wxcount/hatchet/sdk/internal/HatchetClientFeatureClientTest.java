@@ -143,7 +143,8 @@ class HatchetClientFeatureClientTest {
     void crons_multipleCalls_returnsSameInstance() {
       CronsClient first = hatchetClient.crons();
       CronsClient second = hatchetClient.crons();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -151,7 +152,8 @@ class HatchetClientFeatureClientTest {
     void schedules_multipleCalls_returnsSameInstance() {
       SchedulesClient first = hatchetClient.schedules();
       SchedulesClient second = hatchetClient.schedules();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -159,7 +161,8 @@ class HatchetClientFeatureClientTest {
     void rateLimits_multipleCalls_returnsSameInstance() {
       RateLimitsClient first = hatchetClient.rateLimits();
       RateLimitsClient second = hatchetClient.rateLimits();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -167,7 +170,8 @@ class HatchetClientFeatureClientTest {
     void runs_multipleCalls_returnsSameInstance() {
       RunsClient first = hatchetClient.runs();
       RunsClient second = hatchetClient.runs();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -175,7 +179,8 @@ class HatchetClientFeatureClientTest {
     void workers_multipleCalls_returnsSameInstance() {
       WorkersClient first = hatchetClient.workers();
       WorkersClient second = hatchetClient.workers();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -183,7 +188,8 @@ class HatchetClientFeatureClientTest {
     void workflows_multipleCalls_returnsSameInstance() {
       WorkflowsClient first = hatchetClient.workflows();
       WorkflowsClient second = hatchetClient.workflows();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -191,7 +197,8 @@ class HatchetClientFeatureClientTest {
     void filters_multipleCalls_returnsSameInstance() {
       FiltersClient first = hatchetClient.filters();
       FiltersClient second = hatchetClient.filters();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -199,7 +206,8 @@ class HatchetClientFeatureClientTest {
     void logs_multipleCalls_returnsSameInstance() {
       LogsClient first = hatchetClient.logs();
       LogsClient second = hatchetClient.logs();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -207,7 +215,8 @@ class HatchetClientFeatureClientTest {
     void webhooks_multipleCalls_returnsSameInstance() {
       WebhooksClient first = hatchetClient.webhooks();
       WebhooksClient second = hatchetClient.webhooks();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -215,7 +224,8 @@ class HatchetClientFeatureClientTest {
     void metrics_multipleCalls_returnsSameInstance() {
       MetricsClient first = hatchetClient.metrics();
       MetricsClient second = hatchetClient.metrics();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -223,7 +233,8 @@ class HatchetClientFeatureClientTest {
     void cel_multipleCalls_returnsSameInstance() {
       CelClient first = hatchetClient.cel();
       CelClient second = hatchetClient.cel();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
 
     @Test
@@ -231,7 +242,8 @@ class HatchetClientFeatureClientTest {
     void tenant_multipleCalls_returnsSameInstance() {
       TenantClient first = hatchetClient.tenant();
       TenantClient second = hatchetClient.tenant();
-      assertThat(second).isSameAs(first);
+      assertThat(second)
+          .isSameAs(first);
     }
   }
 
