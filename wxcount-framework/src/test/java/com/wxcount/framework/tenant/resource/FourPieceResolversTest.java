@@ -283,8 +283,7 @@ class FourPieceResolversTest {
 
     TenantAccessor accessorMock = mock(TenantAccessor.class);
     TenantAccessor.TenantInfo tenantInfo =
-        new TenantAccessor.TenantInfo(
-            "yuncui", "yuncui", "active", "uuid-yuncui", "token-yuncui");
+        new TenantAccessor.TenantInfo("yuncui", "yuncui", "active", "uuid-yuncui", "token-yuncui");
     when(accessorMock.findByCode(eq("yuncui"))).thenReturn(java.util.Optional.of(tenantInfo));
 
     StubResolver resolver =

@@ -77,8 +77,7 @@ class JsonBroadcastMessageSerializerTest {
   @Test
   @DisplayName("null payload: serializePayload -> null + deserializePayload -> null")
   void null_payload_round_trip() {
-    BroadcastEvent event =
-        new BroadcastEvent("notify", null, "yuncui", "inst-uuid-1", 1751000000L);
+    BroadcastEvent event = new BroadcastEvent("notify", null, "yuncui", "inst-uuid-1", 1751000000L);
 
     assertThat(serializer.serializePayload(null)).isNull();
     assertThat(serializer.deserializePayload(event, SamplePayload.class)).isNull();
