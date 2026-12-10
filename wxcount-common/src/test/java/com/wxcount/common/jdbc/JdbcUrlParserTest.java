@@ -4,6 +4,8 @@
  */
 package com.wxcount.common.jdbc;
 
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.BadRequestException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -545,12 +547,17 @@ class JdbcUrlParserTest {
   }
 
   @Test
-  @DisplayName("exception is an IllegalArgumentException so callers are not forced to catch it")
-  void testExceptionIsIllegalArgumentException() {
-    assertTrue(new JdbcUrlParseException("x") instanceof IllegalArgumentException);
-    assertTrue(
-        new JdbcUrlParseException("x", new RuntimeException("cause"))
-            instanceof IllegalArgumentException);
+  @DisplayName("exception is a unified-hierarchy BadRequestException carrying SYS-3007 (400)")
+  void testExceptionIsUnifiedHierarchyBadRequest() {
+    JdbcUrlParseException e = new JdbcUrlParseException("x");
+    assertTrue(e instanceof BadRequestException);
+    assertEquals(SystemErrorCode.INVALID_ARGUMENT, e.getErrorCode());
+    assertEquals(400, e.getHttpStatus());
+    assertEquals("x", e.getMessage());
+
+    JdbcUrlParseException withCause = new JdbcUrlParseException("x", new RuntimeException("cause"));
+    assertTrue(withCause instanceof BadRequestException);
+    assertEquals(SystemErrorCode.INVALID_ARGUMENT, withCause.getErrorCode());
   }
 
   private static void assertParseFails(String url, String messageFragment) {

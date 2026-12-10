@@ -7,6 +7,8 @@ package com.wxcount.ijsonrpc;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.IOException;
 import java.time.Duration;
@@ -575,17 +577,17 @@ class JsonRpcServerTest {
     WebSocketSession session = openSession(server, "agent-1");
 
     assertThatThrownBy(() -> server.invoke("agent-1", "x.y", null, (Duration) null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> server.invoke("agent-1", "x.y", null, Duration.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> server.invoke("agent-1", "x.y", null, Duration.ofMillis(-5)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> server.invoke("agent-1", null, null, Duration.ofSeconds(1)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> server.invoke("agent-1", " ", null, Duration.ofSeconds(1)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> server.invoke(null, "x.y", null, Duration.ofSeconds(1)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     verify(session, never()).sendMessage(any());
   }
 
@@ -632,7 +634,7 @@ class JsonRpcServerTest {
 
     assertThatCode(server::shutdown).as("幂等").doesNotThrowAnyException();
     assertThatThrownBy(() -> server.handler().afterConnectionEstablished(mockSession("agent-3")))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InternalErrorException.class);
   }
 
   @Test

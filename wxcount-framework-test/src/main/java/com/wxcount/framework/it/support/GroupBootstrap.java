@@ -4,6 +4,9 @@
  */
 package com.wxcount.framework.it.support;
 
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.client.test.KailashSlotExtension;
 import com.wxcount.kailash.plugin.pg.PgSeedSpec;
@@ -39,7 +42,8 @@ public final class GroupBootstrap {
     if (host != null && !host.isBlank() && port != null && !port.isBlank()) {
       return "http://" + host.trim() + ":" + port.trim();
     }
-    throw new IllegalStateException(
+    throw new InternalErrorException(
+        SystemErrorCode.CONFIGURATION_ERROR,
         "KAILASH_HOST/KAILASH_API_PORT is not set (Kailash is a shared external deployment "
             + "since 2026-09-29; connection params live in the repo-root .env — 仓自足模型 "
             + "（2026-10-04 起）各仓自持 .env/.env.local 两层，非 workspace 根）. "
@@ -89,7 +93,8 @@ public final class GroupBootstrap {
 
   public static String rabbitUri(KailashSlotExtension slot) {
     if (slot.slot() == null) {
-      throw new IllegalStateException(
+      throw new InternalErrorException(
+          SystemErrorCode.ILLEGAL_STATE,
           "rabbit slot not acquired — call acquireNow() (or declare @RegisterExtension and let"
               + " beforeAll acquire) before reading the amqp uri");
     }
@@ -118,7 +123,8 @@ public final class GroupBootstrap {
 
   static String requireE2ePassword(String password) {
     if (password == null || password.isBlank()) {
-      throw new IllegalStateException(
+      throw new InternalErrorException(
+          SystemErrorCode.CONFIGURATION_ERROR,
           "KAILASH_CLIENT_PASSWORD is not set (Kailash acquire requires auth since 2026-09-02). "
               + "Fix: export KAILASH_CLIENT_PASSWORD=<value from the repo-root .env.local — 仓自足模型 "
               + "（2026-10-04 起）各仓自持，非 workspace 根>, or run via the "
@@ -139,7 +145,8 @@ public final class GroupBootstrap {
   public static String bootstrap(
       DynamicPropertyRegistry registry, GroupSpec spec, String tenantBucketPrefix) {
     if (tenantBucketPrefix == null || tenantBucketPrefix.isBlank()) {
-      throw new IllegalArgumentException(
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT,
           "tenantBucketPrefix must not be empty (default: \"tenant-\")");
     }
     String suffix =
@@ -229,8 +236,10 @@ public final class GroupBootstrap {
         spec.seedHook().seed(ds, tenantSchemas, sharedSchema);
       }
     } catch (Exception e) {
-      throw new IllegalStateException(
-          "[GroupBootstrap] bootstrap failed, group=" + spec.groupName(), e);
+      throw new InternalErrorException(
+          SystemErrorCode.ILLEGAL_STATE,
+          "[GroupBootstrap] bootstrap failed, group=" + spec.groupName(),
+          e);
     }
   }
 

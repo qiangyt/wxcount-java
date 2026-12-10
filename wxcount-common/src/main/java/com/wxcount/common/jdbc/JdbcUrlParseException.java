@@ -4,13 +4,16 @@
  */
 package com.wxcount.common.jdbc;
 
-public class JdbcUrlParseException extends IllegalArgumentException {
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.BadRequestException;
+
+public class JdbcUrlParseException extends BadRequestException {
 
   public JdbcUrlParseException(String message) {
-    super(message);
+    super(SystemErrorCode.INVALID_ARGUMENT, message);
   }
 
   public JdbcUrlParseException(String message, Throwable cause) {
-    super(message, cause);
+    super(SystemErrorCode.INVALID_ARGUMENT, message, cause);
   }
 }

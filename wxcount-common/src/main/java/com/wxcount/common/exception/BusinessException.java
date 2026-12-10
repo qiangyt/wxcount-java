@@ -32,6 +32,10 @@ public class BusinessException extends BaseException {
     super(errorCode, null, args, cause);
   }
 
+  public BusinessException(ErrorCode errorCode, String overrideMessage, Object[] args) {
+    super(errorCode, overrideMessage, args);
+  }
+
   public BusinessException(
       ErrorCode errorCode, String overrideMessage, Object[] args, Throwable cause) {
     super(errorCode, overrideMessage, args, cause);

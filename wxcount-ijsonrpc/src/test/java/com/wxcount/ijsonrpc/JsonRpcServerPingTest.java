@@ -4,6 +4,7 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.IOException;
 import java.time.Duration;
@@ -163,11 +164,11 @@ class JsonRpcServerPingTest {
   @Test
   void nonPositiveSilenceWindowIsRejected() {
     assertThatThrownBy(() -> new JsonRpcServer(JacksonHelper.DEFAULT, Duration.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> new JsonRpcServer(JacksonHelper.DEFAULT, Duration.ofMillis(-1)))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
     assertThatThrownBy(() -> new JsonRpcServer(JacksonHelper.DEFAULT, null))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(BadRequestException.class);
   }
 
   private static void awaitTrue(long timeoutMs, String what, BooleanSupplier condition) {

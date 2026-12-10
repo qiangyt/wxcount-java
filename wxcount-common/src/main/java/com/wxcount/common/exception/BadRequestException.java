@@ -28,6 +28,15 @@ public class BadRequestException extends BusinessException {
     super(errorCode, overrideMessage, cause);
   }
 
+  public BadRequestException(ErrorCode errorCode, String overrideMessage, Object[] args) {
+    super(errorCode, overrideMessage, args);
+  }
+
+  public BadRequestException(
+      ErrorCode errorCode, String overrideMessage, Object[] args, Throwable cause) {
+    super(errorCode, overrideMessage, args, cause);
+  }
+
   @Override
   protected void validateHttpStatus(ErrorCode errorCode) {
     requireExactHttpStatus(errorCode, 400);

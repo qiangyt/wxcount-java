@@ -6,6 +6,8 @@ package com.wxcount.hatchet;
 
 import com.hatchet.v1.workflows.AdminServiceGrpc;
 import com.hatchet.workflows.WorkflowServiceGrpc;
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.hatchet.sdk.HatchetClient;
 import com.wxcount.hatchet.sdk.PojoStructMapper;
 import com.wxcount.hatchet.sdk.Workflow;
@@ -113,7 +115,9 @@ public class HatchetTenantWorkerManager {
               .findByCode(lookupCode)
               .orElseThrow(
                   () ->
-                      new IllegalStateException("tenant not found after self-heal: " + lookupCode));
+                      new InternalErrorException(
+                          SystemErrorCode.ILLEGAL_STATE,
+                          "tenant not found after self-heal: " + lookupCode));
       effectiveToken = updatedTenant.hatchetToken();
       currentTenant = updatedTenant;
     } else if (effectiveToken == null || effectiveToken.isBlank()) {
@@ -129,7 +133,10 @@ public class HatchetTenantWorkerManager {
           tenantAccessor
               .findByCode(lookupCode2)
               .orElseThrow(
-                  () -> new IllegalStateException("tenant not found after mint: " + lookupCode2));
+                  () ->
+                      new InternalErrorException(
+                          SystemErrorCode.ILLEGAL_STATE,
+                          "tenant not found after mint: " + lookupCode2));
       effectiveToken = updatedTenant.hatchetToken();
       currentTenant = updatedTenant;
     }

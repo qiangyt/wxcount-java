@@ -4,6 +4,8 @@
  */
 package com.wxcount.framework.it.support;
 
+import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.kailash.client.test.KailashSlot;
 import com.wxcount.kailash.client.test.KailashSlotExtension;
 import com.wxcount.kailash.plugin.pg.PgSlotSpec;
@@ -54,44 +56,44 @@ class GroupBootstrapStaticsTest {
   }
 
   @Test
-  @DisplayName("bootstrap：tenantBucketPrefix=null → IllegalArgumentException（不触网）")
+  @DisplayName("bootstrap：tenantBucketPrefix=null → BadRequestException（不触网）")
   void bootstrap_nullPrefix_throws() {
     GroupSpec spec = new GroupSpec("ut", List.of(), false, null);
     DynamicPropertyRegistry registry = (name, supplier) -> {};
 
     assertThatThrownBy(() -> GroupBootstrap.bootstrap(registry, spec, null))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(BadRequestException.class)
         .hasMessageContaining("tenantBucketPrefix");
   }
 
   @Test
-  @DisplayName("bootstrap：tenantBucketPrefix=blank → IllegalArgumentException（不触网）")
+  @DisplayName("bootstrap：tenantBucketPrefix=blank → BadRequestException（不触网）")
   void bootstrap_blankPrefix_throws() {
     GroupSpec spec = new GroupSpec("ut", List.of(), false, null);
     DynamicPropertyRegistry registry = (name, supplier) -> {};
 
     assertThatThrownBy(() -> GroupBootstrap.bootstrap(registry, spec, "   "))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(BadRequestException.class)
         .hasMessageContaining("tenantBucketPrefix");
   }
 
   @Test
-  @DisplayName("requireE2ePassword：null → IllegalStateException，消息含补配指引")
+  @DisplayName("requireE2ePassword：null → InternalErrorException，消息含补配指引")
   void requireE2ePassword_null_throws() {
     assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword(null))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_CLIENT_PASSWORD")
         .hasMessageContaining("build.py");
   }
 
   @Test
-  @DisplayName("requireE2ePassword：空白（含纯空格）→ IllegalStateException")
+  @DisplayName("requireE2ePassword：空白（含纯空格）→ InternalErrorException")
   void requireE2ePassword_blank_throws() {
     assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword(""))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_CLIENT_PASSWORD");
     assertThatThrownBy(() -> GroupBootstrap.requireE2ePassword("   "))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_CLIENT_PASSWORD");
   }
 
@@ -102,20 +104,20 @@ class GroupBootstrapStaticsTest {
   }
 
   @Test
-  @DisplayName("resolveKailashBaseUrl：host/port 任一缺失或空白 → IllegalStateException，消息含补配指引")
+  @DisplayName("resolveKailashBaseUrl：host/port 任一缺失或空白 → InternalErrorException，消息含补配指引")
   void resolveKailashBaseUrl_missing_throws() {
     assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl(null, "48080"))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_HOST")
         .hasMessageContaining("build.py");
     assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("10.255.0.1", null))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_API_PORT");
     assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("   ", "48080"))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_API_PORT");
     assertThatThrownBy(() -> GroupBootstrap.resolveKailashBaseUrl("10.255.0.1", "  "))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("KAILASH_API_PORT");
   }
 
@@ -148,7 +150,7 @@ class GroupBootstrapStaticsTest {
   }
 
   @Test
-  @DisplayName("bootstrap：租户非空建 suffix 映射后 Flyway 连库失败 → 包装 IllegalStateException fail-fast")
+  @DisplayName("bootstrap：租户非空建 suffix 映射后 Flyway 连库失败 → 包装 InternalErrorException fail-fast")
   void bootstrap_tenantsFlywayConnectFailure_failsFastWrapped() {
     GroupSpec spec = new GroupSpec("ut", List.of("ta"), false, null);
     String pgSlotId = "slot-ut-bootstrap-" + System.nanoTime();
@@ -172,7 +174,7 @@ class GroupBootstrapStaticsTest {
           .thenReturn(pgExt);
 
       assertThatThrownBy(() -> GroupBootstrap.bootstrap((name, supplier) -> {}, spec, "tenant-"))
-          .isInstanceOf(IllegalStateException.class)
+          .isInstanceOf(InternalErrorException.class)
           .hasMessageContaining("[GroupBootstrap] bootstrap failed, group=ut")
 
           .hasCauseInstanceOf(Exception.class);
@@ -205,11 +207,11 @@ class GroupBootstrapStaticsTest {
   }
 
   @Test
-  @DisplayName("rabbitUri：slot 未 acquire（slot()=null）→ IllegalStateException fail-fast")
+  @DisplayName("rabbitUri：slot 未 acquire（slot()=null）→ InternalErrorException fail-fast")
   void rabbitUri_notAcquired_failsFast() {
     KailashSlotExtension notAcquired = GroupBootstrap.rabbitExtension("ut_not_acquired");
     assertThatThrownBy(() -> GroupBootstrap.rabbitUri(notAcquired))
-        .isInstanceOf(IllegalStateException.class)
+        .isInstanceOf(InternalErrorException.class)
         .hasMessageContaining("acquireNow");
   }
 

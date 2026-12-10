@@ -4,6 +4,7 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.exception.BadRequestException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,11 +14,9 @@ class PingPolicyTest {
 
   @Test
   void nonPositiveValuesAreRejected() {
-    assertThatThrownBy(() -> new PingPolicy(0, 30_000))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new PingPolicy(10_000, 0))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new PingPolicy(-1, -1)).isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new PingPolicy(0, 30_000)).isInstanceOf(BadRequestException.class);
+    assertThatThrownBy(() -> new PingPolicy(10_000, 0)).isInstanceOf(BadRequestException.class);
+    assertThatThrownBy(() -> new PingPolicy(-1, -1)).isInstanceOf(BadRequestException.class);
   }
 
   @Test

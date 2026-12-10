@@ -4,6 +4,7 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.exception.BadRequestException;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,17 +40,16 @@ class ReconnectPolicyTest {
   void nonPositiveInitialBackoffIsRejected() {
 
     assertThatThrownBy(() -> new ReconnectPolicy(0, 5000))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(BadRequestException.class)
         .hasMessageContaining("initialBackoffMs");
-    assertThatThrownBy(() -> new ReconnectPolicy(-1, 5000))
-        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new ReconnectPolicy(-1, 5000)).isInstanceOf(BadRequestException.class);
   }
 
   @Test
   void maxBackoffBelowInitialIsRejected() {
 
     assertThatThrownBy(() -> new ReconnectPolicy(3000, 1000))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(BadRequestException.class)
         .hasMessageContaining("maxBackoffMs");
   }
 

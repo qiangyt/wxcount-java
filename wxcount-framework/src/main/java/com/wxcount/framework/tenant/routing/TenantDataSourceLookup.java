@@ -4,6 +4,7 @@
  */
 package com.wxcount.framework.tenant.routing;
 
+import com.wxcount.common.error.SystemErrorCode;
 import com.wxcount.common.exception.BadRequestException;
 import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.framework.event.EventBroadcaster;
@@ -71,7 +72,8 @@ public class TenantDataSourceLookup implements DisposableBean {
     this.sharedDataSource = sharedDataSource;
     TenantDirectoryPort port = tenantDirectoryPort.getIfAvailable();
     if (port == null) {
-      throw new IllegalStateException(
+      throw new InternalErrorException(
+          SystemErrorCode.CONFIGURATION_ERROR,
           "routing enabled requires TenantDirectoryPort bean"
               + " (wxcount.tenant.routing.enabled=true): register a TenantDirectoryPort"
               + " implementation supplying the routable tenant directory");

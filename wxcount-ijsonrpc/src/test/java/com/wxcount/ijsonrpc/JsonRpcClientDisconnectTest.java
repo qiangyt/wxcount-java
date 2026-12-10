@@ -4,6 +4,7 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.common.json.JacksonHelper;
 import java.io.IOException;
 import java.net.URI;
@@ -137,7 +138,7 @@ class JsonRpcClientDisconnectTest {
     client.shutdown();
     verify(session, timeout(1_000)).close(CloseStatus.GOING_AWAY);
     assertThatThrownBy(() -> client.connect(URI_ENDPOINT, AUTH))
-        .isInstanceOf(IllegalStateException.class);
+        .isInstanceOf(InternalErrorException.class);
 
     assertThatCode(() -> client.shutdown()).doesNotThrowAnyException();
     new JsonRpcClientHandler(client, Runnable::run)

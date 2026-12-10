@@ -4,6 +4,8 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.common.json.Jackson;
 import java.net.URI;
 import java.util.Map;
@@ -132,7 +134,7 @@ public class JsonRpcClient {
 
   public void connect(URI uri, String authorizationHeader) {
     if (stopped.get()) {
-      throw new IllegalStateException("client already shut down");
+      throw new InternalErrorException(SystemErrorCode.ILLEGAL_STATE, "client already shut down");
     }
     this.lastUri = uri;
     this.lastAuthorizationHeader = authorizationHeader;

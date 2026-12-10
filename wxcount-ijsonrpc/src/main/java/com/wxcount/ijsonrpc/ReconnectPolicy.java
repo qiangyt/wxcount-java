@@ -4,16 +4,22 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.BadRequestException;
+
 public record ReconnectPolicy(long initialBackoffMs, long maxBackoffMs) {
 
   public static final ReconnectPolicy DEFAULT = new ReconnectPolicy(1000, 5000);
 
   public ReconnectPolicy {
     if (initialBackoffMs <= 0) {
-      throw new IllegalArgumentException("initialBackoffMs must be positive: " + initialBackoffMs);
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT,
+          "initialBackoffMs must be positive: " + initialBackoffMs);
     }
     if (maxBackoffMs < initialBackoffMs) {
-      throw new IllegalArgumentException(
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT,
           "maxBackoffMs must be >= initialBackoffMs: " + maxBackoffMs + " < " + initialBackoffMs);
     }
   }

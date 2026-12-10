@@ -62,7 +62,7 @@ class BadRequestExceptionTest {
   }
 
   @Test
-  @DisplayName("5 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
+  @DisplayName("7 个构造器各自把 errorCode / overrideMessage / args / cause 装配到对应字段")
   void fiveConstructors_wireFieldsObservably() {
     RuntimeException cause = new RuntimeException("cause");
     Object[] args = new Object[] {"v"};
@@ -88,5 +88,15 @@ class BadRequestExceptionTest {
     BadRequestException withArgs = new BadRequestException(code, args);
     assertSame(args, withArgs.getArgs());
     assertNull(withArgs.getCause());
+
+    BadRequestException withMessageAndArgs = new BadRequestException(code, "msg", args);
+    assertEquals("msg", withMessageAndArgs.getMessage());
+    assertSame(args, withMessageAndArgs.getArgs());
+    assertNull(withMessageAndArgs.getCause());
+
+    BadRequestException full = new BadRequestException(code, "msg", args, cause);
+    assertEquals("msg", full.getMessage());
+    assertSame(args, full.getArgs());
+    assertSame(cause, full.getCause());
   }
 }

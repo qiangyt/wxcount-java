@@ -4,6 +4,9 @@
  */
 package com.wxcount.common.it;
 
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.InternalErrorException;
+
 public final class ItInfraImages {
 
   private ItInfraImages() {}
@@ -59,7 +62,8 @@ public final class ItInfraImages {
   private static String require(String envVar) {
     String value = System.getenv(envVar);
     if (value == null || value.isBlank()) {
-      throw new IllegalStateException(
+      throw new InternalErrorException(
+          SystemErrorCode.CONFIGURATION_ERROR,
           envVar
               + " environment variable is not set. Injection mechanism per repo: repo-root .env read via"
               + " properties-maven-plugin (at app runtime injected by deployment orchestration script);"

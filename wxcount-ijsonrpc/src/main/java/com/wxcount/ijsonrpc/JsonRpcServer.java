@@ -4,6 +4,9 @@
  */
 package com.wxcount.ijsonrpc;
 
+import com.wxcount.common.error.SystemErrorCode;
+import com.wxcount.common.exception.BadRequestException;
+import com.wxcount.common.exception.InternalErrorException;
 import com.wxcount.common.json.Jackson;
 import java.time.Duration;
 import java.util.List;
@@ -60,11 +63,13 @@ public class JsonRpcServer {
     if (pingSilenceTimeout == null
         || pingSilenceTimeout.isZero()
         || pingSilenceTimeout.isNegative()) {
-      throw new IllegalArgumentException(
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT,
           "pingSilenceTimeout must be positive: " + pingSilenceTimeout);
     }
     if (correlationGrace == null || correlationGrace.isNegative()) {
-      throw new IllegalArgumentException(
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT,
           "correlationGrace must not be null or negative: " + correlationGrace);
     }
     this.pingSilenceMs = pingSilenceTimeout.toMillis();
@@ -108,7 +113,8 @@ public class JsonRpcServer {
 
   public void registerConnection(String connectionKey, WebSocketSession session) {
     if (stopped.get()) {
-      throw new IllegalStateException("server shut down; new connections are rejected");
+      throw new InternalErrorException(
+          SystemErrorCode.ILLEGAL_STATE, "server shut down; new connections are rejected");
     }
     session.getAttributes().put(JsonRpcServerHandler.ATTR_CONNECTION_KEY, connectionKey);
     JsonRpcConnection conn = new JsonRpcConnection(this, connectionKey, session, codec);
@@ -251,13 +257,15 @@ public class JsonRpcServer {
   public CompletableFuture<JsonRpcResponse> invoke(
       String connectionKey, String method, Object params, Duration timeout, String correlation) {
     if (connectionKey == null || connectionKey.isBlank()) {
-      throw new IllegalArgumentException("connectionKey must not be blank");
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "connectionKey must not be blank");
     }
     if (method == null || method.isBlank()) {
-      throw new IllegalArgumentException("method must not be blank");
+      throw new BadRequestException(SystemErrorCode.INVALID_ARGUMENT, "method must not be blank");
     }
     if (timeout == null || timeout.isZero() || timeout.isNegative()) {
-      throw new IllegalArgumentException("timeout must be positive: " + timeout);
+      throw new BadRequestException(
+          SystemErrorCode.INVALID_ARGUMENT, "timeout must be positive: " + timeout);
     }
     JsonRpcConnection conn = connections.get(connectionKey);
     if (conn == null) {
